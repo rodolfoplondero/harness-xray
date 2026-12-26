@@ -119,8 +119,8 @@ const spots = (path, n) => {
     tags = [LOBES.talamo, LOBES.caloso].map(l => [...l.at, l.what.length * 5]);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
-  for (let x = 80; x < 920; x += 8)
-    for (let y = 50; y < 780; y += 8)
+  for (let x = 40; x < 960; x += 8)
+    for (let y = 10; y < 810; y += 8)
       if (
         c.isPointInPath(path, x, y) &&
         Math.hypot(x - CORE[0], y - CORE[1]) > 36 &&
@@ -203,6 +203,7 @@ const build = (raw, keep) => {
       }
     }
   }
+  layAreas(G.nodes);
   [byId.get('core').hx, byId.get('core').hy] = CORE;
   for (const k of [...Object.keys(LOBES).filter(k => k !== 'caloso'), 'caloso']) {
     const ns = G.nodes.filter(n => lobeOf[n.type] === k);

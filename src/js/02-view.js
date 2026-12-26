@@ -22,7 +22,9 @@ const jump = () => {
 const fit = now => {
   scale = Math.min(W / 930, H / 820);
   fling = null;
-  Object.assign(t, { k: 1, x: (W - 1000 * scale) / 2, y: (H - 820 * scale) / 2 + 4 * scale });
+  const free = (H - 820 * scale) / 2,
+    up = W < 500 ? Math.min(28, free) : 0; // em tela estreita, os botões de baixo pedem espaço
+  Object.assign(t, { k: 1, x: (W - 1000 * scale) / 2, y: free - up + 4 * scale });
   if (now || calm.matches) jump();
   touch();
   wake();

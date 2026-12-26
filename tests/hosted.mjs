@@ -18,6 +18,25 @@ const U = 'http://example.test:4801/';
   await shot(p, 's-dark');
   await p.context().close();
 }
+{
+  const p = await open(U);
+  const drawn = () => p.evaluate(() => document.getElementById('cv').toDataURL());
+  const brain = await drawn();
+  await p.fill('#q', 'CLAUDE.md');
+  await p.click('#side .chips button >> text=CLAUDE.md (usuário)');
+  await p.click('[data-shape=wheel]');
+  await sleep(900);
+  ok('roda mantém a peça aberta', /CLAUDE\.md/.test(await p.textContent('#side h2')));
+  ok('roda redesenha o mapa', brain !== (await drawn()));
+  await shot(p, 's-wheel');
+  await p.reload();
+  await p.waitForSelector('[data-shape=wheel][aria-pressed=true]');
+  await p.click('[data-shape=brain]');
+  await p.reload();
+  await p.waitForSelector('[data-shape=brain][aria-pressed=true]');
+  ok('formato sem erro', !p.err.length, p.err);
+  await p.context().close();
+}
 const p = await open(U);
 await shot(p, 's-desk');
 ok(
