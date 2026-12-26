@@ -31,29 +31,36 @@ const focus = () => {
   wake();
 };
 const inList = () => narrow.matches && $('main').dataset.view === 'lista';
+// no celular quem rola é a página; no desktop, o painel ao lado
+const place = () => (narrow.matches ? scrollY : $('side').scrollTop);
+const putBack = y => {
+  if (narrow.matches) scrollTo(0, y);
+  else $('side').scrollTop = y;
+};
+// no celular, os detalhes ficam abaixo do mapa: a página sobe até ele, e o resto se lê rolando
+const reveal = () => {
+  $('side').scrollTop = 0;
+  if (!narrow.matches) return;
+  if ($('main').dataset.view === 'mapa')
+    document.querySelector('.stage').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
+  else $('side').scrollIntoView();
+};
 let back0 = 0;
 const pick = n => {
-  if (!sel) back0 = inList() ? scrollY : $('side').scrollTop;
+  if (!sel) back0 = place();
   sel = n;
   focus();
   panel();
-  $('side').scrollTop = 0;
-  if (inList()) {
-    $('side').scrollIntoView();
-    return;
-  }
-  if (onBoard()) return;
+  reveal();
+  if (inList() || onBoard()) return;
   // leva o nó para a parte visível, sem mudar o zoom
   const k = scale * t.k,
-    r = cv.getBoundingClientRect(),
-    vis = narrow.matches ? Math.min(H, innerHeight * 0.44 - Math.max(0, r.top)) : H,
     sx = n.hx * k + t.x,
     sy = n.hy * k + t.y;
-  if (narrow.matches && vis < 90) scrollBy({ top: r.top - 8, behavior: calm.matches ? 'auto' : 'smooth' });
-  if (t.k > 1.2 || sx < 40 || sx > W - 40 || sy < 20 || sy > Math.max(90, vis) - 30) {
+  if (t.k > 1.2 || sx < 40 || sx > W - 40 || sy < 20 || sy > H - 30) {
     fling = null;
     t.x += W / 2 - sx;
-    t.y += Math.max(60, Math.min(H, Math.max(120, vis)) / 2) - sy;
+    t.y += H / 2 - sy;
     if (calm.matches) jump();
     wake();
   }
@@ -72,18 +79,14 @@ const back = () => {
   if (!sel) {
     const l = look;
     clear();
-    if (l) {
-      if (inList()) scrollTo(0, look0);
-      else $('side').scrollTop = look0;
-    }
+    if (l || onBoard()) putBack(look0);
     return;
   }
   sel = null;
   focus();
   panel();
   if (t.k <= 1.2) fit();
-  if (inList()) scrollTo(0, back0);
-  else $('side').scrollTop = back0;
+  putBack(back0);
 }; // volta à lista de onde a peça foi aberta
 // no desktop, o mapa ocupa o lugar da lista, que fica sempre ao lado
 const pressed = () => {

@@ -183,6 +183,7 @@ $('board').onclick = e => {
   if (!b) return;
   beat();
   if (b.dataset.id) return pick(byId.get(b.dataset.id));
+  look0 = place();
   clear();
   if (b.dataset.lobe) lobeSel = b.dataset.lobe;
   else if (b.dataset.alert) look = alerts[b.dataset.alert];
@@ -192,6 +193,6 @@ $('board').onclick = e => {
   }
   focus();
   panel();
-  $('side').scrollTop = 0;
+  if (lobeSel || look) reveal();
 };
 new ResizeObserver(() => onBoard() && wires()).observe($('board'));

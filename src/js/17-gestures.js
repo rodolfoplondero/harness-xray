@@ -121,5 +121,6 @@ cv.onpointerup = e => {
     lobeSel = l;
     focus();
     panel();
+    reveal();
   } else clear();
 };

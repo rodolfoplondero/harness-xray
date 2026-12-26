@@ -139,7 +139,7 @@ const how = n => {
 };
 const panel = () => {
   const s = $('side');
-  s.classList.toggle('open', !!(sel || (onBoard() && (hits || lobeSel || look))));
+  s.classList.toggle('open', !!(sel || hits || lobeSel || look));
   if (sel) {
     const all =
       sel.type === 'core'

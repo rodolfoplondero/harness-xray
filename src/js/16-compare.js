@@ -237,7 +237,7 @@ $('side').onclick = e => {
   if (b.dataset.pt) {
     const p = points[b.dataset.pt];
     back0 = 0;
-    look0 = inList() ? scrollY : $('side').scrollTop;
+    look0 = place();
     if (p.tab) tab = p.tab;
     else {
       look = p;
@@ -245,8 +245,7 @@ $('side').onclick = e => {
     }
     focus();
     panel();
-    $('side').scrollTop = 0;
-    if (inList()) $('side').scrollIntoView();
+    reveal();
     return;
   }
   if (b.dataset.tab) {

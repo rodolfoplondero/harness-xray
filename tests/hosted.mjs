@@ -234,6 +234,7 @@ const m = await open(U, {
   hasTouch: true,
   deviceScaleFactor: 2,
 });
+const near = (a, b) => Math.abs(a - b) < 3;
 const wide = () => m.evaluate(() => document.documentElement.scrollWidth);
 ok('390 sem rolagem', (await wide()) === 390, await wide());
 await shot(m, 'm-lista');
@@ -276,9 +277,10 @@ await sleep(300);
 await shot(m, 'm-cartoes');
 ok('390 cartões', (await wide()) === 390, await wide());
 await m.tap('[data-lobe=frontal]');
-ok('cartões: área abre na folha', await m.locator('#side').getByText('Skills e comandos').isVisible());
+ok('cartões: área abre na página', await m.locator('#side').getByText('Skills e comandos').isVisible());
+ok('cartões: detalhe toma o lugar dos cartões', !(await m.isVisible('#board')));
 await m.tap('#back');
-ok('cartões: folha fecha', !(await m.isVisible('#side')));
+ok('cartões: detalhe fecha', !(await m.isVisible('#side')));
 await m.tap('[data-v=lista]');
 await m.tap('[data-tab=lobos]');
 await m.tap('#side [data-lobe=occipital]');
@@ -300,6 +302,22 @@ await m.locator('#side .chips button').first().tap();
 await m.tap('[data-map]');
 await sleep(900);
 await shot(m, 'm-no');
+{
+  const map = await m.locator('.stage').boundingBox(),
+    detail = await m.locator('#side').boundingBox();
+  ok('celular: detalhe fica abaixo do mapa', near(detail.y, map.y + map.height), [map, detail]);
+  // o dedo sobre o mapa inteiro rola a página
+  const touch = await m.context().newCDPSession(m),
+    send = (type, y) =>
+      touch.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 200, y }] : [] }),
+    before = await m.evaluate(() => scrollY);
+  await send('touchStart', 300);
+  for (let y = 280; y >= 60; y -= 20) await send('touchMove', y);
+  await send('touchEnd');
+  await sleep(400);
+  const after = await m.evaluate(() => scrollY);
+  ok('celular: arrastar no mapa rola a página', after - before > 100, [before, after]);
+}
 await m.tap('[data-open]');
 await sleep(200);
 await shot(m, 'm-modal');
