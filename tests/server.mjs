@@ -1,5 +1,6 @@
-// As defesas do servidor local, sem navegador: Host, Origin, token, versão do arquivo e modo somente leitura
+// Sem navegador: o sentido dos pulsos e as defesas do servidor local: Host, Origin, token, versão do arquivo e modo somente leitura
 import { existsSync, readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { DIST, fakeHome, finish, ok, startServer } from './helpers.mjs';
 
 const home = fakeHome();
@@ -35,4 +36,22 @@ const refused = await readonly.request('POST', '/delete', readonly.auth, json({ 
 ok('somente leitura não exclui', refused[0] === 403 && existsSync(home + '/.claude/skills/minha-skill'));
 const plugins = await readonly.request('POST', '/plugins', readonly.auth, json({ set: { 'inst@m': false } }));
 ok('somente leitura não desliga plugin', plugins[0] === 403);
+// os pulsos vão de quem chama para quem é chamado
+const calls = runInNewContext(
+  readFileSync(new URL('../src/js/02-pulse.js', import.meta.url), 'utf8') + ';calls',
+);
+const path = (kind, a, b) =>
+  calls({ kind, a: { type: a }, b: { type: b } })
+    ?.map(n => n.type)
+    .join(' > ');
+ok('pulso: skill chama MCP', path('references', 'skill', 'mcp') === 'skill > mcp');
+ok('pulso: modelo chama tool', path('core', 'core', 'tool') === 'core > tool');
+ok('pulso: tool chama hook', path('triggers', 'hook', 'tool') === 'tool > hook');
+const silent = [path('usage', 'tool', 'tool'), path('governs', 'permission', 'tool')];
+silent.push(path('declares', 'config', 'hook'), path('core', 'core', 'memory'));
+ok(
+  'sem pulso onde não há chamada',
+  silent.every(x => x === undefined),
+  silent,
+);
 finish();

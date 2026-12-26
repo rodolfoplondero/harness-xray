@@ -27,7 +27,7 @@ python3 plugin/en/scan_harness.py --serve --usage --project ~/dev/my-app
 
 ## What it does
 
-- **Map**: pick a piece and pulses of light run along its real connections, from what calls to what is called.
+- **Map**: pick a piece and pulses of light run from each piece to the ones it calls.
 - **Health score**: 0 to 100, with the points each problem costs. The criteria are this tool's own, so use the score to compare your harness with itself.
 - **Duplicates and conflicts**: repeated texts and similar descriptions from different sources, and pieces with the same name, with the one Claude Code really uses.
 - **Cost and use**: fixed tokens per session against the calls in your transcripts.

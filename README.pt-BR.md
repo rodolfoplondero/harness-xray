@@ -27,7 +27,7 @@ python3 plugin/pt/scan_harness.py --serve --uso --projeto ~/dev/meu-app
 
 ## O que ele faz
 
-- **Mapa**: escolha uma peça e pulsos de luz correm pelas conexões reais dela, de quem usa para quem é usado.
+- **Mapa**: escolha uma peça e pulsos de luz correm de quem chama para quem é chamado.
 - **Nota de saúde**: de 0 a 100, com os pontos que cada problema custa. Os critérios são desta ferramenta: use a nota para comparar o seu harness com ele mesmo.
 - **Duplicatas e conflitos**: textos repetidos e descrições parecidas de origens diferentes, e peças de mesmo nome, com a que o Claude Code usa de fato.
 - **Custo e uso**: tokens fixos por sessão contra as chamadas nos seus transcripts.

@@ -1,24 +1,34 @@
-/* ---- Pulsos: luz que corre pelas conexões reais, da origem ao destino, e para sozinha ---- */
+/* ---- Pulsos: luz que corre de quem chama para quem é chamado, e para sozinha ---- */
 const PULSE = { trip: 2.2, tail: 0.14, steps: 6, most: 40, open: 2.4, pick: 7, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;
 const inert = () => calm.matches || inList();
-// conexão mais usada leva mais pulsos; acima do limite, ficam as de maior peso
+const CALLED = /^(skill|command|agent|workflow|plugin|mcp|tool)$/;
+// de quem chama para quem é chamado; null quando a conexão não é uma chamada
+const calls = e =>
+  ({
+    core: CALLED.test(e.b.type) && [e.a, e.b], // o modelo aciona; memória e configurações só são lidas
+    contains: [e.a, e.b], // o pedido chega à peça pelo plugin
+    references: [e.a, e.b],
+    triggers: [e.b, e.a], // a tool roda e chama o hook que a vigia
+  })[e.kind] || null; // "seguido por", "declara" e "regula" não são chamadas
+// acima do limite, ficam as peças mais chamadas
 const fire = (edges, seconds, most = PULSE.most) => {
   pulses = [];
   if (inert()) return;
-  const list = edges.length > most ? [...edges].sort((a, b) => b.weight - a.weight) : edges;
-  for (const e of list.slice(0, most)) {
-    const n = e.kind === 'usage' ? Math.min(2, 1 + Math.floor(Math.log10(Math.max(1, e.weight)))) : 1;
-    const phase = Math.random();
-    for (let i = 0; i < n; i++) pulses.push({ e, at: (phase + i / n) % 1 });
-  }
+  pulses = edges
+    .filter(calls)
+    .sort((x, y) => calls(y)[1].uses - calls(x)[1].uses)
+    .slice(0, most)
+    .map(e => ({ e, back: calls(e)[0] !== e.a, at: Math.random() }));
+  if (!pulses.length) return;
   began = last = performance.now();
   ends = began + seconds * 1000;
   wake();
 };
-const along = (e, u) => {
+const along = ({ e, back }, u) => {
+  if (back) u = 1 - u;
   const [x, y] = bend(e),
     w = 1 - u;
   return [w * w * e.a.x + 2 * w * u * x + u * u * e.b.x, w * w * e.a.y + 2 * w * u * y + u * u * e.b.y];
@@ -35,13 +45,13 @@ const drawPulses = (now, px) => {
     heads = new Path2D();
   for (let s = 0; s < PULSE.steps; s++) {
     const band = new Path2D();
-    for (const { e, at } of pulses) {
-      const u = ((seconds / PULSE.trip + at) % 1) * (1 + PULSE.tail),
+    for (const p of pulses) {
+      const u = ((seconds / PULSE.trip + p.at) % 1) * (1 + PULSE.tail),
         end = Math.min(1, u - (s * PULSE.tail) / PULSE.steps),
         start = Math.max(0, u - ((s + 1) * PULSE.tail) / PULSE.steps);
       if (end <= start) continue;
-      const head = along(e, end);
-      band.moveTo(...along(e, start));
+      const head = along(p, end);
+      band.moveTo(...along(p, start));
       band.lineTo(...head);
       if (!s) {
         heads.moveTo(head[0] + 1.2 * px, head[1]);
