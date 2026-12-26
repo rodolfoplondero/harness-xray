@@ -614,6 +614,68 @@ button:hover {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.ix {
+  margin: 8px 0 16px;
+}
+.ix > button:first-child {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 12px;
+  background: var(--field);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ixs .meta {
+  margin: 6px 0;
+  font-size: 15px;
+}
+.qt {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  padding: 8px 12px;
+  border: 0;
+  border-left: 3px solid var(--line);
+  border-radius: 0 8px 8px 0;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.qt small {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+}
+.qt span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 12;
+  white-space: pre-line;
+}
+.qt.code span {
+  white-space: pre-wrap;
+}
+.qt.code span,
+.qt code {
+  font:
+    14px/1.45 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}
+.qt mark {
+  border-radius: 4px;
+  padding: 0 2px;
+  background: color-mix(in srgb, var(--parietal) 70%, transparent);
+  color: inherit;
+}
+.here {
+  border-radius: 6px;
+  outline: 3px solid var(--parietal);
+  outline-offset: 4px;
+}
 .no {
   color: var(--hot);
 }

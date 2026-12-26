@@ -31,6 +31,7 @@ python3 plugin/pt/scan_harness.py --serve --uso --projeto ~/dev/meu-app
 - **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
 - **Ficha**: o que cada skill ou agente faz, quando entra e quando não entra, com o texto do próprio arquivo. O que falta aparece como "Não declara". A separação é por palavras-chave.
 - **Agentes**: uma galeria com um robô por agente. O acessório mostra o assunto, e os óculos marcam quem revisa.
+- **Como interage**: ao abrir uma peça, cada conexão mostra o trecho original que a cria, nos dois sentidos. Toque no trecho para abrir o texto completo nele.
 - **Radar**: varre a tela enquanto o mapa é gerado ou atualizado.
 - **Nota de saúde**: de 0 a 100, com os pontos que cada problema custa. Os critérios são desta ferramenta: use a nota para comparar o seu harness com ele mesmo.
 - **Duplicatas e conflitos**: textos repetidos e descrições parecidas de origens diferentes, e peças de mesmo nome, com a que o Claude Code usa de fato.

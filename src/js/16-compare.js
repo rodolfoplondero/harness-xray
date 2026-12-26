@@ -160,6 +160,7 @@ $('side').onclick = e => {
   if (b.id === 'back') return back();
   if ('open' in b.dataset) return openDoc(sel);
   if (b.dataset.file) return openDoc(b.dataset.of ? byId.get(b.dataset.of) : sel, b.dataset.file);
+  if (b.dataset.cite) return openAt(cited[b.dataset.cite]);
   if (b.dataset.doc) return openDoc(byId.get(b.dataset.doc));
   if ('dk' in b.dataset) {
     dupKind = b.dataset.dk;

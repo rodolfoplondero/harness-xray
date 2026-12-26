@@ -181,6 +181,25 @@ await shot(p, 's-agentes');
 ok('galeria: um robô por agente', (await p.locator('.gal .bot').count()) > 1);
 await p.locator('.gal button').first().click();
 ok('ficha abre pela galeria', (await p.textContent('.sheet')).includes('O que faz'));
+{
+  // a primeira peça que cita outra mostra o trecho, e o toque nele abre o arquivo no ponto certo
+  await p.keyboard.press('Escape');
+  await p.click('[data-tab=lobos]');
+  await p.click('[data-tab=lobos][aria-pressed]');
+  await p.click('#side [data-lobe=frontal]');
+  const names = await p.locator('#side .chips button').count();
+  for (let i = 0; i < names && !(await p.locator('.qt mark:visible').count()); i++) {
+    if (i) await p.click('#back');
+    await p.locator('#side .chips button').nth(i).click();
+  }
+  const passage = p.locator('.qt:has(mark):visible').first();
+  ok('conexão: mostra o trecho com o nome marcado', (await passage.count()) === 1);
+  await shot(p, 's-trecho');
+  await passage.click();
+  await p.waitForSelector('#db .here');
+  ok('conexão: abre o texto completo no trecho', await p.isVisible('#db .here'));
+  await p.click('#dx');
+}
 await shot(p, 's-ficha');
 await p.keyboard.press('Escape');
 await p.click('[data-v=cartoes]');

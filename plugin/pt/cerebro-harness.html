@@ -623,6 +623,68 @@ button:hover {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.ix {
+  margin: 8px 0 16px;
+}
+.ix > button:first-child {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 12px;
+  background: var(--field);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ixs .meta {
+  margin: 6px 0;
+  font-size: 15px;
+}
+.qt {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  padding: 8px 12px;
+  border: 0;
+  border-left: 3px solid var(--line);
+  border-radius: 0 8px 8px 0;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.qt small {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+}
+.qt span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 12;
+  white-space: pre-line;
+}
+.qt.code span {
+  white-space: pre-wrap;
+}
+.qt.code span,
+.qt code {
+  font:
+    14px/1.45 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}
+.qt mark {
+  border-radius: 4px;
+  padding: 0 2px;
+  background: color-mix(in srgb, var(--parietal) 70%, transparent);
+  color: inherit;
+}
+.here {
+  border-radius: 6px;
+  outline: 3px solid var(--parietal);
+  outline-offset: 4px;
+}
 .no {
   color: var(--hot);
 }
@@ -2740,8 +2802,7 @@ const sheet = n => {
     row = (title, html) => (html ? `<div><dt>${title}</dt><dd>${html}</dd></div>` : ''),
     none = why => `<b class="no">Não declara.</b> ${why}`,
     text = list => list.map(esc).join(' '),
-    by = n.manual || n.vis === 'user-invocable-only' || n.type === 'command',
-    uses = n.links.filter(e => e.kind === 'references' && e.a === n).map(e => e.b);
+    by = n.manual || n.vis === 'user-invocable-only' || n.type === 'command';
   return `<dl class="sheet">${row('O que faz', text(p.does))}${row(
     'Quando entra',
     text(p.when) ||
@@ -2753,14 +2814,7 @@ const sheet = n => {
     n.type === 'agent'
       ? row('Só pode usar', esc(f.tools || ''))
       : row('Usa sem pedir permissão', esc(f['allowed-tools'] || ''))
-  }${row('Não pode usar', esc(f.disallowedTools || f['disallowed-tools'] || ''))}${row('Modelo', esc(f.model || ''))}${row(
-    'Usa',
-    uses.length &&
-      `<div class="chips">${uses
-        .slice(0, 8)
-        .map(x => btn(x))
-        .join('')}</div>`,
-  )}</dl>`;
+  }${row('Não pode usar', esc(f.disallowedTools || f['disallowed-tools'] || ''))}${row('Modelo', esc(f.model || ''))}</dl>`;
 };
 
 /* ---- Galeria: um robô por agente. O acessório diz o assunto, a cor diz a família e os óculos marcam quem revisa ---- */
@@ -2795,6 +2849,178 @@ const gallery = list =>
 const agentTab = () => {
   const list = G.nodes.filter(n => n.type === 'agent').sort((a, b) => b.uses - a.uses);
   return `<div class="det"><h2 class="sec">${pl(list.length, 'agente', 'agentes')}</h2><p class="meta">O acessório mostra o assunto, a cor mostra a família, e os óculos marcam quem revisa.</p>${gallery(list)}</div>`;
+};
+
+/* ---- Conexões: o trecho original que liga uma peça à outra. As regras são as mesmas do scanner ---- */
+const literal = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// como a peça n pode ser citada no texto de outra; do sinal mais claro para o mais fraco
+const citedAs = n => {
+  const name = literal(n.name),
+    last = n.name.split(/[:/]/).pop();
+  if (n.type === 'mcp') return [`mcp__${name}__[\\w-]*`, `(?<![\\w-])${name}(?![\\w-])`];
+  if (n.type === 'tool') return [`\`${name}\``, `\\b${name}(?= tool\\b|\\()`, `\\b${name}\\b`];
+  if (!SHEET.test(n.type)) return [`(?<![\\w-])${name}(?![\\w-])`];
+  // nome de uma palavra só, sem o prefixo do plugin, daria falso positivo
+  return [
+    `(?<![\\w:-])${name}(?![\\w-])`,
+    last.includes('-') ? `(?<![\\w-])${literal(last)}(?![\\w-])` : `(?<![\\w-])${literal(last)}\\.md\\b`,
+  ];
+};
+// divide o texto em parágrafos, itens, linhas de tabela e código, cada um com o título acima dele
+const blocks = text => {
+  const out = [];
+  let title = '',
+    open = null,
+    fence = '';
+  const add = (line, code) => {
+    if (!open) out.push((open = { title, code, lines: [] }));
+    open.lines.push(line);
+  };
+  for (const line of text.split('\n')) {
+    const mark = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    if (fence) {
+      if (mark?.startsWith(fence)) fence = open = null;
+      else add(line, true);
+    } else if (mark) {
+      fence = mark;
+      open = null;
+    } else if (/^#{1,6}\s/.test(line)) {
+      open = null;
+      title = line.replace(/^#+\s+/, '');
+      add(line);
+      open = null;
+    } else if (!line.trim()) open = null;
+    else {
+      if (/^\s*([-*+]|\d+[.)]|\|)\s?/.test(line)) open = null;
+      add(line);
+    }
+  }
+  return out;
+};
+const AROUND = 3; // linhas de código em volta da citação
+const quotes = (from, to) => {
+  for (const text of [from.body, from.front || from.description]) {
+    if (!text) continue;
+    const all = blocks(text);
+    for (const source of citedAs(to)) {
+      const rule = new RegExp(source),
+        found = [];
+      for (const b of all) {
+        const at = b.lines.findIndex(l => rule.test(l));
+        if (at < 0) continue;
+        const lines = b.code ? b.lines.slice(Math.max(0, at - AROUND), at + AROUND + 1) : b.lines;
+        found.push({ from, title: b.title, code: b.code, text: lines.join('\n'), rule: source });
+      }
+      if (found.length) return found;
+    }
+  }
+  return [];
+};
+// hooks: o comando de cada bloco, com o dono e o matcher que o scan anotou
+const handlers = (hook, fits) =>
+  hook.body
+    .split(/^(?=### )/m)
+    .map(part => ({ part, info: part.match(/^### (.+?), matcher: (.*?)(?: \([^()]*\))?$/m) }))
+    .filter(({ info }) => info && fits(info[1], info[2]))
+    .map(({ part, info }) => ({
+      from: hook,
+      title: `matcher: ${info[2]}`,
+      code: true,
+      text: part
+        .split('\n')
+        .slice(1)
+        .filter(l => !l.startsWith('```'))
+        .join('\n')
+        .trim(),
+    }));
+const proof = e => {
+  const { a, b, kind } = e;
+  if (kind === 'triggers') return handlers(a, (_, on) => on.split(/[|,]/).some(x => x.trim() === b.name));
+  if (b.type === 'hook') {
+    const own = handlers(b, who => who === (kind === 'declares' ? 'settings.json' : a.name));
+    return own.length || kind !== 'declares' ? own : handlers(b, () => true);
+  }
+  return kind === 'contains' || kind === 'usage' ? [] : quotes(a, b);
+};
+const missing = ({ a, b }) =>
+  a.note === 'app' || a.type === 'tool'
+    ? 'A ligação faz parte do Claude Code. Não há arquivo para citar.'
+    : a.body
+      ? `O texto lido no scan não cita ${b.label} pelo nome. A ligação pode vir de um script ou de outro arquivo da pasta.`
+      : 'O texto desta peça não veio no scan, então não há trecho para mostrar.';
+let cited = []; // trechos na tela, para abrir o arquivo no ponto certo
+const quote = q => {
+  const marked = q.rule ? q.text.replace(new RegExp(q.rule, 'g'), '\ue000$&\ue001') : q.text,
+    html = (q.code ? esc(marked) : inline(marked)).replace(/\ue000/g, '<mark>').replace(/\ue001/g, '</mark>');
+  return `<button class="qt${q.code ? ' code' : ''}" data-cite="${cited.push(q) - 1}">${q.title && !q.text.startsWith('#') ? `<small>${esc(q.title)}</small>` : ''}<span>${html}</span></button>`;
+};
+const FIRST = 4;
+const interaction = (o, e) => {
+  const found = proof(e),
+    [first, ...rest] = found;
+  return `<div class="ix">${btn(o)}${first ? quote(first) : `<p class="meta">${esc(missing(e))}</p>`}${
+    rest.length
+      ? `<details><summary>${pl(rest.length, 'outro trecho', 'outros trechos')}</summary>${rest.map(quote).join('')}</details>`
+      : ''
+  }</div>`;
+};
+const REVERSE = {
+  contains: 'faz parte de',
+  references: 'usado por',
+  triggers: 'disparado por',
+  governs: 'regulado por',
+  declares: 'declarado em',
+  usage: 'precedido por',
+};
+// um grupo por tipo e sentido; pasta e sequência de uso não têm texto, então ficam só os nomes
+const interactions = n => {
+  cited = [];
+  const groups = new Map();
+  for (const e of n.links) {
+    if (!shown(e) || e.kind === 'core') continue;
+    const out = e.a === n,
+      plain = e.kind === 'usage' || (e.kind === 'contains' && e.b.type !== 'hook'),
+      key = `${plain ? 1 : 0}${e.kind}${out}`;
+    if (!groups.has(key))
+      groups.set(key, { key, plain, title: out ? KIND[e.kind] : REVERSE[e.kind], list: [] });
+    groups.get(key).list.push([out ? e.b : e.a, e]);
+  }
+  if (!groups.size) return '';
+  return `<section class="ixs"><h2 class="sec">Como interage</h2>${[...groups.values()].some(g => !g.plain) ? '<p class="meta">Toque em um trecho para abrir o texto completo nele.</p>' : ''}${[
+    ...groups.values(),
+  ]
+    .sort((x, y) => x.plain - y.plain)
+    .map(({ title, plain, list }) => {
+      const head = `${title[0].toUpperCase() + title.slice(1)} (${nf(list.length)})`;
+      list.sort((x, y) => y[1].weight - x[1].weight);
+      if (plain) {
+        const chips = `<div class="chips">${list.map(([o, e]) => btn(o, e.weight > 1 ? ` ×${e.weight}` : '')).join('')}</div>`;
+        return list.length > FIRST
+          ? `<details><summary>${head}</summary>${chips}</details>`
+          : `<h3>${head}</h3>${chips}`;
+      }
+      const cards = list.map(([o, e]) => interaction(o, e));
+      return `<h3>${head}</h3>${cards.slice(0, FIRST).join('')}${
+        cards.length > FIRST
+          ? `<details><summary>Ver mais ${nf(cards.length - FIRST)}</summary>${cards.slice(FIRST).join('')}</details>`
+          : ''
+      }`;
+    })
+    .join('')}</section>`;
+};
+// abre o texto completo e rola até o trecho
+const bare = s => s.replace(/[\s`*_#>|[\]()-]/g, '');
+const openAt = async q => {
+  await openDoc(q.from);
+  const probe = bare(q.text).slice(0, 40),
+    at = [...$('db').querySelectorAll('p, li, h4, pre')].find(el => bare(el.textContent).includes(probe));
+  if (!at) return;
+  at.classList.add('here');
+  const box = $('db'),
+    text = at.textContent,
+    line = text.slice(0, Math.max(0, text.indexOf(q.text.split('\n')[0]))).split('\n').length - 1,
+    within = at.tagName === 'PRE' ? (line / text.split('\n').length) * at.offsetHeight : 0;
+  box.scrollTop += at.getBoundingClientRect().top - box.getBoundingClientRect().top + within - 60;
 };
 
 /* ---- Painel leitor ---- */
@@ -2940,29 +3166,10 @@ const panel = () => {
   const s = $('side');
   s.classList.toggle('open', !!(sel || (onBoard() && (hits || lobeSel || look))));
   if (sel) {
-    const groups = {};
-    let total = 0;
-    for (const e of sel.links) {
-      if (!shown(e)) continue;
-      const out = e.a === sel,
-        o = out ? e.b : e.a;
-      if (e.kind === 'core' && sel.type !== 'core') continue;
-      total++;
-      if (sel.type === 'core') {
-        (groups[TYPE[o.type]] ??= []).push([o, e]);
-        continue;
-      }
-      const rev = {
-          contains: 'faz parte de',
-          references: 'usado por',
-          triggers: 'disparado por',
-          governs: 'regulado por',
-          declares: 'declarado em',
-          usage: 'precedido por',
-        },
-        g = out ? KIND[e.kind] : rev[e.kind];
-      (groups[g[0].toUpperCase() + g.slice(1)] ??= []).push([o, e]);
-    }
+    const all =
+      sel.type === 'core'
+        ? Object.entries(Object.groupBy(sel.links.filter(shown), e => TYPE[(e.a === sel ? e.b : e.a).type]))
+        : [];
     const meta = [
       TYPE[sel.type],
       sel.hid ? 'escondida por outra de mesmo nome' : sel.off && 'desativada',
@@ -2981,29 +3188,14 @@ const panel = () => {
       .join('');
     s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problema:</b> ${esc(x)}</p>`).join('')}
-  ${SHEET.test(sel.type) ? sheet(sel) : ''}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
+  ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
   ${sel.type !== 'core' && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
   ${sel.paths.length > 2 ? `<details><summary>Arquivos (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Arquivos' : sel.type === 'plugin' ? 'Pasta' : 'Arquivo'}</h3>${files}`}
   ${sel.files.length ? `<details><summary>Outros arquivos (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
   ${NOTE[sel.note] && sel.note !== 'arquivo' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memoria' && !sel.body ? ' O texto não veio neste scan.' : ''}</p>` : ''}
   ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? 'O modelo vê só o nome desta skill.' : 'Só você chama esta skill, por /comando.'}</p>` : ''}
   ${sel.type !== 'core' && how(sel) ? `<details class="how"><summary>Como modificar ou remover</summary><p>${how(sel)}</p></details>` : ''}
-  ${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}
-  ${
-    total
-      ? `<details><summary>Conexões${kind ? `: só “${KIND[kind]}”` : ''} (${total})</summary>${Object.entries(
-          groups,
-        )
-          .map(
-            ([g, l]) =>
-              `<h3>${g} (${l.length})</h3><div class="chips">${l
-                .sort((a, b) => b[1].weight - a[1].weight)
-                .map(([o, e]) => btn(o, e.weight > 1 ? ` ×${e.weight}` : ''))
-                .join('')}</div>`,
-          )
-          .join('')}</details>`
-      : ''
-  }
+  ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
   ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'arquivo' ? `<p class="meta">${NOTE.arquivo}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
     const l = hits ? [...hits] : G.nodes.filter(n => n.lobe === lobeSel);
@@ -5205,6 +5397,7 @@ $('side').onclick = e => {
   if (b.id === 'back') return back();
   if ('open' in b.dataset) return openDoc(sel);
   if (b.dataset.file) return openDoc(b.dataset.of ? byId.get(b.dataset.of) : sel, b.dataset.file);
+  if (b.dataset.cite) return openAt(cited[b.dataset.cite]);
   if (b.dataset.doc) return openDoc(byId.get(b.dataset.doc));
   if ('dk' in b.dataset) {
     dupKind = b.dataset.dk;

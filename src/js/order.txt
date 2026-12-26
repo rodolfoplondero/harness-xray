@@ -5,6 +5,7 @@
 02-view.js
 03-select.js
 04-sheet.js
+04-links.js
 04-panel.js
 05-diagnosis.js
 06-duplicates.js

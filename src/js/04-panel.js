@@ -141,29 +141,10 @@ const panel = () => {
   const s = $('side');
   s.classList.toggle('open', !!(sel || (onBoard() && (hits || lobeSel || look))));
   if (sel) {
-    const groups = {};
-    let total = 0;
-    for (const e of sel.links) {
-      if (!shown(e)) continue;
-      const out = e.a === sel,
-        o = out ? e.b : e.a;
-      if (e.kind === 'core' && sel.type !== 'core') continue;
-      total++;
-      if (sel.type === 'core') {
-        (groups[TYPE[o.type]] ??= []).push([o, e]);
-        continue;
-      }
-      const rev = {
-          contains: 'faz parte de',
-          references: 'usado por',
-          triggers: 'disparado por',
-          governs: 'regulado por',
-          declares: 'declarado em',
-          usage: 'precedido por',
-        },
-        g = out ? KIND[e.kind] : rev[e.kind];
-      (groups[g[0].toUpperCase() + g.slice(1)] ??= []).push([o, e]);
-    }
+    const all =
+      sel.type === 'core'
+        ? Object.entries(Object.groupBy(sel.links.filter(shown), e => TYPE[(e.a === sel ? e.b : e.a).type]))
+        : [];
     const meta = [
       TYPE[sel.type],
       sel.hid ? 'escondida por outra de mesmo nome' : sel.off && 'desativada',
@@ -182,29 +163,14 @@ const panel = () => {
       .join('');
     s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problema:</b> ${esc(x)}</p>`).join('')}
-  ${SHEET.test(sel.type) ? sheet(sel) : ''}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
+  ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
   ${sel.type !== 'core' && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
   ${sel.paths.length > 2 ? `<details><summary>Arquivos (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Arquivos' : sel.type === 'plugin' ? 'Pasta' : 'Arquivo'}</h3>${files}`}
   ${sel.files.length ? `<details><summary>Outros arquivos (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
   ${NOTE[sel.note] && sel.note !== 'arquivo' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memoria' && !sel.body ? ' O texto não veio neste scan.' : ''}</p>` : ''}
   ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? 'O modelo vê só o nome desta skill.' : 'Só você chama esta skill, por /comando.'}</p>` : ''}
   ${sel.type !== 'core' && how(sel) ? `<details class="how"><summary>Como modificar ou remover</summary><p>${how(sel)}</p></details>` : ''}
-  ${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}
-  ${
-    total
-      ? `<details><summary>Conexões${kind ? `: só “${KIND[kind]}”` : ''} (${total})</summary>${Object.entries(
-          groups,
-        )
-          .map(
-            ([g, l]) =>
-              `<h3>${g} (${l.length})</h3><div class="chips">${l
-                .sort((a, b) => b[1].weight - a[1].weight)
-                .map(([o, e]) => btn(o, e.weight > 1 ? ` ×${e.weight}` : ''))
-                .join('')}</div>`,
-          )
-          .join('')}</details>`
-      : ''
-  }
+  ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
   ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'arquivo' ? `<p class="meta">${NOTE.arquivo}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
     const l = hits ? [...hits] : G.nodes.filter(n => n.lobe === lobeSel);

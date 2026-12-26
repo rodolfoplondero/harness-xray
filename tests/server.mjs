@@ -105,4 +105,35 @@ ok(
   JSON.stringify(nearby([planner])) === '[["parietal",2],["occipital",1]]',
   nearby([planner]),
 );
+// conexões: o trecho original que cria a ligação
+const links = runInNewContext(
+  'const SHEET = /^(skill|agent|command)$/;' +
+    readFileSync(new URL('../src/js/04-links.js', import.meta.url), 'utf8') +
+    ';({ quotes, proof })',
+);
+const doc = { type: 'skill', name: 'plan', front: '', description: '' };
+const asks = (body, type, name) => links.quotes({ ...doc, body }, { type, name });
+const [step] = asks('# Plan\n\n## Finish\n\n1. Read it.\n2. Use ops:ship-it now.\n', 'skill', 'ops:ship-it');
+ok(
+  'trecho: item inteiro, com o título acima',
+  step.text === '2. Use ops:ship-it now.' && step.title === 'Finish',
+  step,
+);
+ok(
+  'trecho: parágrafo sai na íntegra',
+  asks('One\ntwo `Bash`\nthree', 'tool', 'Bash')[0].text === 'One\ntwo `Bash`\nthree',
+);
+ok('trecho: nome dentro de outro não conta', !asks('Use ship-it-fast.', 'skill', 'ops:ship-it').length);
+ok('trecho: nome comum exige o prefixo', !asks('A quick look.', 'skill', 'ops:quick').length);
+const guard = {
+  type: 'hook',
+  name: 'PreToolUse',
+  body: '### ops, matcher: Read|Edit (timeout 5s)\n```\ncheck.sh\n```\n\n### ops, matcher: Bash\n```\nbash.sh\n```',
+};
+const fires = links.proof({ kind: 'triggers', a: guard, b: { type: 'tool', name: 'Edit' } });
+ok(
+  'trecho: hook mostra só o comando daquela tool',
+  fires.length === 1 && fires[0].text === 'check.sh',
+  fires,
+);
 finish();

@@ -31,6 +31,7 @@ python3 plugin/en/scan_harness.py --serve --usage --project ~/dev/my-app
 - **Cards**: the same harness as a floor plan, with one card per area: total, most used pieces, what to review and which areas it links to.
 - **Role sheet**: what each skill or agent does, when it steps in and when it stays out, taken from its own file. Anything the file leaves out shows as "Not stated". The split is keyword-based.
 - **Agents**: a gallery with one robot per agent. The accessory shows the subject and glasses mark the reviewers.
+- **How it interacts**: opening a piece shows the original passage behind each connection, both ways. Tap a passage to open the full text there.
 - **Radar**: sweeps the screen while the map is being generated or updated.
 - **Health score**: 0 to 100, with the points each problem costs. The criteria are this tool's own, so use the score to compare your harness with itself.
 - **Duplicates and conflicts**: repeated texts and similar descriptions from different sources, and pieces with the same name, with the one Claude Code really uses.

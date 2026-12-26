@@ -39,8 +39,7 @@ const sheet = n => {
     row = (title, html) => (html ? `<div><dt>${title}</dt><dd>${html}</dd></div>` : ''),
     none = why => `<b class="no">Não declara.</b> ${why}`,
     text = list => list.map(esc).join(' '),
-    by = n.manual || n.vis === 'user-invocable-only' || n.type === 'command',
-    uses = n.links.filter(e => e.kind === 'references' && e.a === n).map(e => e.b);
+    by = n.manual || n.vis === 'user-invocable-only' || n.type === 'command';
   return `<dl class="sheet">${row('O que faz', text(p.does))}${row(
     'Quando entra',
     text(p.when) ||
@@ -52,14 +51,7 @@ const sheet = n => {
     n.type === 'agent'
       ? row('Só pode usar', esc(f.tools || ''))
       : row('Usa sem pedir permissão', esc(f['allowed-tools'] || ''))
-  }${row('Não pode usar', esc(f.disallowedTools || f['disallowed-tools'] || ''))}${row('Modelo', esc(f.model || ''))}${row(
-    'Usa',
-    uses.length &&
-      `<div class="chips">${uses
-        .slice(0, 8)
-        .map(x => btn(x))
-        .join('')}</div>`,
-  )}</dl>`;
+  }${row('Não pode usar', esc(f.disallowedTools || f['disallowed-tools'] || ''))}${row('Modelo', esc(f.model || ''))}</dl>`;
 };
 
 /* ---- Galeria: um robô por agente. O acessório diz o assunto, a cor diz a família e os óculos marcam quem revisa ---- */
