@@ -7,6 +7,11 @@ const { request: req, local: L, auth: T } = await startServer(H, 4799);
 const f = H + '/.claude/skills/minha-skill/SKILL.md';
 
 const p = await open('http://127.0.0.1:4799/');
+await p.waitForSelector('#radar', { state: 'hidden' });
+await p.click('[data-fresh]');
+ok('radar ao reescanear', await p.isVisible('#radar'));
+await p.waitForSelector('#radar', { state: 'hidden' });
+ok('radar some no fim', !(await p.isVisible('#radar')));
 await p.fill('#q', 'minha-skill');
 await p.click('#side .chips button >> text=minha-skill');
 await p.click('[data-open]');

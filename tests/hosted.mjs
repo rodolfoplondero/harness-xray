@@ -12,6 +12,8 @@ await serveFolder(site, 4801);
 const U = 'http://example.test:4801/';
 {
   const p = await open(U, { colorScheme: 'dark' });
+  ok('radar ao gerar o mapa', await p.isVisible('#radar'));
+  await p.waitForSelector('#radar', { state: 'hidden' });
   ok('sessao carregada', /[67]\d peças/.test(await p.textContent('#sub')), await p.textContent('#sub'));
   await shot(p, 's-dark');
   await p.context().close();

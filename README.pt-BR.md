@@ -29,6 +29,7 @@ python3 plugin/pt/scan_harness.py --serve --uso --projeto ~/dev/meu-app
 
 - **Mapa**: em repouso, um tronco liga cada par de áreas, mais grosso quanto mais conexões leva. Aproxime ou escolha uma peça para ver as linhas dela. Na escolha, pulsos de luz correm em sequência, de quem chama ou age para quem recebe. Cada plugin, agente e MCP tem um ícone, escolhido pelo nome.
 - **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
+- **Radar**: varre a tela enquanto o mapa é gerado ou atualizado.
 - **Nota de saúde**: de 0 a 100, com os pontos que cada problema custa. Os critérios são desta ferramenta: use a nota para comparar o seu harness com ele mesmo.
 - **Duplicatas e conflitos**: textos repetidos e descrições parecidas de origens diferentes, e peças de mesmo nome, com a que o Claude Code usa de fato.
 - **Custo e uso**: tokens fixos por sessão contra as chamadas nos seus transcripts.

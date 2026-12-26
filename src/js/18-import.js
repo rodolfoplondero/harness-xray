@@ -12,6 +12,7 @@ const imp = txt => {
   } catch (e) {
     return msg(e.message);
   }
+  sweep(Promise.resolve());
   let ok = 1;
   try {
     localStorage.setItem(KEY, txt);
@@ -30,11 +31,13 @@ $('file').onchange = async e => {
   if (f) imp(await f.text());
   e.target.value = '';
 };
+const load = async (u, options) => {
+  const r = await fetch(u, options);
+  if (!r.ok) throw Error(r.status);
+  return r.json();
+};
 const pull = async u => {
-  const j = await fetch(u, { cache: 'no-store' }).then(r => {
-      if (!r.ok) throw Error(r.status);
-      return r.json();
-    }),
+  const j = await sweep(load(u, { cache: 'no-store' })),
     first = !live;
   live = true;
   build(j, !first);
@@ -50,10 +53,7 @@ const home = async () => {
       live = false;
     }
   try {
-    session ??= await fetch('sessao.json').then(r => {
-      if (!r.ok) throw 0;
-      return r.json();
-    });
+    session ??= await sweep(load('sessao.json'));
     build(session);
     return true;
   } catch {
@@ -120,7 +120,7 @@ document.fonts?.ready.then(() => {
   } catch {}
   if (old)
     try {
-      return build(old);
+      return sweep(Promise.resolve(build(old)));
     } catch {}
   if (!G.nodes.length) home();
 })();

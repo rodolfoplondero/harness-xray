@@ -16,7 +16,7 @@ for (const [lang, port] of [
   execFileSync('python3', [root + 'tests/demo.py', home]);
   await startServer(home, port, { dist: `${root}plugin/${lang}/`, project: 'dev/shop' });
   const page = await open(`http://127.0.0.1:${port}/`, { viewport: { width: 1360, height: 860 } });
-  await sleep(1200);
+  await sleep(2400);
   const save = name => page.screenshot({ path: `${root}docs/${name}-${lang}.png` });
   await save('map');
   await page.locator('[data-tab=plano]').first().click();
