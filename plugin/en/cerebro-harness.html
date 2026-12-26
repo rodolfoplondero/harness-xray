@@ -515,30 +515,58 @@ button:hover {
 #wires circle {
   fill: var(--bg);
 }
+/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço */
 #wires .go {
+  --l: 0.1px;
   stroke: var(--hot);
-  stroke-width: 4;
   stroke-linecap: round;
-  stroke-dasharray: 0.1 54.9;
+  stroke-dasharray: var(--l) calc(90px - var(--l));
+  stroke-dashoffset: var(--l);
   opacity: 0;
-  animation: go 6s linear;
+  transition: opacity 1.2s;
 }
-#wires .in {
-  animation-direction: reverse;
+#wires.run .go {
+  animation: go 0.75s linear infinite;
+}
+#wires.live .go {
+  opacity: var(--o);
+  transition-duration: 0.6s;
 }
 #wires .halo {
-  stroke-width: 12;
-  stroke-opacity: 0.22;
+  --o: 0.13;
+  stroke-width: 16;
+}
+#wires .near {
+  --o: 0.26;
+  stroke-width: 9.6;
+}
+#wires .tail {
+  --l: 26px;
+  --o: 0.25;
+  stroke-width: 2.4;
+}
+#wires .mid {
+  --l: 16px;
+  --o: 0.4;
+  stroke-width: 2.8;
+}
+#wires .end {
+  --l: 7px;
+  --o: 0.7;
+  stroke-width: 3.2;
+}
+#wires .head {
+  --o: 0.9;
+  stroke: #fff;
+  stroke-width: 3.4;
 }
 @keyframes go {
-  from {
-    stroke-dashoffset: 0;
-    opacity: 0.8;
-  }
   to {
-    stroke-dashoffset: -990;
-    opacity: 0.8;
+    stroke-dashoffset: calc(var(--l) - 90px);
   }
+}
+.tiles {
+  position: relative;
 }
 .hd {
   display: flex;
@@ -4468,7 +4496,29 @@ const board = () => {
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
   ).join('');
   wires();
+  $('tiles')
+    .querySelectorAll('.tile')
+    .forEach(el => seen.observe(el));
 };
+// os pulsos dos cartões têm o desenho dos do mapa: três faixas de cauda, dois halos e a cabeça branca
+const BEAT = 90; // distância entre pulsos, a mesma do tracejado em style.css
+const LAYERS = ['halo', 'halo near', 'tail', 'tail mid', 'tail end', 'head'];
+let rest;
+// começa ao abrir, ao tocar e quando um cartão entra na tela; depois para sozinho
+const beat = () => {
+  if (calm.matches || !onBoard()) return;
+  const box = $('wires');
+  box.classList.add('run', 'live');
+  clearTimeout(rest);
+  rest = setTimeout(() => {
+    box.classList.remove('live');
+    rest = setTimeout(() => box.classList.remove('run'), 1200);
+  }, PULSE.pick * 1000);
+};
+const seen = new IntersectionObserver(l => l.some(x => x.isIntersecting) && beat());
+const trace = line => 'M' + line.map(p => p.join(' ')).join('L');
+const span = line =>
+  line.slice(1).reduce((t, [x, y], i) => t + Math.abs(x - line[i][0]) + Math.abs(y - line[i][1]), 0);
 // fios em ângulo reto, do centro a cada cartão; em tela estreita, um trilho à esquerda
 const wires = () => {
   const box = $('board').getBoundingClientRect();
@@ -4487,34 +4537,62 @@ const wires = () => {
     rail = tiles.every(q => near(q.left, tiles[0].left, 1)),
     middle = (hub.left + hub.right) / 2,
     lanes = { left: 0, right: 0 };
-  $('wires').innerHTML = tiles
+  const lines = [];
+  const base = tiles
     .map(q => {
       const y = q.top + 24;
-      let d, port;
+      let line, inside; // do centro ao cartão; inside aponta para dentro dele
       if (rail) {
         const x = q.left - 14;
-        d = `M${hub.left} ${hub.bottom - 24}H${x}V${y}H${q.left}`;
-        port = [q.left, y];
+        line = [
+          [hub.left, hub.bottom - 24],
+          [x, hub.bottom - 24],
+          [x, y],
+          [q.left, y],
+        ];
+        inside = [1, 0];
       } else if (q.left < middle && q.right > middle) {
         const up = q.bottom <= hub.top;
-        port = [middle, up ? q.bottom : q.top];
-        d = `M${middle} ${up ? hub.top : hub.bottom}V${port[1]}`;
+        line = [
+          [middle, up ? hub.top : hub.bottom],
+          [middle, up ? q.bottom : q.top],
+        ];
+        inside = [0, up ? -1 : 1];
       } else {
         const side = q.right < middle ? 'left' : 'right',
           way = side === 'left' ? -1 : 1,
-          lane = lanes[side]++;
-        port = [side === 'left' ? q.right : q.left, y];
-        d = `M${hub[side]} ${hub.top + 24 + lane * 18}H${hub[side] + way * (12 + lane * 6)}V${y}H${port[0]}`;
+          lane = lanes[side]++,
+          x = hub[side] + way * (12 + lane * 6),
+          from = hub.top + 24 + lane * 18;
+        line = [
+          [hub[side], from],
+          [x, from],
+          [x, y],
+          [side === 'left' ? q.right : q.left, y],
+        ];
+        inside = [way, 0];
       }
       // o modelo chama a área, ou a área age sobre o modelo
-      const inward = !LOBES[q.k].types.some(type => CALLED.test(type));
-      return `<g style="--a:var(--${q.k})"><path d="${d}"/>${['go halo', 'go'].map(x => `<path class="${x}${inward ? ' in' : ''}" d="${d}"/>`).join('')}<circle cx="${port[0]}" cy="${port[1]}" r="4.5"/></g>`;
+      const inward = !LOBES[q.k].types.some(type => CALLED.test(type)),
+        [px, py] = line.at(-1),
+        d = trace(line);
+      if (inward) {
+        // sai de trás do cartão, para que todos cheguem ao centro no mesmo compasso
+        const extra = BEAT - (span(line) % BEAT);
+        line.push([px + inside[0] * extra, py + inside[1] * extra]);
+        line.reverse();
+      }
+      lines.push(trace(line));
+      return `<g style="--a:var(--${q.k})"><path d="${d}"/><circle cx="${px}" cy="${py}" r="6"/></g>`;
     })
     .join('');
+  // um só traço por camada: onde os fios se juntam, o brilho não se acumula
+  $('wires').innerHTML = base + LAYERS.map(x => `<path class="go ${x}" d="${lines.join('')}"/>`).join('');
 };
 $('board').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
+  beat();
   if (b.dataset.id) return pick(byId.get(b.dataset.id));
   clear();
   if (b.dataset.lobe) lobeSel = b.dataset.lobe;

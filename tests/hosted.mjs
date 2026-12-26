@@ -179,7 +179,11 @@ await sleep(300);
 await shot(p, 's-cartoes');
 ok('cartões: um por área', (await p.locator('.tile').count()) === 9);
 ok('cartões: um fio por área', (await p.locator('#wires circle').count()) === 9);
-ok('cartões: todo fio pulsa', (await p.locator('#wires .halo').count()) === 9);
+ok(
+  'cartões: todo fio pulsa',
+  (await p.locator('#wires .head').getAttribute('d')).split('M').length === 10 &&
+    (await p.locator('#wires.live').count()) === 1,
+);
 ok('cartões no lugar do mapa', !(await p.isVisible('#cv')));
 const name = (await p.locator('.br span').first().textContent()).trim();
 await p.locator('.br').first().click();

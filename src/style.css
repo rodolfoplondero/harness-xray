@@ -506,30 +506,58 @@ button:hover {
 #wires circle {
   fill: var(--bg);
 }
+/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço */
 #wires .go {
+  --l: 0.1px;
   stroke: var(--hot);
-  stroke-width: 4;
   stroke-linecap: round;
-  stroke-dasharray: 0.1 54.9;
+  stroke-dasharray: var(--l) calc(90px - var(--l));
+  stroke-dashoffset: var(--l);
   opacity: 0;
-  animation: go 6s linear;
+  transition: opacity 1.2s;
 }
-#wires .in {
-  animation-direction: reverse;
+#wires.run .go {
+  animation: go 0.75s linear infinite;
+}
+#wires.live .go {
+  opacity: var(--o);
+  transition-duration: 0.6s;
 }
 #wires .halo {
-  stroke-width: 12;
-  stroke-opacity: 0.22;
+  --o: 0.13;
+  stroke-width: 16;
+}
+#wires .near {
+  --o: 0.26;
+  stroke-width: 9.6;
+}
+#wires .tail {
+  --l: 26px;
+  --o: 0.25;
+  stroke-width: 2.4;
+}
+#wires .mid {
+  --l: 16px;
+  --o: 0.4;
+  stroke-width: 2.8;
+}
+#wires .end {
+  --l: 7px;
+  --o: 0.7;
+  stroke-width: 3.2;
+}
+#wires .head {
+  --o: 0.9;
+  stroke: #fff;
+  stroke-width: 3.4;
 }
 @keyframes go {
-  from {
-    stroke-dashoffset: 0;
-    opacity: 0.8;
-  }
   to {
-    stroke-dashoffset: -990;
-    opacity: 0.8;
+    stroke-dashoffset: calc(var(--l) - 90px);
   }
+}
+.tiles {
+  position: relative;
 }
 .hd {
   display: flex;
