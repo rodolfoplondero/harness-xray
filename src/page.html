@@ -23,7 +23,7 @@
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
 
-<section class="imp"><div>
+<details class="imp"><summary>Mapear outro harness</summary><div>
   <div><h2>Mapear o seu ~/.claude</h2>
     <p>O scanner lê skills, agentes, comandos, plugins (também os desativados), MCPs, hooks, permissões, settings.json, estilos de resposta, workflows, atalhos, CLAUDE.md e a memória automática. Com <code>--uso</code>, conta as chamadas nos transcripts: o tamanho do nó vira frequência real, e chamadas consecutivas viram sinapses. O histórico vai até onde o Claude Code guarda transcripts (<code>cleanupPeriodDays</code>).</p>
     <pre>python3 scan_harness.py --serve --uso --projeto .</pre>
@@ -35,7 +35,7 @@
     <textarea id="paste" aria-label="Conteúdo do harness.json" placeholder='{"nodes": [...], "edges": [...]}'></textarea>
     <div class="acts"><button id="load">Desenhar</button><label class="file">Escolher arquivo<input id="file" type="file" accept=".json,application/json"></label><button id="reset">Voltar à sessão</button></div>
     <p id="msg" role="status"></p><p>O arquivo é lido só neste navegador e fica salvo nele até você voltar à sessão.</p></div>
-</div></section>
+</div></details>
 </main>
 <dialog id="dlg" aria-labelledby="dn"><div class="dh"><h2 id="dn"></h2><button id="dx">Fechar</button></div><div class="dt" id="dt"></div><div class="db" id="db" tabindex="0"></div><div class="df" id="df"></div></dialog>
 <div id="radar" role="status" hidden><i></i><b>Lendo o harness…</b></div>

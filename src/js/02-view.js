@@ -306,6 +306,11 @@ const wide = (s, f) => {
   }
   return w;
 };
+// a largura medida antes de a fonte chegar não vale mais
+document.fonts.addEventListener('loadingdone', () => {
+  widths.clear();
+  wake();
+});
 const labels = (k, ease) => {
   const small = W < 500,
     fs = small ? 13 : 14,
@@ -328,11 +333,25 @@ const labels = (k, ease) => {
     const f = `800 ${small ? 14 : 18}px ${face}`;
     for (const q in LOBES) {
       const l = LOBES[q],
-        w = wide(l.what, f) / 2 + 4,
+        w = wide(l.what, f) / 2 + (small ? 7 : 11),
         x = Math.min(W - w, Math.max(w, l.at[0] * k + v.x)),
         y = l.at[1] * k + v.y;
-      box.push([x - w, y - 18, x + w, y + 4]);
-      text(l.what, x, y, f, la);
+      const up = small ? 16 : 21,
+        h = small ? 23 : 30;
+      box.push([x - w, y - up, x + w, y - up + h]);
+      c.save();
+      c.globalAlpha = la;
+      c.font = f;
+      c.fillStyle = C[q];
+      c.strokeStyle = C.bg;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.roundRect(x - w, y - up, 2 * w, h, h / 2);
+      c.stroke();
+      c.fill();
+      c.fillStyle = C.ink;
+      c.fillText(l.what, x, y);
+      c.restore();
     }
   }
   // nome nenhum cobre o ícone de outra peça

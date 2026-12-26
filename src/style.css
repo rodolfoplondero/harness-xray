@@ -366,14 +366,16 @@ button:hover {
   width: 14px;
 }
 .tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  margin: -6px -8px 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: -6px 0 14px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--field);
 }
 .tabs button {
-  flex: none;
-  padding: 0 9px;
+  padding: 0 4px;
   font-size: 16px;
 }
 .fd {
@@ -573,6 +575,7 @@ button:hover {
   font-size: 24px;
 }
 .hd .meta {
+  margin: 2px 0;
   color: inherit;
 }
 .hd > span {
@@ -683,12 +686,20 @@ button:hover {
   justify-items: center;
   padding: 14px;
   border: 0;
-  background: var(--hot);
+  background: var(--ink);
   color: var(--bg);
   line-height: 1.25;
 }
 .hub:hover {
-  background: var(--ink);
+  background: color-mix(in srgb, var(--ink) 85%, var(--bg));
+}
+.hub em {
+  margin-top: 8px;
+  padding: 3px 12px;
+  border-radius: 12px;
+  background: var(--hot);
+  font-style: normal;
+  font-size: 15px;
 }
 .hub b {
   font-size: 46px;
@@ -733,8 +744,12 @@ button:hover {
 }
 .tb h3 {
   margin: 10px 0 2px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 800;
 }
 .tb > p + p,
+.tb > p + .tw,
 .tw + p,
 .br + p {
   margin-top: 10px;
@@ -767,7 +782,6 @@ button:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 4px;
 }
 .tw button {
   border: 0;
@@ -778,6 +792,11 @@ button:hover {
 }
 .tw b {
   color: var(--hot);
+}
+@container (max-width: 719px) {
+  .br:nth-of-type(n + 3) {
+    display: none;
+  }
 }
 @container (min-width: 720px) {
   .tiles {
@@ -1243,7 +1262,7 @@ button[aria-pressed='true'][data-cut] {
 .ht i {
   display: block;
   height: 100%;
-  background: var(--hot);
+  background: var(--ink);
 }
 .hr {
   display: flex;
@@ -1292,14 +1311,19 @@ button[aria-pressed='true'][data-cut] {
     grid-template-columns: minmax(0, 1fr);
   }
   .stage {
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 1/0.86;
-    overflow: visible;
-    margin-bottom: 60px;
+    height: min(calc(100svh - 240px), 112vw);
+    min-height: 380px;
   }
-  .zoom {
-    bottom: -52px;
+  h1 {
+    font-size: 27px;
+  }
+  .top {
+    gap: 10px;
+    padding-top: 14px;
+  }
+  .top p {
+    font-size: 15px;
+    line-height: 1.35;
   }
   .side {
     height: auto;
@@ -1353,11 +1377,17 @@ button[aria-pressed='true'][data-cut] {
 .imp {
   background: light-dark(#7c1d2c, #3d151b);
   color: #fff3ef;
-  padding: clamp(28px, 4vw, 56px) max(3vw, 16px);
+}
+.imp > summary {
+  min-height: 56px;
+  padding: 15px max(3vw, 16px);
+  cursor: pointer;
+  font-weight: 700;
 }
 .imp > div {
-  max-width: 1240px;
+  max-width: calc(1240px + 6vw);
   margin: auto;
+  padding: 12px max(3vw, 16px) 40px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 24px 48px;

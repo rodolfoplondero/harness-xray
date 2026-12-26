@@ -375,14 +375,16 @@ button:hover {
   width: 14px;
 }
 .tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  margin: -6px -8px 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: -6px 0 14px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--field);
 }
 .tabs button {
-  flex: none;
-  padding: 0 9px;
+  padding: 0 4px;
   font-size: 16px;
 }
 .fd {
@@ -582,6 +584,7 @@ button:hover {
   font-size: 24px;
 }
 .hd .meta {
+  margin: 2px 0;
   color: inherit;
 }
 .hd > span {
@@ -692,12 +695,20 @@ button:hover {
   justify-items: center;
   padding: 14px;
   border: 0;
-  background: var(--hot);
+  background: var(--ink);
   color: var(--bg);
   line-height: 1.25;
 }
 .hub:hover {
-  background: var(--ink);
+  background: color-mix(in srgb, var(--ink) 85%, var(--bg));
+}
+.hub em {
+  margin-top: 8px;
+  padding: 3px 12px;
+  border-radius: 12px;
+  background: var(--hot);
+  font-style: normal;
+  font-size: 15px;
 }
 .hub b {
   font-size: 46px;
@@ -742,8 +753,12 @@ button:hover {
 }
 .tb h3 {
   margin: 10px 0 2px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 800;
 }
 .tb > p + p,
+.tb > p + .tw,
 .tw + p,
 .br + p {
   margin-top: 10px;
@@ -776,7 +791,6 @@ button:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 4px;
 }
 .tw button {
   border: 0;
@@ -787,6 +801,11 @@ button:hover {
 }
 .tw b {
   color: var(--hot);
+}
+@container (max-width: 719px) {
+  .br:nth-of-type(n + 3) {
+    display: none;
+  }
 }
 @container (min-width: 720px) {
   .tiles {
@@ -1252,7 +1271,7 @@ button[aria-pressed='true'][data-cut] {
 .ht i {
   display: block;
   height: 100%;
-  background: var(--hot);
+  background: var(--ink);
 }
 .hr {
   display: flex;
@@ -1301,14 +1320,19 @@ button[aria-pressed='true'][data-cut] {
     grid-template-columns: minmax(0, 1fr);
   }
   .stage {
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 1/0.86;
-    overflow: visible;
-    margin-bottom: 60px;
+    height: min(calc(100svh - 240px), 112vw);
+    min-height: 380px;
   }
-  .zoom {
-    bottom: -52px;
+  h1 {
+    font-size: 27px;
+  }
+  .top {
+    gap: 10px;
+    padding-top: 14px;
+  }
+  .top p {
+    font-size: 15px;
+    line-height: 1.35;
   }
   .side {
     height: auto;
@@ -1362,11 +1386,17 @@ button[aria-pressed='true'][data-cut] {
 .imp {
   background: light-dark(#7c1d2c, #3d151b);
   color: #fff3ef;
-  padding: clamp(28px, 4vw, 56px) max(3vw, 16px);
+}
+.imp > summary {
+  min-height: 56px;
+  padding: 15px max(3vw, 16px);
+  cursor: pointer;
+  font-weight: 700;
 }
 .imp > div {
-  max-width: 1240px;
+  max-width: calc(1240px + 6vw);
   margin: auto;
+  padding: 12px max(3vw, 16px) 40px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 24px 48px;
@@ -1463,7 +1493,7 @@ button[aria-pressed='true'][data-cut] {
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
 
-<section class="imp"><div>
+<details class="imp"><summary>Mapear outro harness</summary><div>
   <div><h2>Mapear o seu ~/.claude</h2>
     <p>O scanner lê skills, agentes, comandos, plugins (também os desativados), MCPs, hooks, permissões, settings.json, estilos de resposta, workflows, atalhos, CLAUDE.md e a memória automática. Com <code>--uso</code>, conta as chamadas nos transcripts: o tamanho do nó vira frequência real, e chamadas consecutivas viram sinapses. O histórico vai até onde o Claude Code guarda transcripts (<code>cleanupPeriodDays</code>).</p>
     <pre>python3 scan_harness.py --serve --uso --projeto .</pre>
@@ -1475,7 +1505,7 @@ button[aria-pressed='true'][data-cut] {
     <textarea id="paste" aria-label="Conteúdo do harness.json" placeholder='{"nodes": [...], "edges": [...]}'></textarea>
     <div class="acts"><button id="load">Desenhar</button><label class="file">Escolher arquivo<input id="file" type="file" accept=".json,application/json"></label><button id="reset">Voltar à sessão</button></div>
     <p id="msg" role="status"></p><p>O arquivo é lido só neste navegador e fica salvo nele até você voltar à sessão.</p></div>
-</div></section>
+</div></details>
 </main>
 <dialog id="dlg" aria-labelledby="dn"><div class="dh"><h2 id="dn"></h2><button id="dx">Fechar</button></div><div class="dt" id="dt"></div><div class="db" id="db" tabindex="0"></div><div class="df" id="df"></div></dialog>
 <div id="radar" role="status" hidden><i></i><b>Lendo o harness…</b></div>
@@ -1504,7 +1534,7 @@ const LOBES = {
     what: 'Skills e comandos',
     why: 'planeja: como fazer cada coisa',
     types: ['skill', 'command'],
-    at: [215, 56],
+    at: [240, 92],
     d: 'M500 58C400 44 270 76 190 156C110 231 78 326 106 394C134 446 236 448 312 414C356 368 408 336 466 320C484 250 476 168 500 58Z',
     s: 'M210 206C260 186 270 236 320 216M150 326C200 296 230 346 280 321M340 116C330 166 380 176 370 226M330 336C350 296 390 306 410 266',
   },
@@ -1513,7 +1543,7 @@ const LOBES = {
     what: 'Conectores MCP',
     why: 'sente: liga o mundo externo',
     types: ['mcp'],
-    at: [680, 56],
+    at: [650, 66],
     d: 'M516 58C610 56 700 91 768 146C746 210 737 262 740 326C660 304 570 302 482 316C492 248 492 168 516 58Z',
     s: 'M560 116C590 156 560 196 600 226M650 126C640 176 700 186 690 236M530 276C580 256 610 292 660 270',
   },
@@ -1522,7 +1552,7 @@ const LOBES = {
     what: 'Agentes e workflows',
     why: 'observa: outros pontos de vista',
     types: ['agent', 'workflow'],
-    at: [880, 146],
+    at: [848, 510],
     d: 'M782 160C860 213 912 298 906 388C902 446 868 480 818 486C780 478 757 440 754 400C746 320 757 238 782 160Z',
     s: 'M800 260C830 280 820 320 860 335M790 400C820 380 840 410 870 400',
   },
@@ -1531,7 +1561,7 @@ const LOBES = {
     what: 'Plugins',
     why: 'une: peças que chegam juntas',
     types: ['plugin'],
-    at: [268, 462],
+    at: [620, 332],
     d: 'M326 432C362 382 420 348 482 335C580 318 680 322 738 344C748 362 748 388 732 402C690 380 600 374 520 388C452 400 420 426 392 466C364 486 318 468 326 432Z',
     s: '',
   },
@@ -1540,7 +1570,7 @@ const LOBES = {
     what: 'Configurações',
     why: 'ajusta: define como o conjunto funciona',
     types: ['config', 'style'],
-    at: [590, 500],
+    at: [590, 412],
     d: 'M474 446C530 402 650 394 712 418C740 436 728 474 688 488C620 512 520 520 474 502C450 488 454 460 474 446Z',
     s: '',
   },
@@ -1549,7 +1579,7 @@ const LOBES = {
     what: 'Permissões',
     why: 'protege: o que pode e o que não pode',
     types: ['permission'],
-    at: [118, 512],
+    at: [176, 552],
     d: 'M190 474C226 448 292 452 314 486C324 512 292 528 258 527C216 525 174 504 190 474Z',
     s: '',
   },
@@ -1558,7 +1588,7 @@ const LOBES = {
     what: 'Memória',
     why: 'lembra: contexto entre sessões',
     types: ['memory'],
-    at: [270, 650],
+    at: [270, 632],
     d: 'M336 520C360 506 400 516 440 520C540 540 640 520 720 494C752 484 776 492 792 504C740 552 652 572 582 602C492 642 380 650 318 612C280 586 286 540 336 520Z',
     s: 'M352 560C430 545 490 570 560 540M420 605C500 590 560 560 640 545',
   },
@@ -1567,7 +1597,7 @@ const LOBES = {
     what: 'Tools nativas',
     why: 'executa: coordena o movimento',
     types: ['tool'],
-    at: [850, 700],
+    at: [800, 716],
     d: 'M656 588C712 560 794 534 862 530C902 550 902 616 862 663C814 710 730 713 684 680C654 656 642 618 656 588Z',
     s: 'M682 608C750 583 806 568 880 568M678 638C750 623 814 608 886 604M704 672C760 663 814 648 866 640',
   },
@@ -1576,7 +1606,7 @@ const LOBES = {
     what: 'Hooks',
     why: 'reflexo: age sem o modelo decidir',
     types: ['hook'],
-    at: [528, 736],
+    at: [556, 742],
     d: 'M556 632C586 620 614 608 640 598C626 638 646 674 672 692C678 720 680 748 676 776L590 776C594 732 582 682 556 632Z',
     s: '',
   },
@@ -2459,6 +2489,11 @@ const wide = (s, f) => {
   }
   return w;
 };
+// a largura medida antes de a fonte chegar não vale mais
+document.fonts.addEventListener('loadingdone', () => {
+  widths.clear();
+  wake();
+});
 const labels = (k, ease) => {
   const small = W < 500,
     fs = small ? 13 : 14,
@@ -2481,11 +2516,25 @@ const labels = (k, ease) => {
     const f = `800 ${small ? 14 : 18}px ${face}`;
     for (const q in LOBES) {
       const l = LOBES[q],
-        w = wide(l.what, f) / 2 + 4,
+        w = wide(l.what, f) / 2 + (small ? 7 : 11),
         x = Math.min(W - w, Math.max(w, l.at[0] * k + v.x)),
         y = l.at[1] * k + v.y;
-      box.push([x - w, y - 18, x + w, y + 4]);
-      text(l.what, x, y, f, la);
+      const up = small ? 16 : 21,
+        h = small ? 23 : 30;
+      box.push([x - w, y - up, x + w, y - up + h]);
+      c.save();
+      c.globalAlpha = la;
+      c.font = f;
+      c.fillStyle = C[q];
+      c.strokeStyle = C.bg;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.roundRect(x - w, y - up, 2 * w, h, h / 2);
+      c.stroke();
+      c.fill();
+      c.fillStyle = C.ink;
+      c.fillText(l.what, x, y);
+      c.restore();
     }
   }
   // nome nenhum cobre o ícone de outra peça
@@ -2930,7 +2979,7 @@ const panel = () => {
           `<div class="path"><code title="${esc(p)}">${esc(tiny(p)).replace(/\//g, '/<wbr>')}</code>${isFile(sel, p) ? `<button data-file="${esc(p)}">Ler</button>` : ''}${G.home && G.editor && /^[~/]|^[A-Za-z]:/.test(p) && !sel.note ? `<a href="${esc(editor(p))}">Editor</a>` : ''}<button data-p="${i}" aria-label="Copiar caminho completo">Copiar</button></div>`,
       )
       .join('');
-    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
+    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problema:</b> ${esc(x)}</p>`).join('')}
   ${SHEET.test(sel.type) ? sheet(sel) : ''}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
   ${sel.type !== 'core' && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
@@ -4435,7 +4484,7 @@ const tile = k => {
   <button class="th" data-lobe="${k}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[AREA_ICON[k]]}"/></svg><span>${LOBES[k].what}</span><b>${nf(list.length)}</b></button>
   <div class="tb">${
     list.length
-      ? `${tokens ? `<p>~${nf(tokens)} tokens fixos</p>` : ''}${rows(list)}${warn.length ? `<h3>Para revisar</h3><div class="tw">${warn.join('')}</div>` : ''}${joined.length ? `<p>Ligada a ${joined.join(', ')}</p>` : ''}`
+      ? `${tokens ? `<p>~${nf(tokens)} tokens fixos</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${joined.length ? `<p>Ligada a ${joined.join(', ')}</p>` : ''}`
       : '<p>Nenhuma peça no scan.</p>'
   }</div></section>`;
 };
@@ -4444,10 +4493,12 @@ const board = () => {
   if (!onBoard()) return;
   alerts = [];
   const h = health(),
-    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.nodes.length - 1, 'peça', 'peças')}</small></button>`;
-  $('tiles').innerHTML = COLUMNS.map(
+    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.nodes.length - 1, 'peça', 'peças')}</small><!--review--></button>`;
+  const page = COLUMNS.map(
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
   ).join('');
+  const review = new Set(alerts.flatMap(a => a.list)).size;
+  $('tiles').innerHTML = page.replace('<!--review-->', review ? `<em>${nf(review)} para revisar</em>` : '');
   wires();
   $('tiles')
     .querySelectorAll('.tile')

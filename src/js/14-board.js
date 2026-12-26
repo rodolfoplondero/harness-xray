@@ -69,7 +69,7 @@ const tile = k => {
   <button class="th" data-lobe="${k}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[AREA_ICON[k]]}"/></svg><span>${LOBES[k].what}</span><b>${nf(list.length)}</b></button>
   <div class="tb">${
     list.length
-      ? `${tokens ? `<p>~${nf(tokens)} tokens fixos</p>` : ''}${rows(list)}${warn.length ? `<h3>Para revisar</h3><div class="tw">${warn.join('')}</div>` : ''}${joined.length ? `<p>Ligada a ${joined.join(', ')}</p>` : ''}`
+      ? `${tokens ? `<p>~${nf(tokens)} tokens fixos</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${joined.length ? `<p>Ligada a ${joined.join(', ')}</p>` : ''}`
       : '<p>Nenhuma peça no scan.</p>'
   }</div></section>`;
 };
@@ -78,10 +78,12 @@ const board = () => {
   if (!onBoard()) return;
   alerts = [];
   const h = health(),
-    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.nodes.length - 1, 'peça', 'peças')}</small></button>`;
-  $('tiles').innerHTML = COLUMNS.map(
+    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.nodes.length - 1, 'peça', 'peças')}</small><!--review--></button>`;
+  const page = COLUMNS.map(
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
   ).join('');
+  const review = new Set(alerts.flatMap(a => a.list)).size;
+  $('tiles').innerHTML = page.replace('<!--review-->', review ? `<em>${nf(review)} para revisar</em>` : '');
   wires();
   $('tiles')
     .querySelectorAll('.tile')

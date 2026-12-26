@@ -403,7 +403,7 @@ await p.click('#dx');
 await p.click('#zr');
 await p.fill('#q', 'dorme');
 await p.locator('#side .chips button').first().click();
-ok('desativada marcada', /desativada/.test(await p.textContent('#side .meta')));
+ok('desativada marcada', /desativada/.test(await p.textContent('#side .hd')));
 await p.locator('.how summary').click();
 ok('como reativar', /claude plugin enable off@m/.test(await p.textContent('.how')));
 await p.fill('#q', 'opus');

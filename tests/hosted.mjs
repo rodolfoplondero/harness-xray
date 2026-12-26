@@ -115,6 +115,14 @@ await p.click('[data-tab=resumo]');
 }
 await p.mouse.move(5, 5);
 await sleep(900);
+// o nome que aparece depende de quem já estava à vista: uma busca vazia recomeça a escolha
+const relabel = async () => {
+  await p.fill('#q', 'zzzz');
+  await sleep(900);
+  await p.fill('#q', '');
+  await sleep(1500);
+};
+await relabel();
 const h0 = await px();
 const cx = box.x + box.width / 2,
   cy = box.y + box.height / 2;
@@ -135,6 +143,7 @@ const h1 = await px();
 await p.mouse.up();
 await p.mouse.move(5, 5);
 await sleep(3000);
+await relabel();
 const h2 = await px();
 ok('nó solto volta', h0 !== h1 && h0 === h2, [h0, h1, h2]);
 const fps = await p.evaluate(
@@ -183,6 +192,10 @@ ok(
   'cartões: todo fio pulsa',
   (await p.locator('#wires .head').getAttribute('d')).split('M').length === 10 &&
     (await p.locator('#wires.live').count()) === 1,
+);
+ok(
+  'cartões: avisos antes da lista, com total no centro',
+  (await p.locator('.tw ~ .br').count()) > 0 && /^\d+ para revisar$/.test(await p.textContent('.hub em')),
 );
 ok('cartões no lugar do mapa', !(await p.isVisible('#cv')));
 const name = (await p.locator('.br span').first().textContent()).trim();
@@ -303,6 +316,8 @@ const X = '<img src=x onerror="window.PWN=1">',
     edges: [],
   };
 await m.tap('[data-v=lista]');
+ok('importar: começa recolhido', !(await m.isVisible('#paste')));
+await m.tap('.imp > summary');
 await m.fill('#paste', JSON.stringify(g));
 await m.tap('#load');
 await sleep(300);
