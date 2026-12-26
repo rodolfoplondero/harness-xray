@@ -15,6 +15,7 @@ const SHAPE_KEY = 'harness-shape-v1',
     'amigdala',
     'talamo',
   ];
+const tags = new Map(); // onde está o nome de cada área, no mapa
 let shape = 'brain';
 try {
   if (localStorage.getItem(SHAPE_KEY) === 'wheel') shape = 'wheel';
@@ -47,6 +48,7 @@ const layAreas = nodes => {
   for (const k in LOBES) {
     Object.assign(LOBES[k], areas[k]);
     PATH[k] = [new Path2D(LOBES[k].d), new Path2D(LOBES[k].s)];
+    tags.delete(k);
   }
   for (const b of $('shapes').children) b.setAttribute('aria-pressed', b.dataset.shape === shape);
 };

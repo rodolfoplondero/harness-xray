@@ -313,6 +313,44 @@ document.fonts.addEventListener('loadingdone', () => {
   widths.clear();
   wake();
 });
+// pontos dentro de uma área, em grade
+const grid = path => {
+  const out = [];
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  for (let x = 6; x < 1000; x += 12)
+    for (let y = 6; y < 830; y += 12) if (c.isPointInPath(path, x, y)) out.push([x, y]);
+  c.restore();
+  return out;
+};
+// de perto, o nome da área anda para a parte dela que está na tela, sem cobrir outro nome
+const tagSpot = (q, k, half, up, h, box, ease) => {
+  if (!tags.has(q)) tags.set(q, { all: grid(PATH[q][0]), at: null });
+  const tag = tags.get(q),
+    [ax, ay] = LOBES[q].at,
+    foot = H - 72, // os botões do mapa ficam embaixo
+    fits = ([mx, my]) => {
+      const x = mx * k + v.x,
+        y = my * k + v.y;
+      return (
+        x - half > 4 &&
+        x + half < W - 4 &&
+        y - up > 4 &&
+        y - up + h < foot &&
+        !box.some(
+          o => o[0] < x + half + 4 && o[2] > x - half - 4 && o[1] < y - up + h + 4 && o[3] > y - up - 4,
+        )
+      );
+    },
+    far = ([x, y]) => (x - ax) ** 2 + (y - ay) ** 2;
+  let to = null;
+  if (fits([ax, ay])) to = [ax, ay];
+  else for (const p of tag.all) if ((!to || far(p) < far(to)) && fits(p)) to = p;
+  if (!to) return (tag.at = null);
+  tag.at = tag.at ? tag.at.map((z, i) => z + (to[i] - z) * ease) : [...to];
+  tag.live = Math.hypot(tag.at[0] - to[0], tag.at[1] - to[1]) * k > 0.5;
+  return tag;
+};
 const labels = (k, ease) => {
   const small = W < 500,
     fs = small ? 13 : 14,
@@ -330,16 +368,23 @@ const labels = (k, ease) => {
     c.strokeText(s, x, y);
     c.fillText(s, x, y);
   };
-  const la = Math.max(0, Math.min(1, (1.7 - v.k) * 3)) * (1 - dim);
+  const la = 1 - dim;
   if (la > 0.01) {
     const f = `800 ${small ? 14 : 18}px ${face}`;
     for (const q in LOBES) {
       const l = LOBES[q],
         w = wide(l.what, f) / 2 + (small ? 7 : 11),
-        x = Math.min(W - w, Math.max(w, l.at[0] * k + v.x)),
-        y = l.at[1] * k + v.y;
-      const up = small ? 16 : 21,
+        up = small ? 16 : 21,
         h = small ? 23 : 30;
+      let [x, y] = l.at;
+      if (v.k > 1.05) {
+        const tag = tagSpot(q, k, w, up, h, box, ease);
+        if (!tag) continue;
+        live ||= tag.live;
+        [x, y] = tag.at;
+      } else if (tags.has(q)) tags.get(q).at = null;
+      x = Math.min(W - w, Math.max(w, x * k + v.x));
+      y = y * k + v.y;
       box.push([x - w, y - up, x + w, y - up + h]);
       c.save();
       c.globalAlpha = la;

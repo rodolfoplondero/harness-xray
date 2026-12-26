@@ -37,6 +37,39 @@ const U = 'http://example.test:4801/';
   ok('formato sem erro', !p.err.length, p.err);
   await p.context().close();
 }
+{
+  // de perto, cada área à vista continua com o nome, inteiro dentro do mapa
+  const p = await open(U, { viewport: { width: 390, height: 800 }, isMobile: true });
+  await p.click('[data-v=mapa]');
+  await p.evaluate(() => {
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    window.drawn = new Map();
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+      if (this.font.startsWith('800 14px')) window.drawn.set(text, [x, y]);
+      return draw.call(this, text, x, y);
+    };
+  });
+  for (const shape of ['brain', 'wheel']) {
+    await p.click(`[data-shape=${shape}]`);
+    for (let i = 0; i < 3; i++) await p.click('#zi');
+    await sleep(700);
+    const names = await p.evaluate(async () => {
+      window.drawn.clear();
+      document.getElementById('cv').dispatchEvent(new WheelEvent('wheel', { deltaY: -1, cancelable: true }));
+      await new Promise(done => setTimeout(done, 300));
+      return [...window.drawn];
+    });
+    ok(`nomes das áreas de perto: ${shape}`, names.length > 1, names);
+    ok(
+      `nomes dentro do mapa: ${shape}`,
+      names.every(([, [x, y]]) => x > 0 && x < 390 && y > 0),
+      names,
+    );
+    await p.click('#zr');
+  }
+  ok('zoom sem erro', !p.err.length, p.err);
+  await p.context().close();
+}
 const p = await open(U);
 await shot(p, 's-desk');
 ok(
