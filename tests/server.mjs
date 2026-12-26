@@ -1,10 +1,20 @@
 // Sem navegador: o sentido dos pulsos e as defesas do servidor local: Host, Origin, token, versão do arquivo e modo somente leitura
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { DIST, fakeHome, finish, ok, startServer } from './helpers.mjs';
 
 const home = fakeHome();
+// nomes que a versão 1.1 usava: o perfil salvo e a lixeira passam para os nomes novos
+mkdirSync(home + '/.claude-lixeira/antiga', { recursive: true });
+writeFileSync(home + '/.claude-perfis.json', '{"perfis": []}');
 const { request, local, auth } = await startServer(home, 4791);
+ok(
+  'lixeira e perfis antigos mudam de nome',
+  existsSync(home + '/.claude-trash/antiga') &&
+    existsSync(home + '/.claude-profiles.json') &&
+    !existsSync(home + '/.claude-lixeira') &&
+    !existsSync(home + '/.claude-perfis.json'),
+);
 const status = async (...args) => (await request(...args))[0];
 const skill = '~/.claude/skills/minha-skill/SKILL.md';
 const file = path => '/file?path=' + encodeURIComponent(path);

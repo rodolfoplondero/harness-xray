@@ -1,12 +1,13 @@
 ---
 name: open
 description: Opens the live map of this Claude Code harness in the browser.
+argument-hint: '[pt]'
 disable-model-invocation: true
 ---
 
 Open the harness map for the person.
 
-1. Pick the language: `pt` if the person writes in Portuguese, `en` otherwise.
+1. Use `en`, the official version. Use `pt` only if the person asks for Portuguese, here or in the arguments: `$ARGUMENTS`.
 2. Run this in the background, from the project folder, with the chosen language in place of `LANG`:
 
    ```bash

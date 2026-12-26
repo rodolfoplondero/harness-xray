@@ -12,14 +12,14 @@ const within = (name, value, limit) => {
   ok(name, value <= limit, value);
 };
 
-within('página, KB', statSync(DIST + 'cerebro-harness.html').size / 1024, LIMITS.pageKB);
+within('página, KB', statSync(DIST + 'brain-harness.html').size / 1024, LIMITS.pageKB);
 within('scanner, KB', statSync(DIST + 'scan_harness.py').size / 1024, LIMITS.scannerKB);
 
 const home = mkdtempSync(join(tmpdir(), 'brain-budget-'));
 process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 execFileSync('python3', [fileURLToPath(new URL('demo.py', import.meta.url)), home, '100']);
 mkdirSync(home + '/site');
-copyFileSync(DIST + 'cerebro-harness.html', home + '/site/index.html');
+copyFileSync(DIST + 'brain-harness.html', home + '/site/index.html');
 let start = performance.now();
 execFileSync(
   'python3',

@@ -4,6 +4,12 @@ import { fakeHome, finish, ok, open, shot, sleep, startServer } from './helpers.
 const home = fakeHome();
 await startServer(home, 4793, { dist: new URL('../plugin/en/', import.meta.url).pathname });
 const page = await open('http://127.0.0.1:4793/', { locale: 'en-US' });
+const graph = await page.evaluate(() => fetch('harness.json').then(r => r.text()));
+ok(
+  'segredo escondido em inglês',
+  graph.includes('[hidden]') && !graph.includes('[oculto]'),
+  graph.slice(0, 200),
+);
 ok('lang', (await page.getAttribute('html', 'lang')) === 'en');
 // As peças do HOME falso têm nomes e textos em português: o que elas trazem fica fora da procura
 const interfaceText = () =>

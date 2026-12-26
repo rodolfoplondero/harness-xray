@@ -34,8 +34,7 @@ const n = fs.readFileSync(f, 'utf8');
 ok('salvou preservando segredo e frontmatter', n === o + '\nEDITADO' && n.includes('abcd1234efgh'));
 ok(
   'backup',
-  fs.readdirSync(H + '/.claude-lixeira', { recursive: true }).filter(x => x.endsWith('SKILL.md')).length ===
-    1,
+  fs.readdirSync(H + '/.claude-trash', { recursive: true }).filter(x => x.endsWith('SKILL.md')).length === 1,
 );
 fs.appendFileSync(f, '\nPOR FORA');
 await p.click('[data-m=edit]');
@@ -347,7 +346,7 @@ await p.click('[data-psave]');
 await sleep(900);
 ok(
   'perfil salvo fora do ~/.claude',
-  /Escrita/.test(fs.readFileSync(H + '/.claude-perfis.json', 'utf8')) && /Escrita/.test(await side()),
+  /Escrita/.test(fs.readFileSync(H + '/.claude-profiles.json', 'utf8')) && /Escrita/.test(await side()),
 );
 await shot(p, 's-perfil');
 await p.click('[data-papply]');

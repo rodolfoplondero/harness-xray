@@ -1579,8 +1579,8 @@ button[aria-pressed='true'][data-cut] {
   <div><h2>Map your own ~/.claude</h2>
     <p>The scanner reads skills, agents, commands, plugins (disabled ones too), MCPs, hooks, permissions, settings.json, output styles, workflows, keyboard shortcuts, CLAUDE.md and auto memory. With <code>--usage</code>, it counts the calls in your transcripts: node size becomes real frequency, and consecutive calls become synapses. History goes back as far as Claude Code keeps transcripts (<code>cleanupPeriodDays</code>).</p>
     <pre>python3 scan_harness.py --serve --usage --project .</pre>
-    <p>Opens this map live on your machine, refreshes when a file changes, adds an editor link to every path and lets you edit, move and delete files. The previous version goes to <code>~/.claude-lixeira</code>. This hosted page is read-only: it can't reach your disk. It needs cerebro-harness.html in the same folder. Without <code>--serve</code>, it writes a harness.json for you to load here.</p>
-    <p>The JSON carries the full text and path of every piece, including the project's auto memory. Values that look like secrets become [oculto], but review it before sharing. MCP env, headers, args and URLs stay out. To leave the texts out, use <code>--no-content</code>.</p>
+    <p>Opens this map live on your machine, refreshes when a file changes, adds an editor link to every path and lets you edit, move and delete files. The previous version goes to <code>~/.claude-trash</code>. This hosted page is read-only: it can't reach your disk. It needs brain-harness.html in the same folder. Without <code>--serve</code>, it writes a harness.json for you to load here.</p>
+    <p>The JSON carries the full text and path of every piece, including the project's auto memory. Values that look like secrets become [hidden], but review it before sharing. MCP env, headers, args and URLs stay out. To leave the texts out, use <code>--no-content</code>.</p>
     <div class="acts"><button id="cp">Copy the scanner</button></div>
     <details><summary>View the code</summary><pre id="code">Loading…</pre></details></div>
   <div><h2>Load harness.json</h2>
@@ -5485,7 +5485,7 @@ const modal = () => {
           ? `<p>Move ${m.count > 1 ? `the folder with ${nf(m.count)} files` : "the file"} to <code>${esc(m.dest)}</code>? ${m.scope === 'project' ? "The piece will apply only to this project. If the project uses git, it shows up as a new file." : "The piece will apply to all your projects and leave this one's folder."}</p>`
           : m.disk
             ? `<p>${m.note ? `<b>${esc(m.note)}</b> ${m.disable ? `To stop using it, disabling is better: <code>claude plugin disable ${esc(m.disable)}</code> ` : ''}` : ''}${m.edit ? '' : "Server in read-only mode."}${!m.note && m.edit ? `<code>${esc(m.path)}</code>` : ''}</p>`
-            : `<p>${live ? '' : "Read from the scan. "}Values that look like secrets show as [oculto].${live ? '' : " To edit or delete, open the map on your computer with <code>--serve</code>."}</p>`;
+            : `<p>${live ? '' : "Read from the scan. "}Values that look like secrets show as [hidden].${live ? '' : " To edit or delete, open the map on your computer with <code>--serve</code>."}</p>`;
     $('df').innerHTML =
       say +
       (m.go

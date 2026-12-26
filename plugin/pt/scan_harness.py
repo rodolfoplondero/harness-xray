@@ -9,12 +9,12 @@
     python3 scan_harness.py --repo dono/nome     # mapeia um repositório público do GitHub, sem instalar
     python3 scan_harness.py --serve --uso        # abre o mapa ao vivo em 127.0.0.1
 
---serve precisa do cerebro-harness.html na mesma pasta deste script. O servidor só
+--serve precisa do brain-harness.html na mesma pasta deste script. O servidor só
 aceita conexões desta máquina e reescaneia quando um arquivo lido muda.
 
 O scan é somente leitura. No --serve, a página pode editar e excluir os arquivos que o
-mapa lista, sempre por ação sua: a versão anterior vai para ~/.claude-lixeira.
-O --serve também guarda, em ~/.claude-historico.json, um resumo do último estado visto,
+mapa lista, sempre por ação sua: a versão anterior vai para ~/.claude-trash.
+O --serve também guarda, em ~/.claude-history.json, um resumo do último estado visto,
 para apontar o que mudou. --somente-leitura desliga a edição e a exclusão. Em máquina
 compartilhada, use essa opção: outro usuário local alcança a mesma porta.
 
@@ -1983,8 +1983,8 @@ class Files:
 
     def __init__(self, home, readonly, project=None):
         self.home, self.other = home, project / ".claude" if project else home
-        self.trash = home.with_name(home.name + "-lixeira")
-        self.store = home.with_name(home.name + "-perfis.json")
+        self.trash = home.with_name(home.name + "-trash")
+        self.store = home.with_name(home.name + "-profiles.json")
         self.readonly, self.known, self.removed, self.keys = readonly, {}, {}, set()
 
     def update(self, graph):
@@ -2453,7 +2453,7 @@ class History:
     Guarda só nomes e resumos criptográficos, com sal, em um arquivo que só você lê."""
 
     def __init__(self, home, project):
-        self.store = home.with_name(home.name + "-historico.json")
+        self.store = home.with_name(home.name + "-history.json")
         self.place = str(project)
         data = read_json(self.store)
         self.salt = str(data.get("sal") or secrets.token_hex(16))
@@ -2537,10 +2537,23 @@ class History:
         os.replace(tmp, self.store)
 
 
+# até a versão 1.1, a lixeira, os perfis e o histórico tinham nome em português
+def rename_stores(home):
+    for old, new in (
+        ("-lixeira", "-trash"),
+        ("-perfis.json", "-profiles.json"),
+        ("-historico.json", "-history.json"),
+    ):
+        old, new = home.with_name(home.name + old), home.with_name(home.name + new)
+        if old.exists() and not new.exists():
+            old.rename(new)
+
+
 def serve(home, project, args):
-    page = Path(__file__).resolve().with_name("cerebro-harness.html")
+    page = Path(__file__).resolve().with_name("brain-harness.html")
     if not page.exists():
-        sys.exit(f"Falta {page}. Coloque o cerebro-harness.html na mesma pasta deste script.")
+        sys.exit(f"Falta {page}. Coloque o brain-harness.html na mesma pasta deste script.")
+    rename_stores(home)
     lock, changed = threading.Lock(), threading.Condition()
     live = {"version": 0, "json": b"", "sig": None}
     files, token = Files(home, args.somente_leitura, project), secrets.token_urlsafe(24)
@@ -2736,22 +2749,31 @@ def save_repo(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--home", default=os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude"))
-    ap.add_argument("--projeto", "--project", default=".")
+    ap.add_argument("--project", "--projeto", metavar="PASTA", default=".")
     ap.add_argument(
-        "--uso", "--usage", action="store_true", help="inclui contagem de uso dos transcripts, por dia"
+        "--usage",
+        "--uso",
+        dest="uso",
+        action="store_true",
+        help="inclui contagem de uso dos transcripts, por dia",
     )
     ap.add_argument(
-        "--sem-conteudo", "--no-content", action="store_true", help="não inclui o texto das peças"
+        "--no-content",
+        "--sem-conteudo",
+        dest="sem_conteudo",
+        action="store_true",
+        help="não inclui o texto das peças",
     )
     ap.add_argument(
-        "--arquivos",
         "--files",
+        "--arquivos",
+        dest="arquivos",
         action="store_true",
         help="grava também a pasta <saida>-arquivos/, com o texto mascarado dos demais arquivos",
     )
-    ap.add_argument("-o", "--saida", "--output", default="harness.json")
+    ap.add_argument("-o", "--output", "--saida", dest="saida", metavar="ARQUIVO", default="harness.json")
     ap.add_argument("--serve", action="store_true", help="abre o mapa ao vivo, com watch")
-    ap.add_argument("--porta", "--port", type=int, default=4747)
+    ap.add_argument("--port", "--porta", dest="porta", metavar="PORTA", type=int, default=4747)
     ap.add_argument(
         "--editor",
         choices=("vscode", "cursor", "windsurf"),
@@ -2759,10 +2781,18 @@ def main():
         help="editor dos links no modo --serve",
     )
     ap.add_argument(
-        "--sem-navegador", "--no-browser", action="store_true", help="não abre o navegador no --serve"
+        "--no-browser",
+        "--sem-navegador",
+        dest="sem_navegador",
+        action="store_true",
+        help="não abre o navegador no --serve",
     )
     ap.add_argument(
-        "--somente-leitura", "--read-only", action="store_true", help="no --serve, desliga edição e exclusão"
+        "--read-only",
+        "--somente-leitura",
+        dest="somente_leitura",
+        action="store_true",
+        help="no --serve, desliga edição e exclusão",
     )
     ap.add_argument(
         "--repo", metavar="DONO/NOME", help="mapeia um repositório público do GitHub, sem instalar"
@@ -2770,7 +2800,7 @@ def main():
     a = ap.parse_args()
     if a.repo:
         return save_repo(a)
-    home, project = Path(a.home).expanduser(), Path(a.projeto).expanduser().resolve()
+    home, project = Path(a.home).expanduser(), Path(a.project).expanduser().resolve()
     if a.serve:
         return serve(home, project, a)
     graph = scan(home, project, a.uso, not a.sem_conteudo)

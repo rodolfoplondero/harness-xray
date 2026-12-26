@@ -5,21 +5,21 @@
     python3 scan_harness.py --usage              # + real usage frequency (transcripts)
     python3 scan_harness.py --project ~/dev/app -o app.json
     python3 scan_harness.py --no-content         # only names, descriptions and connections
-    python3 scan_harness.py --files              # + harness-arquivos/ folder, with the text of the other files
+    python3 scan_harness.py --files              # + harness-files/ folder, with the text of the other files
     python3 scan_harness.py --repo owner/name    # maps a public GitHub repository, without installing it
     python3 scan_harness.py --serve --usage      # opens the live map at 127.0.0.1
 
---serve needs cerebro-harness.html in the same folder as this script. The server only
+--serve needs brain-harness.html in the same folder as this script. The server only
 accepts connections from this machine and scans again when a file it read changes.
 
 The scan is read-only. With --serve, the page can edit and delete the files the map
-lists, always by your action: the previous version goes to ~/.claude-lixeira.
---serve also keeps, in ~/.claude-historico.json, a digest of the last state you saw, to
+lists, always by your action: the previous version goes to ~/.claude-trash.
+--serve also keeps, in ~/.claude-history.json, a digest of the last state you saw, to
 point out what changed. --read-only turns editing and deletion off. On a shared machine,
 use that option: another local user can reach the same port.
 
 The JSON includes the text of skills, agents, commands, CLAUDE.md, rules, memory and hooks.
-Values that look like secrets become [oculto], but review it before sharing.
+Values that look like secrets become [hidden], but review it before sharing.
 MCP env, headers, args and URLs, prompts and answers never go in.
 """
 
@@ -381,7 +381,7 @@ SECRETS = [  # cada padrão guarda em m[1] o que fica e em m[2], se houver, o qu
 
 def redact(text):
     for rx in SECRETS:
-        text = rx.sub(lambda m: m[1] + "[oculto]" + (m[2] if m.re.groups > 1 else ""), text)
+        text = rx.sub(lambda m: m[1] + "[hidden]" + (m[2] if m.re.groups > 1 else ""), text)
     return text.strip()
 
 
@@ -402,7 +402,7 @@ def frontmatter(text):
 
 def head(text):
     """A file's front matter, without the MCP declarations an agent may carry in it."""
-    return re.sub(r"(?m)^(mcp-?[sS]ervers:).*\n(?:(?:[ \t]+|-).*(?:\n|$))+", r"\1 [oculto]\n", text)
+    return re.sub(r"(?m)^(mcp-?[sS]ervers:).*\n(?:(?:[ \t]+|-).*(?:\n|$))+", r"\1 [hidden]\n", text)
 
 
 def tokens(text):
@@ -1723,7 +1723,7 @@ def public(value):
     """Settings without values that may hold credentials: env, headers, args and url keep only the names."""
     if isinstance(value, dict):
         return {
-            k: (sorted(v) if isinstance(v, dict) else "[oculto]") if k in HIDDEN else public(v)
+            k: (sorted(v) if isinstance(v, dict) else "[hidden]") if k in HIDDEN else public(v)
             for k, v in value.items()
         }
     return [public(v) for v in value] if isinstance(value, list) else value
@@ -1983,8 +1983,8 @@ class Files:
 
     def __init__(self, home, readonly, project=None):
         self.home, self.other = home, project / ".claude" if project else home
-        self.trash = home.with_name(home.name + "-lixeira")
-        self.store = home.with_name(home.name + "-perfis.json")
+        self.trash = home.with_name(home.name + "-trash")
+        self.store = home.with_name(home.name + "-profiles.json")
         self.readonly, self.known, self.removed, self.keys = readonly, {}, {}, set()
 
     def update(self, graph):
@@ -2098,7 +2098,7 @@ class Files:
         def safe(servers):
             return {
                 k: {
-                    a: {x: "[oculto]" for x in b} if a in ("env", "headers") and isinstance(b, dict) else b
+                    a: {x: "[hidden]" for x in b} if a in ("env", "headers") and isinstance(b, dict) else b
                     for a, b in v.items()
                 }
                 if isinstance(v, dict)
@@ -2453,7 +2453,7 @@ class History:
     Holds only names and salted digests, in a file only you can read."""
 
     def __init__(self, home, project):
-        self.store = home.with_name(home.name + "-historico.json")
+        self.store = home.with_name(home.name + "-history.json")
         self.place = str(project)
         data = read_json(self.store)
         self.salt = str(data.get("sal") or secrets.token_hex(16))
@@ -2537,10 +2537,23 @@ class History:
         os.replace(tmp, self.store)
 
 
+# até a versão 1.1, a lixeira, os perfis e o histórico tinham nome em português
+def rename_stores(home):
+    for old, new in (
+        ("-lixeira", "-trash"),
+        ("-perfis.json", "-profiles.json"),
+        ("-historico.json", "-history.json"),
+    ):
+        old, new = home.with_name(home.name + old), home.with_name(home.name + new)
+        if old.exists() and not new.exists():
+            old.rename(new)
+
+
 def serve(home, project, args):
-    page = Path(__file__).resolve().with_name("cerebro-harness.html")
+    page = Path(__file__).resolve().with_name("brain-harness.html")
     if not page.exists():
-        sys.exit(f"{page} is missing. Put cerebro-harness.html in the same folder as this script.")
+        sys.exit(f"{page} is missing. Put brain-harness.html in the same folder as this script.")
+    rename_stores(home)
     lock, changed = threading.Lock(), threading.Condition()
     live = {"version": 0, "json": b"", "sig": None}
     files, token = Files(home, args.somente_leitura, project), secrets.token_urlsafe(24)
@@ -2736,22 +2749,31 @@ def save_repo(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--home", default=os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude"))
-    ap.add_argument("--projeto", "--project", default=".")
+    ap.add_argument("--project", "--projeto", metavar="FOLDER", default=".")
     ap.add_argument(
-        "--uso", "--usage", action="store_true", help="includes usage counts from the transcripts, per day"
-    )
-    ap.add_argument(
-        "--sem-conteudo", "--no-content", action="store_true", help="leaves the text of the pieces out"
-    )
-    ap.add_argument(
-        "--arquivos",
-        "--files",
+        "--usage",
+        "--uso",
+        dest="uso",
         action="store_true",
-        help="also writes the <output>-arquivos/ folder, with the masked text of the other files",
+        help="includes usage counts from the transcripts, per day",
     )
-    ap.add_argument("-o", "--saida", "--output", default="harness.json")
+    ap.add_argument(
+        "--no-content",
+        "--sem-conteudo",
+        dest="sem_conteudo",
+        action="store_true",
+        help="leaves the text of the pieces out",
+    )
+    ap.add_argument(
+        "--files",
+        "--arquivos",
+        dest="arquivos",
+        action="store_true",
+        help="also writes the <output>-files/ folder, with the masked text of the other files",
+    )
+    ap.add_argument("-o", "--output", "--saida", dest="saida", metavar="FILE", default="harness.json")
     ap.add_argument("--serve", action="store_true", help="opens the live map, with watch")
-    ap.add_argument("--porta", "--port", type=int, default=4747)
+    ap.add_argument("--port", "--porta", dest="porta", metavar="PORT", type=int, default=4747)
     ap.add_argument(
         "--editor",
         choices=("vscode", "cursor", "windsurf"),
@@ -2759,24 +2781,32 @@ def main():
         help="editor used by the links in --serve mode",
     )
     ap.add_argument(
-        "--sem-navegador", "--no-browser", action="store_true", help="doesn't open the browser with --serve"
+        "--no-browser",
+        "--sem-navegador",
+        dest="sem_navegador",
+        action="store_true",
+        help="doesn't open the browser with --serve",
     )
     ap.add_argument(
-        "--somente-leitura", "--read-only", action="store_true", help="with --serve, turns editing and deleting off"
+        "--read-only",
+        "--somente-leitura",
+        dest="somente_leitura",
+        action="store_true",
+        help="with --serve, turns editing and deleting off",
     )
     ap.add_argument(
-        "--repo", metavar="DONO/NOME", help="maps a public GitHub repository, without installing it"
+        "--repo", metavar="OWNER/NAME", help="maps a public GitHub repository, without installing it"
     )
     a = ap.parse_args()
     if a.repo:
         return save_repo(a)
-    home, project = Path(a.home).expanduser(), Path(a.projeto).expanduser().resolve()
+    home, project = Path(a.home).expanduser(), Path(a.project).expanduser().resolve()
     if a.serve:
         return serve(home, project, a)
     graph = scan(home, project, a.uso, not a.sem_conteudo)
     Path(a.saida).write_text(json.dumps(graph, ensure_ascii=False, indent=1), encoding="utf-8")
     if a.arquivos and not a.sem_conteudo:
-        write_texts(export_texts(graph), Path(a.saida).with_name(Path(a.saida).stem + "-arquivos"))
+        write_texts(export_texts(graph), Path(a.saida).with_name(Path(a.saida).stem + "-files"))
     print(f"{a.saida}: {len(graph['nodes'])} nodes, {len(graph['edges'])} connections")
 
 

@@ -19,6 +19,8 @@ Then run `/brain-harness:open`. Claude starts a local server and gives you the a
 
 You need Python 3.9 or later. There is nothing else to install, and the plugin adds about 20 tokens to each session.
 
+The map opens in English. For the Portuguese version, run `/brain-harness:open pt`.
+
 To run it without the plugin, clone the repository:
 
 ```bash
@@ -58,11 +60,11 @@ python3 plugin/en/scan_harness.py --repo owner/name -o repo.json   # map a repos
 ## Safety
 
 - The scan only reads. Files change only when you click in the local page.
-- Edits, deletions and moves keep a copy in `~/.claude-lixeira`, and you can undo them. Profiles live in `~/.claude-perfis.json`.
+- Edits, deletions and moves keep a copy in `~/.claude-trash`, and you can undo them. Profiles live in `~/.claude-profiles.json`.
 - The server listens on `127.0.0.1` and refuses other hosts, other origins and requests without the page's token. `--read-only` turns editing off. On a shared machine, use it: another local user can reach the same port.
 - The scan reaches the network only when you ask for a repository: it downloads a temporary copy from `codeload.github.com`, reads the text files and deletes it.
-- `~/.claude-historico.json` holds names and salted digests of your pieces, to notice changes. No texts, commands or addresses.
-- MCP `env`, `headers`, arguments and URLs never enter the scan. Values that look like secrets become `[oculto]`, but no filter is perfect.
+- `~/.claude-history.json` holds names and salted digests of your pieces, to notice changes. No texts, commands or addresses.
+- MCP `env`, `headers`, arguments and URLs never enter the scan. Values that look like secrets become `[hidden]`, but no filter is perfect.
 - **Review a `harness.json` before you share it.** It holds the full text of your skills, `CLAUDE.md` and memory.
 
 It can't see organization policies sent by MDM, memory kept in claude.ai or each app's internal prompt. Reading Codex's `config.toml` needs Python 3.11 or later.
@@ -79,7 +81,7 @@ python3 tests/test_scan.py
 python3 tests/test_apps.py
 ```
 
-The source and its comments are in Portuguese. `i18n/en.json` holds the English texts, and the build fails if one is missing. Don't edit `plugin/en` or `plugin/pt` by hand.
+English is the official version of the page, the scanner and this document; Portuguese is a second option. The source and its comments are still in Portuguese. `i18n/en.json` holds the English texts, and the build fails if one is missing. Don't edit `plugin/en` or `plugin/pt` by hand.
 
 CI runs these checks on every push. The scanner is tested on Linux, macOS and Windows. The security job scans the whole history for secrets, runs the bandit rules, ESLint and `npm audit`, and CodeQL runs while the repository is public.
 

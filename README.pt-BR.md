@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+A versão oficial é a em inglês. Esta é a segunda opção, com as mesmas funções.
+
 Um mapa de tudo o que há no seu harness do Claude Code, do Codex e do GitHub Copilot, desenhado como um cérebro ou uma roda: skills, comandos, plugins, servidores MCP, agentes, hooks, permissões, configurações e memória. Ele mostra o que ajuda, o que atrapalha e quanto cada peça custa, e permite corrigir na hora.
 
 ![Mapa de um harness de exemplo, com cada tipo de peça em uma área do cérebro](docs/map-pt.png)
@@ -15,7 +17,7 @@ No Claude Code:
 /plugin install brain-harness@brain-harness
 ```
 
-Depois, use `/brain-harness:open`. O Claude sobe um servidor local e passa o endereço do mapa.
+Depois, use `/brain-harness:open pt`. Sem o `pt`, o mapa abre em inglês. O Claude sobe um servidor local e passa o endereço do mapa.
 
 Você precisa do Python 3.9 ou mais novo. Não há mais nada para instalar, e o plugin soma cerca de 20 tokens a cada sessão.
 
@@ -58,10 +60,10 @@ python3 plugin/pt/scan_harness.py --repo dono/nome -o repo.json   # mapeia um re
 ## Segurança
 
 - O scan só lê. Os arquivos só mudam quando você clica na página local.
-- Edição, exclusão e mudança de escopo guardam uma cópia em `~/.claude-lixeira`, e você pode desfazer. Os perfis ficam em `~/.claude-perfis.json`.
+- Edição, exclusão e mudança de escopo guardam uma cópia em `~/.claude-trash`, e você pode desfazer. Os perfis ficam em `~/.claude-profiles.json`.
 - O servidor escuta em `127.0.0.1` e recusa outros hosts, outras origens e pedidos sem o token da página. `--somente-leitura` desliga a edição. Em máquina compartilhada, use essa opção: outro usuário local alcança a mesma porta.
 - O scan só usa a rede quando você pede um repositório: baixa uma cópia temporária de `codeload.github.com`, lê os arquivos de texto e apaga.
-- `~/.claude-historico.json` guarda nomes e resumos criptográficos com sal das suas peças, para notar mudanças. Sem textos, comandos nem endereços.
+- `~/.claude-history.json` guarda nomes e resumos criptográficos com sal das suas peças, para notar mudanças. Sem textos, comandos nem endereços.
 - `env`, `headers`, argumentos e URLs de MCP nunca entram no scan. Valores com cara de segredo viram `[oculto]`, mas nenhum filtro é perfeito.
 - **Revise um `harness.json` antes de compartilhar.** Ele leva o texto completo das suas skills, do `CLAUDE.md` e da memória.
 

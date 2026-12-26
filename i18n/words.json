@@ -74,5 +74,12 @@
  "nova",
  "mudou:",
  "dono/nome",
- "\"modo\""
+ "\"modo\"",
+ "\"[oculto]\"",
+ "r\"\\1 [oculto]\\n\"",
+ "\"-arquivos\"",
+ "\"PASTA\"",
+ "\"ARQUIVO\"",
+ "\"PORTA\"",
+ "\"DONO/NOME\""
 ]
