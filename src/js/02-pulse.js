@@ -1,5 +1,5 @@
 /* ---- Pulsos: luz que corre pelas conexões reais, da origem ao destino, e para sozinha ---- */
-const PULSE = { trip: 1.1, tail: 0.2, steps: 6, most: 140, open: 2.4, pick: 7 };
+const PULSE = { trip: 2.2, tail: 0.14, steps: 6, most: 40, open: 2.4, pick: 7, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;
@@ -10,7 +10,7 @@ const fire = (edges, seconds, most = PULSE.most) => {
   if (inert()) return;
   const list = edges.length > most ? [...edges].sort((a, b) => b.weight - a.weight) : edges;
   for (const e of list.slice(0, most)) {
-    const n = e.kind === 'usage' ? Math.min(3, 1 + Math.floor(Math.log10(Math.max(1, e.weight)))) : 1;
+    const n = e.kind === 'usage' ? Math.min(2, 1 + Math.floor(Math.log10(Math.max(1, e.weight)))) : 1;
     const phase = Math.random();
     for (let i = 0; i < n; i++) pulses.push({ e, at: (phase + i / n) % 1 });
   }
@@ -31,7 +31,7 @@ const drawPulses = (now, px) => {
     return true;
   }
   const seconds = (now - began) / 1000,
-    fade = Math.min(1, seconds / 0.25, (ends - now) / 600),
+    fade = PULSE.glow * Math.min(1, seconds / 0.6, (ends - now) / 1200),
     heads = new Path2D();
   for (let s = 0; s < PULSE.steps; s++) {
     const band = new Path2D();
@@ -44,13 +44,13 @@ const drawPulses = (now, px) => {
       band.moveTo(...along(e, start));
       band.lineTo(...head);
       if (!s) {
-        heads.moveTo(head[0] + 1.7 * px, head[1]);
-        heads.arc(...head, 1.7 * px, 0, 7);
+        heads.moveTo(head[0] + 1.2 * px, head[1]);
+        heads.arc(...head, 1.2 * px, 0, 7);
       }
     }
     c.globalAlpha = fade * (1 - s / PULSE.steps) ** 1.5;
     c.strokeStyle = C.hot;
-    c.lineWidth = px * (4.6 - 0.5 * s);
+    c.lineWidth = px * (3.2 - 0.3 * s);
     c.stroke(band);
   }
   c.globalAlpha = fade;
