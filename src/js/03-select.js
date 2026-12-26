@@ -48,6 +48,7 @@ const pick = n => {
     $('side').scrollIntoView();
     return;
   }
+  if (onBoard()) return;
   // leva o nó para a parte visível, sem mudar o zoom
   const k = scale * t.k,
     r = cv.getBoundingClientRect(),
@@ -90,11 +91,22 @@ const back = () => {
   if (inList()) scrollTo(0, back0);
   else $('side').scrollTop = back0;
 }; // volta à lista de onde a peça foi aberta
+// no desktop, o mapa ocupa o lugar da lista, que fica sempre ao lado
+const pressed = () => {
+  const k = $('main').dataset.view,
+    shownAs = !narrow.matches && k === 'lista' ? 'mapa' : k;
+  for (const b of document.querySelectorAll('.vw button'))
+    b.setAttribute('aria-pressed', b.dataset.v === shownAs);
+};
+narrow.addEventListener('change', pressed);
+pressed();
 const view = k => {
   $('main').dataset.view = k;
-  for (const b of document.querySelectorAll('.vw button')) b.setAttribute('aria-pressed', b.dataset.v === k);
+  pressed();
   size();
+  board();
+  panel();
   if (k === 'mapa') flow();
   if (k === 'mapa' && sel) pick(sel);
-  else if (k === 'mapa') $('main').scrollIntoView();
+  else if (k === 'mapa') document.querySelector('.vw').scrollIntoView();
 };

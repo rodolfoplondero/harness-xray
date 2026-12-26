@@ -3,7 +3,7 @@ const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 40, open: 4, pick
 let pulses = [],
   began = 0,
   ends = 0;
-const inert = () => calm.matches || inList();
+const inert = () => calm.matches || inList() || onBoard();
 const CALLED = /^(skill|command|agent|workflow|plugin|mcp|tool)$/;
 // de quem chama para quem é chamado; null quando a conexão não é uma chamada
 const calls = e =>

@@ -22,5 +22,9 @@ for (const [lang, port] of [
   await page.locator('[data-tab=plano]').first().click();
   await sleep(200);
   await save('clean-up');
+  await page.click('[data-tab=resumo]');
+  await page.click('[data-v=cartoes]');
+  await sleep(800);
+  await save('cards');
 }
 process.exit();

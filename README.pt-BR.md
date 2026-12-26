@@ -28,6 +28,7 @@ python3 plugin/pt/scan_harness.py --serve --uso --projeto ~/dev/meu-app
 ## O que ele faz
 
 - **Mapa**: em repouso, um tronco liga cada par de áreas, mais grosso quanto mais conexões leva. Aproxime ou escolha uma peça para ver as linhas dela. Na escolha, pulsos de luz correm em sequência, de quem chama para quem é chamado. Cada plugin, agente e MCP tem um ícone, escolhido pelo nome.
+- **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
 - **Nota de saúde**: de 0 a 100, com os pontos que cada problema custa. Os critérios são desta ferramenta: use a nota para comparar o seu harness com ele mesmo.
 - **Duplicatas e conflitos**: textos repetidos e descrições parecidas de origens diferentes, e peças de mesmo nome, com a que o Claude Code usa de fato.
 - **Custo e uso**: tokens fixos por sessão contra as chamadas nos seus transcripts.
@@ -37,6 +38,8 @@ python3 plugin/pt/scan_harness.py --serve --uso --projeto ~/dev/meu-app
 - **Auditoria de risco**: hooks que acessam a rede, permissões amplas, pacotes sem versão fixa. É uma heurística: um resultado limpo não garante segurança.
 - **Perfis**: conjuntos de plugins com nome, que você liga e desliga de uma vez.
 - **Cartão**: uma imagem do seu cérebro com a nota, sem nomes nem textos.
+
+![Visão de cartões, com um cartão por área ligado ao centro](docs/cards-pt.png)
 
 ![Plano de limpeza com o ganho esperado em tokens e na nota](docs/clean-up-pt.png)
 

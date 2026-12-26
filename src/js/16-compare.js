@@ -262,7 +262,7 @@ $('side').onclick = e => {
   }
   if (b.dataset.mark) {
     mark = new Set(b.dataset.mark === 'look' ? look.list : groups[b.dataset.mark]);
-    if (narrow.matches) view('mapa');
+    if (narrow.matches || onBoard()) view('mapa');
     focus();
     fit();
     if (narrow.matches) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });

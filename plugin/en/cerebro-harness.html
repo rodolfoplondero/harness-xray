@@ -475,7 +475,209 @@ button:hover {
   color: var(--bg);
 }
 .vw {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.vw button {
+  border-radius: 12px;
+}
+.vw button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.board {
   display: none;
+  position: relative;
+  padding: 24px max(3vw, 16px) 40px;
+  container-type: inline-size;
+}
+[data-view='cartoes'] .board {
+  display: block;
+}
+[data-view='cartoes'] .stage,
+[data-view='cartoes'] .bar:not(:has(select, [data-fresh])),
+[data-view='cartoes'] .bar :is([data-k], small:first-child, .key, small:has(.key)) {
+  display: none;
+}
+#wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke-width: 2;
+}
+#wires g {
+  stroke: color-mix(in srgb, var(--a) 62%, var(--ink));
+}
+#wires circle {
+  fill: var(--bg);
+}
+#wires .go {
+  stroke: var(--hot);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 3 107;
+  opacity: 0;
+  animation: go 6s linear;
+}
+@keyframes go {
+  from {
+    stroke-dashoffset: 0;
+    opacity: 0.8;
+  }
+  to {
+    stroke-dashoffset: -990;
+    opacity: 0.8;
+  }
+}
+.tiles {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding-left: 28px;
+}
+.tiles > div {
+  display: contents;
+}
+.tile,
+.hub {
+  border: 1.5px solid color-mix(in srgb, var(--a) 62%, var(--ink));
+  border-radius: 14px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.hub {
+  order: -1;
+  display: grid;
+  justify-items: center;
+  padding: 14px;
+  border: 0;
+  background: var(--hot);
+  color: var(--bg);
+  line-height: 1.25;
+}
+.hub:hover {
+  background: var(--ink);
+}
+.hub b {
+  font-size: 46px;
+  line-height: 1;
+  font-weight: 800;
+}
+.hub small {
+  font-weight: 500;
+  font-size: 15px;
+}
+.th {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 14px;
+  background: var(--a);
+  text-align: left;
+}
+.th span {
+  flex: 1;
+}
+.th b {
+  font-size: 22px;
+  font-weight: 800;
+}
+.th:hover {
+  background: color-mix(in srgb, var(--a) 80%, var(--ink));
+}
+.th:focus-visible {
+  outline-offset: -4px;
+}
+.tb {
+  padding: 10px 14px 14px;
+}
+.tb p {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.tb h3 {
+  margin: 10px 0 2px;
+}
+.tb > p + p,
+.tw + p,
+.br + p {
+  margin-top: 10px;
+}
+.br {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-content: center;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  background: none;
+  text-align: left;
+  font-weight: 500;
+}
+.br span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br i {
+  grid-column: 1/-1;
+  height: 5px;
+  border-radius: 0 3px 3px 0;
+  background: color-mix(in srgb, var(--a) 80%, var(--ink));
+}
+.tw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.tw button {
+  border: 0;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: var(--field);
+  font-weight: 500;
+}
+.tw b {
+  color: var(--hot);
+}
+@container (min-width: 720px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 52px;
+    padding: 0;
+  }
+  .tiles > div {
+    display: grid;
+    gap: 22px;
+    align-content: start;
+  }
+  .tiles > div:nth-child(2) {
+    gap: 52px;
+  }
+  .hub {
+    order: 0;
+  }
+}
+@media (min-width: 861px) {
+  .vw [data-v='lista'] {
+    display: none;
+  }
+  [data-view='cartoes'] .side {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
 }
 [data-view='mapa'] .gomap {
   display: none;
@@ -936,23 +1138,17 @@ button[aria-pressed='true'][data-cut] {
     padding-inline: 16px;
   }
   .vw {
-    display: flex;
-    gap: 4px;
-    padding: 0 16px 10px;
+    flex: 1 0 100%;
   }
   .vw button {
     flex: 1;
-    border-radius: 12px;
-  }
-  .vw button[aria-pressed='true'] {
-    background: var(--ink);
-    color: var(--bg);
+    padding: 0 8px;
   }
   [data-view='lista'] .stage,
   [data-view='lista'] .bar {
     display: none;
   }
-  [data-view='mapa'] .side:not(.open) {
+  :is([data-view='mapa'], [data-view='cartoes']) .side:not(.open) {
     display: none;
   }
   dialog {
@@ -968,7 +1164,7 @@ button[aria-pressed='true'][data-cut] {
   .df {
     padding-inline: 16px;
   }
-  [data-view='mapa'] .side.open {
+  :is([data-view='mapa'], [data-view='cartoes']) .side.open {
     position: fixed;
     inset: auto 0 0;
     height: 56vh;
@@ -1076,13 +1272,14 @@ button[aria-pressed='true'][data-cut] {
 <header class="top">
   <div><h1>Harness brain</h1><p id="sub"></p></div>
   <input id="q" type="search" placeholder="Search by name, text or path" aria-label="Search nodes">
+  <div class="vw" role="group" aria-label="View mode"><button data-v="lista" aria-pressed="true">List</button><button data-v="mapa" aria-pressed="false">Map</button><button data-v="cartoes" aria-pressed="false">Cards</button></div>
 </header>
 <main id="main" data-view="lista">
-<div class="vw" role="group" aria-label="View mode"><button data-v="lista" aria-pressed="true">List</button><button data-v="mapa" aria-pressed="false">Map</button></div>
 <div class="bar" id="bar" role="group" aria-label="Connection and period filters"></div>
 <div class="app">
   <div class="stage"><canvas id="cv" role="img" aria-label="Side view of a brain with the harness pieces in each area. The list beside it holds the same pieces."></canvas>
     <div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="zr" class="all">Fit all</button></div></div>
+  <div class="board" id="board"><svg id="wires" aria-hidden="true"></svg><div class="tiles" id="tiles"></div></div>
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
 
@@ -1679,6 +1876,7 @@ const usage = now => {
   }
   trunks = bundle(G.edges);
   G.by = [...G.nodes].sort((a, b) => b.R - a.R);
+  board();
   wake();
 };
 const shown = e => e.weight > 0 && (!kind || e.kind === kind);
@@ -1688,7 +1886,7 @@ const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 40, open: 4, pick
 let pulses = [],
   began = 0,
   ends = 0;
-const inert = () => calm.matches || inList();
+const inert = () => calm.matches || inList() || onBoard();
 const CALLED = /^(skill|command|agent|workflow|plugin|mcp|tool)$/;
 // de quem chama para quem é chamado; null quando a conexão não é uma chamada
 const calls = e =>
@@ -1770,7 +1968,8 @@ const bundle = edges => {
     const swap = String(e.a.lobe) > String(e.b.lobe),
       [a, b] = swap ? [e.b, e.a] : [e.a, e.b],
       key = `${a.lobe} ${b.lobe}`;
-    if (!pairs.has(key)) pairs.set(key, { a: portOf(a), b: portOf(b), n: 0, way: 0 });
+    if (!pairs.has(key))
+      pairs.set(key, { a: portOf(a), b: portOf(b), n: 0, way: 0, lobes: [a.lobe, b.lobe] });
     const t = pairs.get(key),
       from = calls(e)?.[0];
     t.n++;
@@ -2217,6 +2416,7 @@ const pick = n => {
     $('side').scrollIntoView();
     return;
   }
+  if (onBoard()) return;
   // leva o nó para a parte visível, sem mudar o zoom
   const k = scale * t.k,
     r = cv.getBoundingClientRect(),
@@ -2259,13 +2459,24 @@ const back = () => {
   if (inList()) scrollTo(0, back0);
   else $('side').scrollTop = back0;
 }; // volta à lista de onde a peça foi aberta
+// no desktop, o mapa ocupa o lugar da lista, que fica sempre ao lado
+const pressed = () => {
+  const k = $('main').dataset.view,
+    shownAs = !narrow.matches && k === 'lista' ? 'mapa' : k;
+  for (const b of document.querySelectorAll('.vw button'))
+    b.setAttribute('aria-pressed', b.dataset.v === shownAs);
+};
+narrow.addEventListener('change', pressed);
+pressed();
 const view = k => {
   $('main').dataset.view = k;
-  for (const b of document.querySelectorAll('.vw button')) b.setAttribute('aria-pressed', b.dataset.v === k);
+  pressed();
   size();
+  board();
+  panel();
   if (k === 'mapa') flow();
   if (k === 'mapa' && sel) pick(sel);
-  else if (k === 'mapa') $('main').scrollIntoView();
+  else if (k === 'mapa') document.querySelector('.vw').scrollIntoView();
 };
 
 /* ---- Painel leitor ---- */
@@ -2409,7 +2620,7 @@ const how = n => {
 };
 const panel = () => {
   const s = $('side');
-  s.classList.toggle('open', !!sel);
+  s.classList.toggle('open', !!(sel || (onBoard() && (hits || lobeSel || look))));
   if (sel) {
     const groups = {};
     let total = 0;
@@ -2450,7 +2661,7 @@ const panel = () => {
           `<div class="path"><code title="${esc(p)}">${esc(tiny(p)).replace(/\//g, '/<wbr>')}</code>${isFile(sel, p) ? `<button data-file="${esc(p)}">Read</button>` : ''}${G.home && G.editor && /^[~/]|^[A-Za-z]:/.test(p) && !sel.note ? `<a href="${esc(editor(p))}">Editor</a>` : ''}<button data-p="${i}" aria-label="Copy full path">Copy</button></div>`,
       )
       .join('');
-    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? "Back" : "Close"}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? "Read and edit" : sel.body || sel.front ? "Read in full" : "Open"}</button>` : ''}${narrow.matches ? "<button class=\"gomap\" data-map>Map</button>" : ''}</div><h2>${icon(sel)}${esc(sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>
+    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? "Back" : "Close"}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? "Read and edit" : sel.body || sel.front ? "Read in full" : "Open"}</button>` : ''}${narrow.matches || onBoard() ? "<button class=\"gomap\" data-map>Map</button>" : ''}</div><h2>${icon(sel)}${esc(sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>
   ${sel.issues.map(x => `<p><b>Problem:</b> ${esc(x)}</p>`).join('')}
   ${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risk</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
   ${sel.type !== 'core' && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? "Remove from simulation" : unit(sel) === sel ? "Simulate removal" : `Simulate without ${esc(unit(sel).name)}`}</button></div>` : ''}
@@ -3868,6 +4079,144 @@ const summary = () => {
   return `<div class="det sum">${gauge(hp)}<h2 class="bad">Weak points</h2>${bad.map(row).join('') || "<p class=\"meta\">None found.</p>"}<h2 class="good">Strong points</h2>${good.map(row).join('') || "<p class=\"meta\">None the scan can prove.</p>"}${top}${none.length ? `<h2>No data</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
 };
 
+/* ---- Cartões: a mesma leitura do mapa em uma planta, com um cartão por área ligado ao centro ---- */
+const COLUMNS = [
+  ['frontal', 'temporal', 'amigdala', 'tronco'],
+  ['caloso', 'talamo'],
+  ['parietal', 'occipital', 'cerebelo'],
+];
+const AREA_ICON = {
+  frontal: 'skill',
+  parietal: 'mcp',
+  occipital: 'agent',
+  caloso: 'plugin',
+  talamo: 'config',
+  amigdala: 'permission',
+  temporal: 'memory',
+  cerebelo: 'tool',
+  tronco: 'hook',
+};
+const onBoard = () => $('main').dataset.view === 'cartoes';
+let alerts = [];
+const alertsOf = list => {
+  const idle = n => G.used && !n.off && !n.uses && /^(skill|command|agent|mcp)$/.test(n.type);
+  return [
+    ["Broken", "The scan found a problem in the declaration.", list.filter(n => n.issues.length)],
+    [
+      "Duplicate or similar",
+      "The text or the endpoint repeats in another piece.",
+      list.filter(n => G.dup.ring.has(n)),
+    ],
+    ["Unused", "No calls in the chosen period.", list.filter(idle)],
+    ["Disabled", "Installed, but not loaded into the session.", list.filter(n => n.off)],
+  ].filter(([, , l]) => l.length);
+};
+const rows = list => {
+  const used = list.some(n => n.uses),
+    value = n => (used ? n.uses : n.links.filter(e => e.kind !== 'core' && e.weight > 0).length),
+    top = list
+      .filter(value)
+      .sort((a, b) => value(b) - value(a))
+      .slice(0, 4);
+  if (!top.length) return '';
+  return `<h3>${used ? "Most used" : "Most connected"}</h3>${top
+    .map(
+      n =>
+        `<button class="br" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.label)}</span><b>${nf(value(n))}</b><i style="width:${(value(n) / value(top[0])) * 100}%"></i></button>`,
+    )
+    .join('')}`;
+};
+const tile = k => {
+  const list = G.nodes.filter(n => n.lobe === k),
+    tokens = list.reduce((t, n) => t + (n.off ? 0 : n.tokens), 0),
+    joined = trunks
+      .filter(t => t.lobes.includes(k) && !t.lobes.includes(undefined))
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 3)
+      .map(t => `${LOBES[t.lobes.find(x => x !== k)].what} (${nf(t.n)})`);
+  const warn = alertsOf(list).map(([title, text, l]) => {
+    const i = alerts.push({ title: `${LOBES[k].what}: ${title.toLowerCase()}`, text, list: l, max: 0 }) - 1;
+    return `<button data-alert="${i}">${title} <b>${nf(l.length)}</b></button>`;
+  });
+  return `<section class="tile" data-area="${k}" style="--a:var(--${k})">
+  <button class="th" data-lobe="${k}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[AREA_ICON[k]]}"/></svg><span>${LOBES[k].what}</span><b>${nf(list.length)}</b></button>
+  <div class="tb">${
+    list.length
+      ? `${tokens ? `<p>~${nf(tokens)} fixed tokens</p>` : ''}${rows(list)}${warn.length ? `<h3>To review</h3><div class="tw">${warn.join('')}</div>` : ''}${joined.length ? `<p>Linked to ${joined.join(', ')}</p>` : ''}`
+      : "<p>No pieces in the scan.</p>"
+  }</div></section>`;
+};
+const board = () => {
+  $('tiles').innerHTML = $('wires').innerHTML = '';
+  if (!onBoard()) return;
+  alerts = [];
+  const h = health(),
+    hub = `<button class="hub" data-area="core"><span>Your harness</span><b>${h.score}</b><small>out of 100 in health</small><small>${pl(G.nodes.length - 1, "piece", "pieces")}</small></button>`;
+  $('tiles').innerHTML = COLUMNS.map(
+    (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
+  ).join('');
+  wires();
+};
+// fios em ângulo reto, do centro a cada cartão; em tela estreita, um trilho à esquerda
+const wires = () => {
+  const box = $('board').getBoundingClientRect();
+  if (!box.width) return;
+  const place = el => {
+    const r = el.getBoundingClientRect();
+    return {
+      left: r.left - box.left,
+      right: r.right - box.left,
+      top: r.top - box.top,
+      bottom: r.bottom - box.top,
+    };
+  };
+  const hub = place($('tiles').querySelector('.hub')),
+    tiles = [...$('tiles').querySelectorAll('.tile')].map(el => ({ k: el.dataset.area, ...place(el) })),
+    rail = tiles.every(q => near(q.left, tiles[0].left, 1)),
+    middle = (hub.left + hub.right) / 2,
+    lanes = { left: 0, right: 0 };
+  $('wires').innerHTML = tiles
+    .map(q => {
+      const y = q.top + 24;
+      let d, port;
+      if (rail) {
+        const x = q.left - 14;
+        d = `M${hub.left} ${hub.bottom - 24}H${x}V${y}H${q.left}`;
+        port = [q.left, y];
+      } else if (q.left < middle && q.right > middle) {
+        const up = q.bottom <= hub.top;
+        port = [middle, up ? q.bottom : q.top];
+        d = `M${middle} ${up ? hub.top : hub.bottom}V${port[1]}`;
+      } else {
+        const side = q.right < middle ? 'left' : 'right',
+          way = side === 'left' ? -1 : 1,
+          lane = lanes[side]++;
+        port = [side === 'left' ? q.right : q.left, y];
+        d = `M${hub[side]} ${hub.top + 24 + lane * 18}H${hub[side] + way * (12 + lane * 6)}V${y}H${port[0]}`;
+      }
+      // só pulsa o fio de área que o modelo chama
+      const flows = LOBES[q.k].types.some(type => CALLED.test(type));
+      return `<g style="--a:var(--${q.k})"><path d="${d}"/>${flows ? `<path class="go" d="${d}"/>` : ''}<circle cx="${port[0]}" cy="${port[1]}" r="4.5"/></g>`;
+    })
+    .join('');
+};
+$('board').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.id) return pick(byId.get(b.dataset.id));
+  clear();
+  if (b.dataset.lobe) lobeSel = b.dataset.lobe;
+  else if (b.dataset.alert) look = alerts[b.dataset.alert];
+  else {
+    tab = 'resumo';
+    if (narrow.matches) view('lista');
+  }
+  focus();
+  panel();
+  $('side').scrollTop = 0;
+};
+new ResizeObserver(() => onBoard() && wires()).observe($('board'));
+
 /* ---- Plugins ---- */
 const plugTab = () => {
   groups = [];
@@ -4564,7 +4913,7 @@ $('side').onclick = e => {
   }
   if (b.dataset.mark) {
     mark = new Set(b.dataset.mark === 'look' ? look.list : groups[b.dataset.mark]);
-    if (narrow.matches) view('mapa');
+    if (narrow.matches || onBoard()) view('mapa');
     focus();
     fit();
     if (narrow.matches) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });

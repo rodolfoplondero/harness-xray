@@ -466,7 +466,209 @@ button:hover {
   color: var(--bg);
 }
 .vw {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.vw button {
+  border-radius: 12px;
+}
+.vw button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.board {
   display: none;
+  position: relative;
+  padding: 24px max(3vw, 16px) 40px;
+  container-type: inline-size;
+}
+[data-view='cartoes'] .board {
+  display: block;
+}
+[data-view='cartoes'] .stage,
+[data-view='cartoes'] .bar:not(:has(select, [data-fresh])),
+[data-view='cartoes'] .bar :is([data-k], small:first-child, .key, small:has(.key)) {
+  display: none;
+}
+#wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke-width: 2;
+}
+#wires g {
+  stroke: color-mix(in srgb, var(--a) 62%, var(--ink));
+}
+#wires circle {
+  fill: var(--bg);
+}
+#wires .go {
+  stroke: var(--hot);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 3 107;
+  opacity: 0;
+  animation: go 6s linear;
+}
+@keyframes go {
+  from {
+    stroke-dashoffset: 0;
+    opacity: 0.8;
+  }
+  to {
+    stroke-dashoffset: -990;
+    opacity: 0.8;
+  }
+}
+.tiles {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding-left: 28px;
+}
+.tiles > div {
+  display: contents;
+}
+.tile,
+.hub {
+  border: 1.5px solid color-mix(in srgb, var(--a) 62%, var(--ink));
+  border-radius: 14px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.hub {
+  order: -1;
+  display: grid;
+  justify-items: center;
+  padding: 14px;
+  border: 0;
+  background: var(--hot);
+  color: var(--bg);
+  line-height: 1.25;
+}
+.hub:hover {
+  background: var(--ink);
+}
+.hub b {
+  font-size: 46px;
+  line-height: 1;
+  font-weight: 800;
+}
+.hub small {
+  font-weight: 500;
+  font-size: 15px;
+}
+.th {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 14px;
+  background: var(--a);
+  text-align: left;
+}
+.th span {
+  flex: 1;
+}
+.th b {
+  font-size: 22px;
+  font-weight: 800;
+}
+.th:hover {
+  background: color-mix(in srgb, var(--a) 80%, var(--ink));
+}
+.th:focus-visible {
+  outline-offset: -4px;
+}
+.tb {
+  padding: 10px 14px 14px;
+}
+.tb p {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.tb h3 {
+  margin: 10px 0 2px;
+}
+.tb > p + p,
+.tw + p,
+.br + p {
+  margin-top: 10px;
+}
+.br {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-content: center;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  background: none;
+  text-align: left;
+  font-weight: 500;
+}
+.br span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br i {
+  grid-column: 1/-1;
+  height: 5px;
+  border-radius: 0 3px 3px 0;
+  background: color-mix(in srgb, var(--a) 80%, var(--ink));
+}
+.tw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.tw button {
+  border: 0;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: var(--field);
+  font-weight: 500;
+}
+.tw b {
+  color: var(--hot);
+}
+@container (min-width: 720px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 52px;
+    padding: 0;
+  }
+  .tiles > div {
+    display: grid;
+    gap: 22px;
+    align-content: start;
+  }
+  .tiles > div:nth-child(2) {
+    gap: 52px;
+  }
+  .hub {
+    order: 0;
+  }
+}
+@media (min-width: 861px) {
+  .vw [data-v='lista'] {
+    display: none;
+  }
+  [data-view='cartoes'] .side {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
 }
 [data-view='mapa'] .gomap {
   display: none;
@@ -927,23 +1129,17 @@ button[aria-pressed='true'][data-cut] {
     padding-inline: 16px;
   }
   .vw {
-    display: flex;
-    gap: 4px;
-    padding: 0 16px 10px;
+    flex: 1 0 100%;
   }
   .vw button {
     flex: 1;
-    border-radius: 12px;
-  }
-  .vw button[aria-pressed='true'] {
-    background: var(--ink);
-    color: var(--bg);
+    padding: 0 8px;
   }
   [data-view='lista'] .stage,
   [data-view='lista'] .bar {
     display: none;
   }
-  [data-view='mapa'] .side:not(.open) {
+  :is([data-view='mapa'], [data-view='cartoes']) .side:not(.open) {
     display: none;
   }
   dialog {
@@ -959,7 +1155,7 @@ button[aria-pressed='true'][data-cut] {
   .df {
     padding-inline: 16px;
   }
-  [data-view='mapa'] .side.open {
+  :is([data-view='mapa'], [data-view='cartoes']) .side.open {
     position: fixed;
     inset: auto 0 0;
     height: 56vh;

@@ -336,6 +336,7 @@ const usage = now => {
   }
   trunks = bundle(G.edges);
   G.by = [...G.nodes].sort((a, b) => b.R - a.R);
+  board();
   wake();
 };
 const shown = e => e.weight > 0 && (!kind || e.kind === kind);

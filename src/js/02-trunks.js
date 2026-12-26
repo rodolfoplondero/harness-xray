@@ -8,7 +8,8 @@ const bundle = edges => {
     const swap = String(e.a.lobe) > String(e.b.lobe),
       [a, b] = swap ? [e.b, e.a] : [e.a, e.b],
       key = `${a.lobe} ${b.lobe}`;
-    if (!pairs.has(key)) pairs.set(key, { a: portOf(a), b: portOf(b), n: 0, way: 0 });
+    if (!pairs.has(key))
+      pairs.set(key, { a: portOf(a), b: portOf(b), n: 0, way: 0, lobes: [a.lobe, b.lobe] });
     const t = pairs.get(key),
       from = calls(e)?.[0];
     t.n++;

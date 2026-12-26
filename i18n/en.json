@@ -766,5 +766,21 @@
  "conta": "account",
  "usuário": "user",
  "organização": "organization",
- "\"\"\"No Windows, um comando pode trazer caminhos com barra invertida.\"\"\"": "\"\"\"On Windows, a command may carry paths with backslashes.\"\"\""
+ "\"\"\"No Windows, um comando pode trazer caminhos com barra invertida.\"\"\"": "\"\"\"On Windows, a command may carry paths with backslashes.\"\"\"",
+ "Seu harness": "Your harness",
+ "Cartões": "Cards",
+ "Quebradas": "Broken",
+ "O scan achou um problema na declaração.": "The scan found a problem in the declaration.",
+ "Duplicadas ou parecidas": "Duplicate or similar",
+ "O texto ou o endereço se repete em outra peça.": "The text or the endpoint repeats in another piece.",
+ "Sem uso": "Unused",
+ "Nenhuma chamada no período escolhido.": "No calls in the chosen period.",
+ "Desativadas": "Disabled",
+ "Estão instaladas, mas não entram na sessão.": "Installed, but not loaded into the session.",
+ "Mais usadas": "Most used",
+ "Mais conectadas": "Most connected",
+ "Para revisar": "To review",
+ "Ligada a": "Linked to",
+ "Nenhuma peça no scan.": "No pieces in the scan.",
+ "de 100 em saúde": "out of 100 in health"
 }

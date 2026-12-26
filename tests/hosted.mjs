@@ -163,6 +163,20 @@ const fps = await p.evaluate(
   [cx, cy],
 );
 console.log('fps zoom (CPU, sem GPU)', fps);
+await p.click('[data-v=cartoes]');
+await sleep(300);
+await shot(p, 's-cartoes');
+ok('cartões: um por área', (await p.locator('.tile').count()) === 9);
+ok('cartões: um fio por área', (await p.locator('#wires circle').count()) === 9);
+ok('cartões no lugar do mapa', !(await p.isVisible('#cv')));
+const name = (await p.locator('.br span').first().textContent()).trim();
+await p.locator('.br').first().click();
+ok('cartões: peça abre ao lado', (await p.textContent('#side h2')).includes(name), name);
+await p.click('[data-map]');
+ok(
+  'cartões: volta ao mapa na peça',
+  (await p.isVisible('#cv')) && (await p.textContent('#side h2')).includes(name),
+);
 ok('desktop sem erro', !p.err.length, p.err);
 await p.context().close();
 // celular
@@ -209,9 +223,17 @@ await sleep(900);
 await shot(m, 'm-mapa');
 ok('ver no mapa abre o mapa', await m.isVisible('#cv'));
 ok('390 mapa', (await wide()) === 390, await wide());
+await m.tap('[data-v=cartoes]');
+await sleep(300);
+await shot(m, 'm-cartoes');
+ok('390 cartões', (await wide()) === 390, await wide());
+await m.tap('[data-lobe=frontal]');
+ok('cartões: área abre na folha', await m.locator('#side').getByText('Skills e comandos').isVisible());
+await m.tap('#back');
+ok('cartões: folha fecha', !(await m.isVisible('#side')));
 await m.tap('[data-v=lista]');
 await m.tap('[data-tab=lobos]');
-await m.tap('[data-lobe=occipital]');
+await m.tap('#side [data-lobe=occipital]');
 await shot(m, 'm-ag');
 for (const [b, x] of [
   ['outra-skill/juiz', /PROMPTDOJUIZ/],
