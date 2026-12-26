@@ -163,6 +163,8 @@ await p.click('[data-tab=resumo]');
   const first = await image();
   await sleep(300);
   ok('sem pulsos com movimento reduzido', first === (await image()));
+  await still.click('[data-v=cartoes]');
+  ok('cartões: sem pulsos com movimento reduzido', !(await still.locator('#wires .head').isVisible()));
   await still.context().close();
 }
 await p.mouse.move(5, 5);
@@ -268,6 +270,36 @@ ok(
   'cartões: avisos antes da lista, com total no centro',
   (await p.locator('.tw ~ .br').count()) > 0 && /^\d+ para revisar$/.test(await p.textContent('.hub em')),
 );
+{
+  // sem toque nem rolagem, os pulsos continuam depois do limite que vale para o mapa
+  const head = () =>
+    p
+      .locator('#wires .head')
+      .evaluate(el => [getComputedStyle(el).opacity, getComputedStyle(el).strokeDashoffset]);
+  await sleep(9000);
+  const a = await head();
+  await sleep(130);
+  const b = await head();
+  ok('cartões: pulsos não param sozinhos', a[0] > 0 && b[0] > 0 && a[1] !== b[1], [a, b]);
+  const starts = await p.evaluate(() => {
+    const hub = document.querySelector('.hub').getBoundingClientRect(),
+      box = document.getElementById('wires').getBoundingClientRect();
+    return document
+      .querySelector('#wires .head')
+      .getAttribute('d')
+      .split('M')
+      .slice(1)
+      .map(d => d.split('L')[0].split(' ').map(Number))
+      .every(
+        ([x, y]) =>
+          x + box.left > hub.left - 2 &&
+          x + box.left < hub.right + 2 &&
+          y + box.top > hub.top - 2 &&
+          y + box.top < hub.bottom + 2,
+      );
+  });
+  ok('cartões: todo pulso sai do centro', starts);
+}
 ok('cartões no lugar do mapa', !(await p.isVisible('#cv')));
 const name = (await p.locator('.br span').first().textContent()).trim();
 await p.locator('.br').first().click();

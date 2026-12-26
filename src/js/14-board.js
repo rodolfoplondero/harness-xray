@@ -85,29 +85,14 @@ const board = () => {
   const review = new Set(alerts.flatMap(a => a.list)).size;
   $('tiles').innerHTML = page.replace('<!--review-->', review ? `<em>${nf(review)} para revisar</em>` : '');
   wires();
-  $('tiles')
-    .querySelectorAll('.tile')
-    .forEach(el => seen.observe(el));
 };
 // os pulsos dos cartões têm o desenho dos do mapa: três faixas de cauda, dois halos e a cabeça branca
-const BEAT = 90; // distância entre pulsos, a mesma do tracejado em style.css
 const LAYERS = ['halo', 'halo near', 'tail', 'tail mid', 'tail end', 'head'];
-let rest;
-// começa ao abrir, ao tocar e quando um cartão entra na tela; depois para sozinho
-const beat = () => {
-  if (calm.matches || !onBoard()) return;
-  const box = $('wires');
-  box.classList.add('run', 'live');
-  clearTimeout(rest);
-  rest = setTimeout(() => {
-    box.classList.remove('live');
-    rest = setTimeout(() => box.classList.remove('run'), 1200);
-  }, PULSE.pick * 1000);
-};
-const seen = new IntersectionObserver(l => l.some(x => x.isIntersecting) && beat());
+// correm enquanto os cartões estão na tela; o navegador já para tudo com a aba escondida
+new IntersectionObserver(l => $('wires').classList.toggle('live', l.at(-1).isIntersecting)).observe(
+  $('board'),
+);
 const trace = line => 'M' + line.map(p => p.join(' ')).join('L');
-const span = line =>
-  line.slice(1).reduce((t, [x, y], i) => t + Math.abs(x - line[i][0]) + Math.abs(y - line[i][1]), 0);
 // fios em ângulo reto, do centro a cada cartão; em tela estreita, um trilho à esquerda
 const wires = () => {
   const box = $('board').getBoundingClientRect();
@@ -130,7 +115,7 @@ const wires = () => {
   const base = tiles
     .map(q => {
       const y = q.top + 24;
-      let line, inside; // do centro ao cartão; inside aponta para dentro dele
+      let line; // sempre do centro ao cartão: fios que dividem um trecho pulsam no mesmo sentido
       if (rail) {
         const x = q.left - 14;
         line = [
@@ -139,14 +124,12 @@ const wires = () => {
           [x, y],
           [q.left, y],
         ];
-        inside = [1, 0];
       } else if (q.left < middle && q.right > middle) {
         const up = q.bottom <= hub.top;
         line = [
           [middle, up ? hub.top : hub.bottom],
           [middle, up ? q.bottom : q.top],
         ];
-        inside = [0, up ? -1 : 1];
       } else {
         const side = q.right < middle ? 'left' : 'right',
           way = side === 'left' ? -1 : 1,
@@ -159,19 +142,10 @@ const wires = () => {
           [x, y],
           [side === 'left' ? q.right : q.left, y],
         ];
-        inside = [way, 0];
       }
-      // o modelo chama a área, ou a área age sobre o modelo
-      const inward = !LOBES[q.k].types.some(type => CALLED.test(type)),
-        [px, py] = line.at(-1),
+      const [px, py] = line.at(-1),
         d = trace(line);
-      if (inward) {
-        // sai de trás do cartão, para que todos cheguem ao centro no mesmo compasso
-        const extra = BEAT - (span(line) % BEAT);
-        line.push([px + inside[0] * extra, py + inside[1] * extra]);
-        line.reverse();
-      }
-      lines.push(trace(line));
+      lines.push(d);
       return `<g style="--a:var(--${q.k})"><path d="${d}"/><circle cx="${px}" cy="${py}" r="6"/></g>`;
     })
     .join('');
@@ -181,7 +155,6 @@ const wires = () => {
 $('board').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
-  beat();
   if (b.dataset.id) return pick(byId.get(b.dataset.id));
   look0 = place();
   clear();

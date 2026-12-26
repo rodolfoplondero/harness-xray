@@ -84,6 +84,9 @@ button:hover {
     animation: none !important;
     transition: none !important;
   }
+  #wires .go {
+    display: none;
+  }
 }
 .top {
   display: flex;
@@ -533,10 +536,8 @@ button:hover {
   opacity: 0;
   transition: opacity 1.2s;
 }
-#wires.run .go {
-  animation: go 0.75s linear infinite;
-}
 #wires.live .go {
+  animation: go 0.75s linear infinite;
   opacity: var(--o);
   transition-duration: 0.6s;
 }
