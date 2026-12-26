@@ -27,7 +27,7 @@ python3 plugin/en/scan_harness.py --serve --usage --project ~/dev/my-app
 
 ## What it does
 
-- **Map**: at rest, one trunk joins each pair of areas, thicker when it carries more connections. Zoom in or pick a piece to see its own lines. When you pick one, trains of light pulses run from each piece to the ones it calls or acts on. Every plugin, agent and MCP has an icon, chosen by its name.
+- **Map**: at rest it shows only the pieces. Zoom in or pick one to see its lines. When you pick one, trains of light pulses run from each piece to the ones it calls or acts on. Every plugin, agent and MCP has an icon, chosen by its name.
 - **Cards**: the same harness as a floor plan, with one card per area: total, most used pieces, what to review and which areas it links to.
 - **Role sheet**: what each skill or agent does, when it steps in and when it stays out, taken from its own file. Anything the file leaves out shows as "Not stated". The split is keyword-based.
 - **Agents**: a gallery with one robot per agent. The accessory shows the subject and glasses mark the reviewers.

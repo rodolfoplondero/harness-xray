@@ -1505,7 +1505,6 @@ const LOBES = {
     why: "plans: how to do each thing",
     types: ['skill', 'command'],
     at: [215, 56],
-    port: { x: 352, y: 372 },
     d: 'M500 58C400 44 270 76 190 156C110 231 78 326 106 394C134 446 236 448 312 414C356 368 408 336 466 320C484 250 476 168 500 58Z',
     s: 'M210 206C260 186 270 236 320 216M150 326C200 296 230 346 280 321M340 116C330 166 380 176 370 226M330 336C350 296 390 306 410 266',
   },
@@ -1515,7 +1514,6 @@ const LOBES = {
     why: "senses: links the outside world",
     types: ['mcp'],
     at: [680, 56],
-    port: { x: 610, y: 292 },
     d: 'M516 58C610 56 700 91 768 146C746 210 737 262 740 326C660 304 570 302 482 316C492 248 492 168 516 58Z',
     s: 'M560 116C590 156 560 196 600 226M650 126C640 176 700 186 690 236M530 276C580 256 610 292 660 270',
   },
@@ -1525,7 +1523,6 @@ const LOBES = {
     why: "observes: other points of view",
     types: ['agent', 'workflow'],
     at: [880, 146],
-    port: { x: 770, y: 330 },
     d: 'M782 160C860 213 912 298 906 388C902 446 868 480 818 486C780 478 757 440 754 400C746 320 757 238 782 160Z',
     s: 'M800 260C830 280 820 320 860 335M790 400C820 380 840 410 870 400',
   },
@@ -1535,7 +1532,6 @@ const LOBES = {
     why: "unites: pieces that arrive together",
     types: ['plugin'],
     at: [268, 462],
-    port: { x: 560, y: 352 },
     d: 'M326 432C362 382 420 348 482 335C580 318 680 322 738 344C748 362 748 388 732 402C690 380 600 374 520 388C452 400 420 426 392 466C364 486 318 468 326 432Z',
     s: '',
   },
@@ -1545,7 +1541,6 @@ const LOBES = {
     why: "adjusts: sets how the whole works",
     types: ['config', 'style'],
     at: [590, 500],
-    port: { x: 590, y: 462 },
     d: 'M474 446C530 402 650 394 712 418C740 436 728 474 688 488C620 512 520 520 474 502C450 488 454 460 474 446Z',
     s: '',
   },
@@ -1555,7 +1550,6 @@ const LOBES = {
     why: "protects: what is and isn't allowed",
     types: ['permission'],
     at: [118, 512],
-    port: { x: 292, y: 490 },
     d: 'M190 474C226 448 292 452 314 486C324 512 292 528 258 527C216 525 174 504 190 474Z',
     s: '',
   },
@@ -1565,7 +1559,6 @@ const LOBES = {
     why: "remembers: context across sessions",
     types: ['memory'],
     at: [270, 650],
-    port: { x: 430, y: 548 },
     d: 'M336 520C360 506 400 516 440 520C540 540 640 520 720 494C752 484 776 492 792 504C740 552 652 572 582 602C492 642 380 650 318 612C280 586 286 540 336 520Z',
     s: 'M352 560C430 545 490 570 560 540M420 605C500 590 560 560 640 545',
   },
@@ -1575,7 +1568,6 @@ const LOBES = {
     why: "executes: coordinates movement",
     types: ['tool'],
     at: [850, 700],
-    port: { x: 690, y: 600 },
     d: 'M656 588C712 560 794 534 862 530C902 550 902 616 862 663C814 710 730 713 684 680C654 656 642 618 656 588Z',
     s: 'M682 608C750 583 806 568 880 568M678 638C750 623 814 608 886 604M704 672C760 663 814 648 866 640',
   },
@@ -1585,7 +1577,6 @@ const LOBES = {
     why: "reflex: acts without the model deciding",
     types: ['hook'],
     at: [528, 736],
-    port: { x: 628, y: 640 },
     d: 'M556 632C586 620 614 608 640 598C626 638 646 674 672 692C678 720 680 748 676 776L590 776C594 732 582 682 556 632Z',
     s: '',
   },
@@ -2067,7 +2058,6 @@ const usage = now => {
             : Math.min(13, 5 + 1.8 * Math.sqrt(Math.max(0, n.links.length - 1)));
     if (now || !n.r) n.r = n.R;
   }
-  trunks = bundle(G.edges);
   G.by = [...G.nodes].sort((a, b) => b.R - a.R);
   board();
   wake();
@@ -2075,7 +2065,7 @@ const usage = now => {
 const shown = e => e.weight > 0 && (!kind || e.kind === kind);
 
 /* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
-const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 600, open: 4, pick: 7, glow: 0.8 };
+const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 600, pick: 7, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;
@@ -2159,46 +2149,6 @@ const drawPulses = (now, px) => {
   discs(4.8 * halo, C.hot, 0.32);
   discs(dot, '#fff', 1);
   return true;
-};
-
-/* ---- Troncos: com o mapa inteiro à vista, um traço por par de áreas; as linhas de cada peça aparecem ao tocar ou aproximar ---- */
-let trunks = [];
-const portOf = n => (n.type === 'core' ? n : LOBES[n.lobe].port);
-const bundle = edges => {
-  const pairs = new Map();
-  for (const e of edges) {
-    if (!(e.weight > 0) || e.a.lobe === e.b.lobe) continue;
-    const swap = String(e.a.lobe) > String(e.b.lobe),
-      [a, b] = swap ? [e.b, e.a] : [e.a, e.b],
-      key = `${a.lobe} ${b.lobe}`;
-    if (!pairs.has(key))
-      pairs.set(key, { a: portOf(a), b: portOf(b), n: 0, way: 0, lobes: [a.lobe, b.lobe] });
-    const t = pairs.get(key),
-      from = course(e)[0];
-    t.n++;
-    t.way += from === a ? 1 : -1; // o sentido do pulso é o da maioria das conexões
-  }
-  return [...pairs.values()];
-};
-const thick = t => Math.min(8, 1 + Math.log2(t.n)) * (W < 500 ? 0.6 : 1);
-// 0 com o mapa inteiro à vista, 1 de perto
-const closeUp = () => Math.max(0, Math.min(1, (v.k - 1.5) * 2.5));
-const drawTrunks = px => {
-  const alpha = (0.34 - 0.26 * dim) * (1 - closeUp());
-  if (alpha <= 0) return;
-  const ends = new Set();
-  c.strokeStyle = C.ink;
-  c.globalAlpha = alpha;
-  for (const t of trunks) {
-    const p = new Path2D();
-    curve(p, t);
-    c.lineWidth = thick(t) * px;
-    c.stroke(p);
-    ends.add(t.a).add(t.b);
-  }
-  c.fillStyle = C.ink;
-  c.globalAlpha = alpha * 2;
-  for (const { x, y } of ends) c.fillRect(x - 3 * px, y - 3 * px, 6 * px, 6 * px);
 };
 
 /* ---- Vista: v é o que se vê, t é o alvo; o laço aproxima um do outro ---- */
@@ -2370,6 +2320,8 @@ const bend = e => {
     f = e.kind === 'contains' ? 0 : 0.28;
   return [mx + (CORE[0] - mx) * f, my + (CORE[1] - my) * f];
 };
+// 0 com o mapa inteiro à vista, 1 de perto: as linhas de cada peça só aparecem ao tocar ou aproximar
+const closeUp = () => Math.max(0, Math.min(1, (v.k - 1.5) * 2.5));
 const curve = (p, e) => {
   p.moveTo(e.a.x, e.a.y);
   p.quadraticCurveTo(...bend(e), e.b.x, e.b.y);
@@ -2429,7 +2381,6 @@ const draw = (ease, now) => {
     c.lineWidth = 4;
     c.stroke(PATH[l][1]);
   }
-  drawTrunks(px);
   const detail = closeUp();
   // arestas em poucos traços: um por estilo
   const weak = new Path2D(),
@@ -2602,14 +2553,8 @@ const lit = e =>
       !hits &&
       (lobeSel ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel) : !!kind));
 let lit0 = '';
-// na seleção, pulsam as conexões dela; ao abrir o mapa, os troncos, por pouco tempo
-const flow = () =>
-  lit0
-    ? fire(courses(G.edges.filter(lit)), PULSE.pick)
-    : fire(
-        trunks.map(t => ({ e: t, back: t.way < 0 })),
-        PULSE.open,
-      );
+// na seleção, pulsam as conexões dela
+const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.pick);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
   hits = q ? new Set(G.nodes.filter(n => n.hay.includes(q))) : null;
@@ -4466,14 +4411,22 @@ const rows = list => {
     )
     .join('')}`;
 };
+// as outras áreas ligadas a estas peças, da mais ligada para a menos
+const nearby = list => {
+  const count = {};
+  for (const n of list)
+    for (const e of n.links) {
+      const { lobe } = e.a === n ? e.b : e.a;
+      if (e.weight > 0 && lobe && lobe !== n.lobe) count[lobe] = (count[lobe] || 0) + 1;
+    }
+  return Object.entries(count).sort((a, b) => b[1] - a[1]);
+};
 const tile = k => {
   const list = G.nodes.filter(n => n.lobe === k),
     tokens = list.reduce((t, n) => t + (n.off ? 0 : n.tokens), 0),
-    joined = trunks
-      .filter(t => t.lobes.includes(k) && !t.lobes.includes(undefined))
-      .sort((a, b) => b.n - a.n)
+    joined = nearby(list)
       .slice(0, 3)
-      .map(t => `${LOBES[t.lobes.find(x => x !== k)].what} (${nf(t.n)})`);
+      .map(([lobe, n]) => `${LOBES[lobe].what} (${nf(n)})`);
   const warn = alertsOf(list).map(([title, text, l]) => {
     const i = alerts.push({ title: `${LOBES[k].what}: ${title.toLowerCase()}`, text, list: l, max: 0 }) - 1;
     return `<button data-alert="${i}">${title} <b>${nf(l.length)}</b></button>`;

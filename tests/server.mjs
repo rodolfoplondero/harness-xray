@@ -88,25 +88,21 @@ ok(
 ok('ficha: aponta quem não diz quando', silent(described('Coaches a team.')));
 ok('ficha: não cobra peça só sua', !silent(described('Coaches a team.', { manual: true })));
 
-// troncos: um por par de áreas, com contagem e sentido
-const bundle = runInNewContext(
-  readFileSync(new URL('../src/js/02-pulse.js', import.meta.url), 'utf8') +
-    readFileSync(new URL('../src/js/02-trunks.js', import.meta.url), 'utf8') +
-    ';bundle',
-  { LOBES: { frontal: { port: 'F' }, parietal: { port: 'P' } } },
+// cartões: áreas vizinhas, da mais ligada para a menos
+const nearby = runInNewContext(
+  readFileSync(new URL('../src/js/14-board.js', import.meta.url), 'utf8').match(
+    /const nearby = [^]*?\n};/,
+  )[0] + 'nearby',
 );
-const planner = { type: 'skill', lobe: 'frontal' },
-  connector = { type: 'mcp', lobe: 'parietal' };
-const uses = (a, b) => ({ a, b, kind: 'references', weight: 1 });
-const [trunk, ...others] = bundle([
-  uses(planner, connector),
-  uses(planner, connector),
-  uses(connector, planner),
-  uses(planner, planner),
-]);
-ok('tronco: junta os dois sentidos e ignora a própria área', trunk.n === 3 && !others.length, [
-  trunk,
-  others,
-]);
-ok('tronco: pulsa no sentido da maioria', trunk.a === 'F' && trunk.way === 1, trunk);
+const [planner, connector, helper] = ['frontal', 'parietal', 'occipital'].map(lobe => ({ lobe, links: [] }));
+const join = (a, b) => [a, b].forEach(n => n.links.push({ a, b, weight: 1 }));
+join(planner, helper);
+join(planner, connector);
+join(connector, planner);
+join(planner, { lobe: 'frontal', links: [] });
+ok(
+  'cartões: vizinhas nos dois sentidos, sem a própria área',
+  JSON.stringify(nearby([planner])) === '[["parietal",2],["occipital",1]]',
+  nearby([planner]),
+);
 finish();

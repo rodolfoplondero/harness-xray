@@ -167,6 +167,8 @@ const bend = e => {
     f = e.kind === 'contains' ? 0 : 0.28;
   return [mx + (CORE[0] - mx) * f, my + (CORE[1] - my) * f];
 };
+// 0 com o mapa inteiro à vista, 1 de perto: as linhas de cada peça só aparecem ao tocar ou aproximar
+const closeUp = () => Math.max(0, Math.min(1, (v.k - 1.5) * 2.5));
 const curve = (p, e) => {
   p.moveTo(e.a.x, e.a.y);
   p.quadraticCurveTo(...bend(e), e.b.x, e.b.y);
@@ -226,7 +228,6 @@ const draw = (ease, now) => {
     c.lineWidth = 4;
     c.stroke(PATH[l][1]);
   }
-  drawTrunks(px);
   const detail = closeUp();
   // arestas em poucos traços: um por estilo
   const weak = new Path2D(),

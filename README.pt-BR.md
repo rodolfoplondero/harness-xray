@@ -27,7 +27,7 @@ python3 plugin/pt/scan_harness.py --serve --uso --projeto ~/dev/meu-app
 
 ## O que ele faz
 
-- **Mapa**: em repouso, um tronco liga cada par de áreas, mais grosso quanto mais conexões leva. Aproxime ou escolha uma peça para ver as linhas dela. Na escolha, pulsos de luz correm em sequência, de quem chama ou age para quem recebe. Cada plugin, agente e MCP tem um ícone, escolhido pelo nome.
+- **Mapa**: em repouso, mostra só as peças. Aproxime ou escolha uma para ver as linhas dela. Na escolha, pulsos de luz correm em sequência, de quem chama ou age para quem recebe. Cada plugin, agente e MCP tem um ícone, escolhido pelo nome.
 - **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
 - **Ficha**: o que cada skill ou agente faz, quando entra e quando não entra, com o texto do próprio arquivo. O que falta aparece como "Não declara". A separação é por palavras-chave.
 - **Agentes**: uma galeria com um robô por agente. O acessório mostra o assunto, e os óculos marcam quem revisa.

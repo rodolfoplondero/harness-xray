@@ -334,7 +334,6 @@ const usage = now => {
             : Math.min(13, 5 + 1.8 * Math.sqrt(Math.max(0, n.links.length - 1)));
     if (now || !n.r) n.r = n.R;
   }
-  trunks = bundle(G.edges);
   G.by = [...G.nodes].sort((a, b) => b.R - a.R);
   board();
   wake();

@@ -1,5 +1,5 @@
 /* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
-const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 600, open: 4, pick: 7, glow: 0.8 };
+const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 600, pick: 7, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;

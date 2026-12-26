@@ -45,14 +45,22 @@ const rows = list => {
     )
     .join('')}`;
 };
+// as outras áreas ligadas a estas peças, da mais ligada para a menos
+const nearby = list => {
+  const count = {};
+  for (const n of list)
+    for (const e of n.links) {
+      const { lobe } = e.a === n ? e.b : e.a;
+      if (e.weight > 0 && lobe && lobe !== n.lobe) count[lobe] = (count[lobe] || 0) + 1;
+    }
+  return Object.entries(count).sort((a, b) => b[1] - a[1]);
+};
 const tile = k => {
   const list = G.nodes.filter(n => n.lobe === k),
     tokens = list.reduce((t, n) => t + (n.off ? 0 : n.tokens), 0),
-    joined = trunks
-      .filter(t => t.lobes.includes(k) && !t.lobes.includes(undefined))
-      .sort((a, b) => b.n - a.n)
+    joined = nearby(list)
       .slice(0, 3)
-      .map(t => `${LOBES[t.lobes.find(x => x !== k)].what} (${nf(t.n)})`);
+      .map(([lobe, n]) => `${LOBES[lobe].what} (${nf(n)})`);
   const warn = alertsOf(list).map(([title, text, l]) => {
     const i = alerts.push({ title: `${LOBES[k].what}: ${title.toLowerCase()}`, text, list: l, max: 0 }) - 1;
     return `<button data-alert="${i}">${title} <b>${nf(l.length)}</b></button>`;
