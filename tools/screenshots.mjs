@@ -18,6 +18,11 @@ for (const [lang, port] of [
   const page = await open(`http://127.0.0.1:${port}/`, { viewport: { width: 1360, height: 860 } });
   await sleep(2400);
   const save = name => page.screenshot({ path: `${root}docs/${name}-${lang}.png` });
+  await page.click('[data-shape=wheel]');
+  await sleep(1500);
+  await save('wheel');
+  await page.click('[data-shape=brain]');
+  await sleep(1500);
   await save('map');
   await page.locator('[data-tab=plano]').first().click();
   await sleep(200);

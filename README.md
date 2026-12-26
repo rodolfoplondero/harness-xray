@@ -2,7 +2,7 @@
 
 [Português](README.pt-BR.md)
 
-A map of everything in your Claude Code harness, drawn as a brain: skills, commands, plugins, MCP servers, agents, hooks, permissions, settings and memory. It shows what helps, what gets in the way and what each piece costs, and lets you fix it on the spot.
+A map of everything in your Claude Code harness, drawn as a brain or a wheel: skills, commands, plugins, MCP servers, agents, hooks, permissions, settings and memory. It shows what helps, what gets in the way and what each piece costs, and lets you fix it on the spot.
 
 ![Map of a sample harness, with each kind of piece in its own area of the brain](docs/map-en.png)
 
@@ -43,6 +43,8 @@ python3 plugin/en/scan_harness.py --serve --usage --project ~/dev/my-app
 - **Risk audit**: hooks that access the network, broad permissions, unpinned packages. It is a heuristic: a clean result doesn't guarantee safety.
 - **Profiles**: named sets of plugins that you turn on and off at once.
 - **Card**: an image of your brain with the score, without names or texts.
+
+![The same harness as a wheel, with one slice per area](docs/wheel-en.png)
 
 ![Cards view, one card per area wired to the center](docs/cards-en.png)
 
