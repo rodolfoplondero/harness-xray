@@ -1,0 +1,38 @@
+// As defesas do servidor local, sem navegador: Host, Origin, token, versão do arquivo e modo somente leitura
+import { existsSync, readFileSync } from 'node:fs';
+import { DIST, fakeHome, finish, ok, startServer } from './helpers.mjs';
+
+const home = fakeHome();
+const { request, local, auth } = await startServer(home, 4791);
+const status = async (...args) => (await request(...args))[0];
+const skill = '~/.claude/skills/minha-skill/SKILL.md';
+const file = path => '/file?path=' + encodeURIComponent(path);
+const json = JSON.stringify;
+
+ok('Host externo recebe 403', (await status('GET', '/harness.json', { Host: 'evil.example' })) === 403);
+ok('ler arquivo sem token recebe 403', (await status('GET', file(skill), local)) === 403);
+for (const path of ['/save', '/delete', '/move', '/restore', '/plugins', '/profiles']) {
+  ok(`POST ${path} sem token recebe 403`, (await status('POST', path, local, '{}')) === 403);
+  const foreign = { ...auth, Origin: 'https://evil.example' };
+  ok(`POST ${path} de outra origem recebe 403`, (await status('POST', path, foreign, '{}')) === 403);
+}
+ok('arquivo fora do mapa recebe 404', (await status('GET', file('/etc/passwd'), auth)) === 404);
+ok('subir pastas não escapa do mapa', (await status('GET', file('~/.claude/../.ssh/id_rsa'), auth)) === 404);
+ok(
+  '.claude.json não é gravável',
+  (await status('POST', '/save', auth, json({ path: '~/.claude.json', sha: '', text: '{}' }))) === 403,
+);
+ok(
+  'versão velha recebe 409',
+  (await status('POST', '/save', auth, json({ path: skill, sha: 'x', text: 'a' }))) === 409,
+);
+ok('corpo inválido recebe 400', (await status('POST', '/save', auth, '[1]')) === 400);
+ok('sem CORS', !/access-control/i.test(readFileSync(DIST + 'scan_harness.py', 'utf8')));
+
+const readonly = await startServer(home, 4792, { options: ['--read-only'] });
+const { sha } = JSON.parse((await readonly.request('GET', file(skill), readonly.auth))[1]);
+const refused = await readonly.request('POST', '/delete', readonly.auth, json({ path: skill, sha }));
+ok('somente leitura não exclui', refused[0] === 403 && existsSync(home + '/.claude/skills/minha-skill'));
+const plugins = await readonly.request('POST', '/plugins', readonly.auth, json({ set: { 'inst@m': false } }));
+ok('somente leitura não desliga plugin', plugins[0] === 403);
+finish();

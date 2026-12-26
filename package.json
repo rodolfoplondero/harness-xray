@@ -1,0 +1,25 @@
+{
+  "name": "brain-harness",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "node tools/build.mjs --check",
+    "lint": "node tools/build.mjs --script build/page.js && eslint . && prettier --check .",
+    "test": "node tests/server.mjs && node tests/local.mjs && node tests/hosted.mjs && node tests/english.mjs",
+    "budget": "node tests/budget.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "acorn": "^8.19.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
+  },
+  "version": "1.0.0",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
+}

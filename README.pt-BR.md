@@ -1,0 +1,71 @@
+# brain-harness
+
+[English](README.md)
+
+Um mapa de tudo o que há no seu harness do Claude Code, desenhado como um cérebro: skills, comandos, plugins, servidores MCP, agentes, hooks, permissões, configurações e memória. Ele mostra o que ajuda, o que atrapalha e quanto cada peça custa, e permite corrigir na hora.
+
+![Mapa de um harness de exemplo, com cada tipo de peça em uma área do cérebro](docs/map-pt.png)
+
+## Instalar
+
+No Claude Code:
+
+```
+/plugin marketplace add rodolfoplondero/brain-harness
+/plugin install brain-harness@brain-harness
+```
+
+Depois, use `/brain-harness:open`. O Claude sobe um servidor local e passa o endereço do mapa.
+
+Você precisa do Python 3.9 ou mais novo. Não há mais nada para instalar, e o plugin soma cerca de 20 tokens a cada sessão.
+
+Para usar sem o plugin, clone o repositório:
+
+```bash
+python3 plugin/pt/scan_harness.py --serve --uso --projeto ~/dev/meu-app
+```
+
+## O que ele faz
+
+- **Nota de saúde**: de 0 a 100, com os pontos que cada problema custa. Os critérios são desta ferramenta: use a nota para comparar o seu harness com ele mesmo.
+- **Duplicatas e conflitos**: textos repetidos, descrições parecidas e peças de mesmo nome, com a que o Claude Code usa de fato.
+- **Custo e uso**: tokens fixos por sessão contra as chamadas nos seus transcripts.
+- **Simulação**: marque peças e veja os tokens, a nota e o que cita cada uma antes de remover.
+- **Plano de limpeza**: o que remover, em ordem de ganho. Você aplica item por item e pode desfazer cada um.
+- **Teste de prompt**: escreva um pedido e veja quais skills disputam. É uma estimativa por palavras em comum; a escolha do modelo pode ser outra.
+- **Auditoria de risco**: hooks que acessam a rede, permissões amplas, pacotes sem versão fixa. É uma heurística: um resultado limpo não garante segurança.
+- **Perfis**: conjuntos de plugins com nome, que você liga e desliga de uma vez.
+- **Cartão**: uma imagem do seu cérebro com a nota, sem nomes nem textos.
+
+![Plano de limpeza com o ganho esperado em tokens e na nota](docs/clean-up-pt.png)
+
+## Segurança
+
+- O scan só lê. Os arquivos só mudam quando você clica na página local.
+- Edição, exclusão e mudança de escopo guardam uma cópia em `~/.claude-lixeira`, e você pode desfazer. Os perfis ficam em `~/.claude-perfis.json`.
+- O servidor escuta em `127.0.0.1` e recusa outros hosts, outras origens e pedidos sem o token da página. `--somente-leitura` desliga a edição. Em máquina compartilhada, use essa opção: outro usuário local alcança a mesma porta.
+- `env`, `headers`, argumentos e URLs de MCP nunca entram no scan. Valores com cara de segredo viram `[oculto]`, mas nenhum filtro é perfeito.
+- **Revise um `harness.json` antes de compartilhar.** Ele leva o texto completo das suas skills, do `CLAUDE.md` e da memória.
+
+Ele não vê políticas da organização enviadas por MDM, memória guardada em claude.ai nem o prompt interno do Claude Code.
+
+## Desenvolvimento
+
+```bash
+npm ci
+npm run build     # grava plugin/en e plugin/pt a partir de src/
+npm run lint
+npm test          # defina CHROME para usar um Chrome já instalado
+npm run budget    # limites de tamanho e de tempo, com 800 skills inventadas
+python3 tests/test_scan.py
+```
+
+O código e os comentários são em português. `i18n/en.json` guarda os textos em inglês, e o build falha se faltar algum. Não edite `plugin/en` nem `plugin/pt` à mão.
+
+O CI roda essas verificações a cada push. O scanner é testado em Linux, macOS e Windows. O job de segurança procura segredos em todo o histórico, roda as regras do bandit, o ESLint e o `npm audit`, e o CodeQL roda enquanto o repositório for público.
+
+Todos os dados de teste e as imagens são inventados.
+
+## Licença
+
+[MIT](LICENSE). A página embute a fonte Alegreya Sans, sob a [SIL Open Font License](src/fonts-OFL.txt).

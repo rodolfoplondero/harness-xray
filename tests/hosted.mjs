@@ -1,0 +1,281 @@
+// A página sem servidor, com um harness.json de exemplo: só leitura, gestos, celular e XSS
+import { copyFileSync, mkdirSync } from 'node:fs';
+import { DIST, fakeHome, finish, ok, open, scan, serveFolder, shot, sleep } from './helpers.mjs';
+
+const home = fakeHome();
+const site = home + '/site';
+mkdirSync(site);
+copyFileSync(DIST + 'cerebro-harness.html', site + '/index.html');
+copyFileSync(DIST + 'scan_harness.py', site + '/scan_harness.txt');
+scan(home, site + '/sessao.json');
+await serveFolder(site, 4801);
+const U = 'http://example.test:4801/';
+{
+  const p = await open(U, { colorScheme: 'dark' });
+  ok('sessao carregada', /[67]\d peças/.test(await p.textContent('#sub')), await p.textContent('#sub'));
+  await shot(p, 's-dark');
+  await p.context().close();
+}
+const p = await open(U);
+await shot(p, 's-desk');
+ok(
+  'resumo com fortes e fracos',
+  (await p.locator('.sum .pt').count()) > 6 && /Sem dados/.test(await p.textContent('#side')),
+);
+await p.click('[data-pt] >> nth=0');
+ok('ponto abre peças', (await p.locator('.rk .cost').count()) > 0);
+await p.click('#back');
+await p.click('[data-tab=diag]');
+await p.click('[data-tab=dup]');
+await shot(p, 's-dup');
+await p.click('li [data-cmp] >> nth=0');
+await sleep(200);
+await shot(p, 's-cmp');
+ok('sem excluir na hospedada', !(await p.isVisible('[data-do=cut]')));
+await p.click('#dx');
+await p.fill('#q', 'CLAUDE.md');
+await p.click('#side .chips button >> text=CLAUDE.md (usuário)');
+await p.click('[data-open]');
+ok('instruções legíveis', /use minha-skill/.test(await p.textContent('#db')));
+ok('sem editar na hospedada', !(await p.isVisible('[data-m=edit]')));
+await p.click('#dx');
+await p.click('#zr');
+for (const [q, b, x] of [
+  ['PreToolUse', 'PreToolUse', /matcher/],
+  ['outra-skill', /^outra-skill/, /GUIADEAPOIO/],
+  ['inst', /^inst$/, /./],
+]) {
+  await p.fill('#q', q);
+  await p.locator('#side .chips button').filter({ hasText: b }).first().click();
+  await p.click('[data-open]');
+  await sleep(400);
+  const o = await p.locator('#dp option').count(),
+    z = [];
+  for (let i = 0; i < Math.min(o, 12); i++) {
+    await p.locator('#dp').selectOption({ index: i });
+    await sleep(250);
+    z.push((await p.textContent('#db')).length);
+  }
+  ok('arquivos de ' + q, x.test(await p.textContent('#db')) && z.every(n => n > 0));
+  if (q === 'PreToolUse') await shot(p, 's-hook');
+  await p.click('#dx');
+}
+await p.click('#zr');
+await p.click('[data-tab=lobos]');
+await p.click('[data-tab=plug]');
+ok(
+  'lista de plugins',
+  (await p.locator('.du>li').count()) === 3 && /sincro/.test(await p.textContent('#side')),
+);
+await p.locator('.du summary').first().click();
+await shot(p, 's-plug');
+await p.locator('.du .cost').first().click();
+await p.click('#back');
+ok('volta à lista de plugins', (await p.locator('.du>li').count()) === 3);
+await p.click('[data-tab=resumo]');
+// elastico: solta e volta; fps
+const box = await p.locator('#cv').boundingBox();
+const px = async () =>
+  p.evaluate(() => {
+    const c = document.getElementById('cv'),
+      d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let h = 0;
+    for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0;
+    return h;
+  });
+await p.mouse.move(5, 5);
+await sleep(900);
+const h0 = await px();
+const cx = box.x + box.width / 2,
+  cy = box.y + box.height / 2;
+// acha um nó pelo cursor
+let hit = null;
+for (let y = box.y + 80; y < box.y + box.height - 60 && !hit; y += 9)
+  for (let x = box.x + 150; x < box.x + box.width - 150; x += 9) {
+    await p.mouse.move(x, y);
+    if ((await p.evaluate(() => document.getElementById('cv').style.cursor)) === 'pointer') {
+      hit = [x, y];
+      break;
+    }
+  }
+await p.mouse.down();
+await p.mouse.move(hit[0] + 70, hit[1] + 50, { steps: 6 });
+await sleep(250);
+const h1 = await px();
+await p.mouse.up();
+await p.mouse.move(5, 5);
+await sleep(3000);
+const h2 = await px();
+ok('nó solto volta', h0 !== h1 && h0 === h2, [h0, h1, h2]);
+const fps = await p.evaluate(
+  ([x, y]) =>
+    new Promise(r => {
+      const c = document.getElementById('cv'),
+        t0 = performance.now();
+      let n = 0,
+        i = 0;
+      const w = setInterval(
+        () =>
+          c.dispatchEvent(
+            new WheelEvent('wheel', {
+              deltaY: i++ % 60 < 30 ? -40 : 40,
+              clientX: x,
+              clientY: y,
+              cancelable: true,
+            }),
+          ),
+        16,
+      );
+      const f = () => {
+        n++;
+        performance.now() - t0 < 2000 ? requestAnimationFrame(f) : (clearInterval(w), r(n / 2));
+      };
+      f();
+    }),
+  [cx, cy],
+);
+console.log('fps zoom (CPU, sem GPU)', fps);
+ok('desktop sem erro', !p.err.length, p.err);
+await p.context().close();
+// celular
+const m = await open(U, {
+  viewport: { width: 390, height: 800 },
+  isMobile: true,
+  hasTouch: true,
+  deviceScaleFactor: 2,
+});
+const wide = () => m.evaluate(() => document.documentElement.scrollWidth);
+ok('390 sem rolagem', (await wide()) === 390, await wide());
+await shot(m, 'm-lista');
+ok('abre na lista', !(await m.isVisible('#cv')));
+await shot(m, 'm-lista', { fullPage: true });
+await m.tap('[data-tab=diag]');
+await m.tap('[data-tab=dup]');
+await sleep(100);
+await shot(m, 'm-dup');
+await m.tap('[data-tab=lobos]');
+await m.tap('[data-tab=plug]');
+await shot(m, 'm-plug');
+await m.tap('[data-tab=diag]');
+await m.tap('[data-tab=dup]');
+await m.locator('.du .dn').first().tap();
+await sleep(150);
+ok('lista abre no modal', (await m.textContent('#db')).length > 20);
+await m.tap('#dx');
+await m.tap('[data-tab=diag] >> nth=0');
+await m.evaluate(() => scrollTo(0, 900));
+await m.locator('#side .chips button').nth(4).tap();
+await sleep(200);
+await shot(m, 'm-peca');
+await m.tap('#back');
+await sleep(200);
+ok('volta ao mesmo ponto da lista', (await m.evaluate(() => scrollY)) > 400, await m.evaluate(() => scrollY));
+await m.tap('[data-tab=diag] >> nth=0');
+await m.tap('[data-tab=dup]');
+await m.locator('[data-cmp]').nth(0).tap();
+await sleep(200);
+await shot(m, 'm-cmp');
+await m.tap('#dx');
+await m.locator('[data-mark]').first().tap();
+await sleep(900);
+await shot(m, 'm-mapa');
+ok('ver no mapa abre o mapa', await m.isVisible('#cv'));
+ok('390 mapa', (await wide()) === 390, await wide());
+await m.tap('[data-v=lista]');
+await m.tap('[data-tab=lobos]');
+await m.tap('[data-lobe=occipital]');
+await shot(m, 'm-ag');
+for (const [b, x] of [
+  ['outra-skill/juiz', /PROMPTDOJUIZ/],
+  [/^Plan$/, /embutido/],
+]) {
+  await m.locator('#side .chips button').filter({ hasText: b }).first().tap();
+  await m.tap('[data-open]');
+  await sleep(150);
+  await shot(m, `m-ag-${String(b).length}`);
+  ok('agente hospedado ' + b, x.test(await m.textContent('#db')));
+  await m.tap('#dx');
+  await m.tap('#back');
+}
+await m.fill('#q', 'parada');
+await m.locator('#side .chips button').first().tap();
+await m.tap('[data-map]');
+await sleep(900);
+await shot(m, 'm-no');
+await m.tap('[data-open]');
+await sleep(200);
+await shot(m, 'm-modal');
+await m.tap('#dx');
+// XSS
+const X = '<img src=x onerror="window.PWN=1">',
+  g = {
+    audit: true,
+    sameFiles: [['f/' + X + '.md', 'g/' + X + '.md']],
+    title: X,
+    generatedAt: X,
+    nodes: [
+      {
+        id: 'a"' + X,
+        type: 'skill',
+        name: X,
+        description: X,
+        body: X + '\n# ' + X + '\n`' + X + '`',
+        front: X,
+        hash: 'h',
+        files: ['f/' + X + '.md', 'g/' + X + '.md'],
+        paths: ['~/' + X, 'b' + X, 'c'],
+        issues: [X],
+        mcps: [X],
+        days: { [X]: 1, '2026-01-01': 2 },
+        uses: 2,
+        risks: [{ level: 'high', text: X, path: X }],
+        handlers: [{ matcher: X, owner: X }],
+      },
+      { id: 'b', type: 'plugin', name: X, mcps: [X], hash: 'h' },
+      { id: 'c', type: 'skill', name: 'q:' + X, description: X, body: 'z', hash: 'h' },
+    ],
+    edges: [],
+  };
+await m.tap('[data-v=lista]');
+await m.fill('#paste', JSON.stringify(g));
+await m.tap('#load');
+await sleep(300);
+for (const t of [
+  'resumo',
+  'diag',
+  'dup',
+  'risco',
+  'plano',
+  'custo',
+  'sim',
+  'prompt',
+  'lobos',
+  'plug',
+  'diff',
+]) {
+  await m.locator(`[data-tab=${t}]`).first().tap();
+  await sleep(80);
+  if (t === 'diff') await m.tap('[data-base]');
+}
+await m.locator('[data-tab=diag]').first().tap();
+await m.tap('[data-tab=dup]');
+await m.locator('[data-cmp]').first().tap();
+await m.tap('#dx');
+await m.locator('#side [data-doc]').first().tap();
+await m.tap('#dx');
+await m.locator('.dn[data-file]').first().tap();
+await sleep(100);
+await m.tap('#dx');
+await m.tap('[data-tab=lobos]');
+await m.tap('[data-lobe=frontal]');
+await m.locator('#side [data-id="a\\""], #side [data-id^="a"]').first().tap();
+await m.locator('#side summary').filter({ hasText: 'Outros arquivos' }).tap();
+await m.locator('.chips [data-file]').first().tap();
+await sleep(100);
+await m.tap('#dx');
+await m.tap('[data-open]');
+await m.tap('[data-m=raw]');
+await sleep(300);
+ok('sem XSS', !(await m.evaluate(() => window.PWN)));
+ok('celular sem erro', !m.err.length, m.err);
+finish();

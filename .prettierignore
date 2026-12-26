@@ -1,0 +1,9 @@
+plugin/pt/
+plugin/en/
+build/
+node_modules/
+src/fonts.css
+src/page.html
+i18n/
+*.md
+package-lock.json

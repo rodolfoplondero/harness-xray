@@ -1,0 +1,335 @@
+/* ---- Grafo + layout ---- */
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+let tab = 'resumo',
+  look = null,
+  mark = null,
+  kind = '',
+  period = 0,
+  base = null,
+  live = false,
+  raw0 = null;
+let G = { nodes: [], edges: [], by: [] },
+  byId = new Map(),
+  W = 1,
+  H = 1,
+  scale = 1,
+  sel = null,
+  lobeSel = null,
+  hits = null,
+  session = null;
+const dated = o => {
+  if (!o || typeof o !== 'object') return null;
+  const l = Object.entries(o).filter(([d]) => /^\d{4}-\d\d-\d\d$/.test(d));
+  return l.length ? Object.fromEntries(l) : null;
+}; // a data vira HTML: só passa no formato certo
+const clean = raw => {
+  if (!raw || !Array.isArray(raw.nodes) || !raw.nodes.length) throw Error('Falta a lista "nodes" no JSON.');
+  const seen = new Set(),
+    num = v => (Number.isFinite(+v) ? +v : 0),
+    arr = v => (Array.isArray(v) ? v : []),
+    nodes = [];
+  for (const n of raw.nodes) {
+    const t = String(n?.type);
+    if (!lobeOf[t] || n.id == null || n.id === 'core' || seen.has(String(n.id))) continue;
+    seen.add(String(n.id));
+    nodes.push({
+      id: String(n.id),
+      type: t,
+      name: String(n.name ?? n.id),
+      description: String(n.description ?? ''),
+      body: String(n.body ?? ''),
+      front: String(n.front ?? ''),
+      note: String(n.note ?? ''),
+      off: n.disabled === true,
+      key: String(n.key ?? ''),
+      vis: String(n.visibility ?? ''),
+      hid: n.shadowed === true,
+      manual: n.manual === true,
+      risks: arr(n.risks)
+        .filter(x => x && x.text)
+        .map(x => ({
+          level: /^(high|medium|low)$/.test(x.level) ? x.level : 'baixo',
+          text: String(x.text),
+          path: String(x.path ?? ''),
+        })),
+      scope: String(n.scope ?? ''),
+      called: String(n.called ?? n.name ?? n.id),
+      paths: (Array.isArray(n.paths) ? n.paths : []).map(String),
+      files: arr(n.files).map(String),
+      uses: num(n.uses),
+      tokens: num(n.tokens),
+      count: num(n.count),
+      hash: String(n.hash ?? ''),
+      issues: arr(n.issues).map(String),
+      mcps: arr(n.mcps).map(String),
+      days: dated(n.days),
+      handlers: arr(n.handlers)
+        .filter(h => h && typeof h === 'object')
+        .map(h => ({
+          matcher: String(h.matcher ?? ''),
+          owner: String(h.owner ?? ''),
+          async: h.async === true,
+        })),
+    });
+  }
+  if (!nodes.length) throw Error('Nenhum nó com tipo conhecido.');
+  const edges = (Array.isArray(raw.edges) ? raw.edges : [])
+    .filter(e => e && seen.has(String(e.source)) && seen.has(String(e.target)))
+    .map(e => ({
+      source: String(e.source),
+      target: String(e.target),
+      kind: KIND[e.kind] ? e.kind : 'references',
+      weight: num(e.weight) || 1,
+      days: dated(e.days),
+    }));
+  const clash = Array.isArray(raw.conflicts)
+    ? raw.conflicts
+        .filter(x => x && Array.isArray(x.nodes) && x.nodes.length && x.nodes.every(i => seen.has(String(i))))
+        .map(x => ({
+          name: String(x.name ?? ''),
+          ids: x.nodes.map(String),
+          win: String(x.winner ?? ''),
+          rule: String(x.rule ?? ''),
+          kind: String(x.kind ?? ''),
+        }))
+    : null;
+  return {
+    clash,
+    audit: raw.audit === true,
+    readonly: raw.readonly === true,
+    profiles: arr(raw.profiles)
+      .filter(p => p && Array.isArray(p.on))
+      .map(p => ({ name: String(p.name), on: p.on.map(String) })),
+    same: arr(raw.sameFiles)
+      .filter(Array.isArray)
+      .map(g => g.map(String)),
+    title: String(raw.title || 'importado'),
+    at: String(raw.generatedAt || ''),
+    home: String(raw.home || ''),
+    token: String(raw.token || ''),
+    editor: /^(vscode|cursor|windsurf)$/.test(raw.editor) ? raw.editor : '',
+    nodes,
+    edges,
+  };
+};
+
+const spots = (path, n) => {
+  // Lloyd: n pontos bem distribuídos dentro do lobo
+  const pts = [],
+    tags = [LOBES.talamo, LOBES.caloso].map(l => [...l.at, l.what.length * 5]);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  for (let x = 80; x < 920; x += 8)
+    for (let y = 50; y < 780; y += 8)
+      if (
+        c.isPointInPath(path, x, y) &&
+        Math.hypot(x - CORE[0], y - CORE[1]) > 36 &&
+        !tags.some(t => Math.abs(x - t[0]) < t[2] && Math.abs(y - t[1] + 6) < 16)
+      )
+        pts.push([x, y]);
+  c.restore();
+  let k = Array.from({ length: n }, (_, i) =>
+    pts[Math.floor(((i + 0.5) * pts.length) / n) % pts.length].slice(),
+  );
+  for (let r = 0; r < 14; r++) {
+    const a = k.map(() => [0, 0, 0]);
+    for (const q of pts) {
+      let m = 0,
+        d = 1e9;
+      for (let i = 0; i < k.length; i++) {
+        const e = (k[i][0] - q[0]) ** 2 + (k[i][1] - q[1]) ** 2;
+        if (e < d) ((d = e), (m = i));
+      }
+      a[m][0] += q[0];
+      a[m][1] += q[1];
+      a[m][2]++;
+    }
+    k = k.map((o, i) => (a[i][2] ? [a[i][0] / a[i][2], a[i][1] / a[i][2]] : o));
+  }
+  return k;
+};
+const short = n => (n.name.includes(':') ? n.name.split(':').pop() : n.name);
+const build = (raw, keep) => {
+  const g = clean(raw),
+    old = keep ? byId : null,
+    was = sel?.id;
+  G = g;
+  raw0 = raw;
+  sel = hits = mark = look = null;
+  if (!keep) {
+    lobeSel = null;
+    kind = '';
+    period = 0;
+    $('q').value = '';
+  }
+  G.nodes.unshift({
+    id: 'core',
+    type: 'core',
+    name: 'Modelo',
+    description: 'Decide a cada turno qual skill, tool, conector ou agente acionar.',
+    body: '',
+    front: '',
+    note: '',
+    paths: [],
+    files: [],
+    uses: 0,
+    tokens: 0,
+    count: 0,
+    hash: '',
+    issues: [],
+    mcps: [],
+    handlers: [],
+    risks: [],
+  });
+  byId = new Map(
+    G.nodes.map(n => [n.id, Object.assign(n, { links: [], near: [], vx: 0, vy: 0, dim: 1, la: 0 })]),
+  );
+  const child = new Set(G.edges.filter(e => e.kind === 'contains').map(e => e.target));
+  for (const n of G.nodes)
+    if (n.type !== 'core' && !child.has(n.id))
+      G.edges.push({ source: 'core', target: n.id, kind: 'core', weight: 1 });
+  for (const e of G.edges) {
+    e.a = byId.get(e.source);
+    e.b = byId.get(e.target);
+    e.a.links.push(e);
+    if (e.a !== e.b) {
+      e.b.links.push(e);
+      if (e.kind !== 'core') {
+        e.a.near.push(e.b);
+        e.b.near.push(e.a);
+      }
+    }
+  }
+  [byId.get('core').hx, byId.get('core').hy] = CORE;
+  for (const k of [...Object.keys(LOBES).filter(k => k !== 'caloso'), 'caloso']) {
+    const ns = G.nodes.filter(n => lobeOf[n.type] === k);
+    if (!ns.length) continue;
+    const free = spots(PATH[k][0], ns.length);
+    const take = (x, y) => {
+      let m = 0,
+        d = 1e9;
+      free.forEach((p, i) => {
+        const e = (p[0] - x) ** 2 + (p[1] - y) ** 2;
+        if (e < d) ((d = e), (m = i));
+      });
+      return free.splice(m, 1)[0];
+    };
+    // as peças de um plugin ocupam uma região contígua em cada área
+    if (k !== 'caloso')
+      for (const kids of G.nodes
+        .filter(n => n.type === 'plugin')
+        .map(h =>
+          h.links
+            .filter(
+              e =>
+                e.kind === 'contains' &&
+                e.a === h &&
+                e.b.type !== 'plugin' &&
+                lobeOf[e.b.type] === k &&
+                !e.b.done,
+            )
+            .map(e => e.b),
+        )
+        .sort((a, b) => b.length - a.length)) {
+        const todo = kids.filter(n => !n.done);
+        if (!todo.length) continue;
+        const s = free.reduce((a, b) => (b[0] + b[1] * 0.35 < a[0] + a[1] * 0.35 ? b : a)).slice();
+        for (const x of todo) {
+          [x.hx, x.hy] = take(s[0], s[1]);
+          x.done = 1;
+        }
+      }
+    // o plugin fica no corpo caloso, na altura média das peças dele
+    else {
+      const mid = h => {
+          const l = h.near.filter(n => n.hx);
+          return l.length ? l.reduce((t, n) => t + n.hx, 0) / l.length : 500;
+        },
+        hs = ns.map(h => [mid(h), h]).sort((a, b) => a[0] - b[0]);
+      free.sort((a, b) => a[0] - b[0]);
+      hs.forEach(([, h], i) => {
+        [h.hx, h.hy] = free[i];
+        h.done = 1;
+      });
+    }
+    for (const n of ns.filter(n => !n.done).sort((a, b) => b.links.length - a.links.length))
+      [n.hx, n.hy] = take(...CORE);
+  }
+  for (const n of G.nodes) {
+    const o = old?.get(n.id);
+    n.x = o?.x ?? n.hx;
+    n.y = o?.y ?? n.hy;
+    if (o) {
+      n.r = o.r;
+      n.la = o.la;
+    }
+    n.label = short(n);
+    n.lobe = lobeOf[n.type];
+    n.all = n.uses;
+    n.hay = [n.name, n.description, TYPE[n.type], n.paths.join(' '), n.body].join('\n').toLowerCase();
+  }
+  for (const e of G.edges) e.all = e.weight;
+  G.dated = G.nodes.some(n => n.days);
+  G.first = G.dated ? G.nodes.flatMap(n => Object.keys(n.days || {})).reduce((a, b) => (b < a ? b : a)) : '';
+  G.used = G.nodes.some(n => n.all);
+  G.owner = new Map();
+  for (const n of G.nodes) for (const p of [...n.paths, ...n.files]) if (!G.owner.has(p)) G.owner.set(p, n);
+  G.dup = dups();
+  usage(!old);
+  const tk = G.nodes.reduce((t, n) => t + n.tokens, 0);
+  $('sub').textContent =
+    `${G.title}: ${G.nodes.length - 1} peças, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains').length} sinapses entre elas` +
+    (tk ? `, cerca de ${tk.toLocaleString('pt-BR')} tokens fixos no contexto` : '');
+  if (keep && was) sel = byId.get(was) || null;
+  bar();
+  focus();
+  if (!keep) {
+    fit(1);
+    return panel();
+  }
+  // atualização ao vivo: mantém a rolagem, o que estava aberto e o campo em edição
+  const side = $('side'),
+    y = side.scrollTop,
+    open = [...side.querySelectorAll('details[open]>summary')].map(x => x.textContent.replace(/\d+/g, '')),
+    f = side.contains(document.activeElement) && document.activeElement.id,
+    at = f && document.activeElement.selectionStart;
+  panel();
+  for (const x of side.querySelectorAll('details>summary'))
+    if (open.includes(x.textContent.replace(/\d+/g, ''))) x.parentNode.open = true;
+  side.scrollTop = y;
+  if (f && $(f)) {
+    $(f).focus();
+    if (at != null) $(f).setSelectionRange?.(at, at);
+  }
+};
+const since = () => {
+  if (!period) return '';
+  const d = new Date(G.at || Date.now());
+  d.setDate(d.getDate() - period + 1);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+};
+const usage = now => {
+  // recalcula uso e tamanho para o período escolhido
+  const s = since(),
+    sum = o => Object.entries(o || {}).reduce((t, [d, n]) => (d >= s ? t + (+n || 0) : t), 0);
+  for (const n of G.nodes) n.uses = s ? sum(n.days) : n.all;
+  for (const e of G.edges) e.weight = s && e.kind === 'usage' ? sum(e.days) : e.all;
+  const top = {};
+  for (const n of G.nodes) top[n.type] = Math.max(1, top[n.type] || 0, n.uses);
+  G.top = top; // escala por tipo: senão o Bash achata todas as skills
+  for (const n of G.nodes) {
+    const m = top[n.type];
+    n.R =
+      n.type === 'core'
+        ? 24
+        : n.type === 'plugin'
+          ? 9
+          : G.used
+            ? 4 + 13 * Math.sqrt(n.uses / m)
+            : Math.min(13, 5 + 1.8 * Math.sqrt(Math.max(0, n.links.length - 1)));
+    if (now || !n.r) n.r = n.R;
+  }
+  G.by = [...G.nodes].sort((a, b) => b.R - a.R);
+  wake();
+};
+const shown = e => e.weight > 0 && (!kind || e.kind === kind);

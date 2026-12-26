@@ -1,0 +1,346 @@
+/* ---- Vista: v é o que se vê, t é o alvo; o laço aproxima um do outro ---- */
+const v = { x: 0, y: 0, k: 1 },
+  t = { x: 0, y: 0, k: 1 };
+let dim = 0,
+  fling = null,
+  grab = null,
+  on = null,
+  raf = 0,
+  last = 0,
+  C = {};
+const MAX = 9;
+const clamp = () => {
+  t.k = Math.min(MAX, Math.max(0.8, t.k));
+  const s = scale * t.k,
+    m = 60;
+  t.x = Math.min(W - m - 80 * s, Math.max(m - 910 * s, t.x));
+  t.y = Math.min(H - m - 50 * s, Math.max(m - 780 * s, t.y));
+};
+const jump = () => {
+  Object.assign(v, t);
+};
+const fit = now => {
+  scale = Math.min(W / 930, H / 820);
+  fling = null;
+  Object.assign(t, { k: 1, x: (W - 1000 * scale) / 2, y: (H - 820 * scale) / 2 + 4 * scale });
+  if (now || calm.matches) jump();
+  touch();
+  wake();
+};
+const touch = () => {
+  cv.style.touchAction = t.k > 1.05 ? 'none' : 'pan-y';
+}; // com o cérebro inteiro à vista, o dedo ainda rola a página
+const zoom = (f, cx = W / 2, cy = H / 2, now) => {
+  const k = Math.min(MAX, Math.max(0.8, t.k * f));
+  f = k / t.k;
+  fling = null;
+  t.x = cx - (cx - t.x) * f;
+  t.y = cy - (cy - t.y) * f;
+  t.k = k;
+  clamp();
+  if (now || calm.matches) jump();
+  touch();
+  wake();
+};
+const wake = () => {
+  if (!raf) {
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
+};
+const near = (a, b, e) => Math.abs(a - b) < e;
+const colors = () => {
+  const p = document.createElement('i');
+  p.hidden = true;
+  document.body.append(p);
+  const get = x => {
+    p.style.color = x;
+    return getComputedStyle(p).color;
+  };
+  C = { bg: get('var(--bg)'), ink: get('var(--ink)'), hot: get('var(--hot)') };
+  for (const k in LOBES) {
+    C[k] = get(`var(--${k})`);
+    C[k + 'N'] = get(`color-mix(in srgb,var(--${k}) 38%,var(--ink))`);
+  }
+  p.remove();
+  wake();
+};
+
+const physics = dt => {
+  // cada nó volta para casa por uma mola; vizinhos puxam uns aos outros
+  let live = !!grab;
+  const h = dt / 2;
+  for (let q = 0; q < 2; q++)
+    for (const n of G.nodes) {
+      if (grab?.n === n) {
+        n.x += (grab.x - n.x) * 0.5;
+        n.y += (grab.y - n.y) * 0.5;
+        n.vx = n.vy = 0;
+        continue;
+      }
+      const dx = n.x - n.hx,
+        dy = n.y - n.hy;
+      let ax = -90 * dx,
+        ay = -90 * dy;
+      if (n.near.length) {
+        let sx = 0,
+          sy = 0;
+        for (const m of n.near) {
+          sx += m.x - m.hx - dx;
+          sy += m.y - m.hy - dy;
+        }
+        const w = 70 / Math.sqrt(n.near.length);
+        ax += sx * w;
+        ay += sy * w;
+      }
+      if (grab) {
+        const ex = n.x - grab.n.x,
+          ey = n.y - grab.n.y,
+          d = Math.hypot(ex, ey) || 1,
+          min = n.r + grab.n.r + 8;
+        if (d < min) {
+          ax += (ex / d) * (min - d) * 500;
+          ay += (ey / d) * (min - d) * 500;
+        }
+      }
+      const f = Math.exp(-9 * h);
+      n.vx = (n.vx + ax * h) * f;
+      n.vy = (n.vy + ay * h) * f;
+      n.x += n.vx * h;
+      n.y += n.vy * h;
+      if (Math.abs(n.vx) + Math.abs(n.vy) > 0.4 || Math.abs(dx) + Math.abs(dy) > 0.15) live = true;
+      else if (q) {
+        n.x = n.hx;
+        n.y = n.hy;
+        n.vx = n.vy = 0;
+      }
+    }
+  return live;
+};
+
+const tick = now => {
+  raf = 0;
+  const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
+  last = now;
+  let live = false;
+  if (fling) {
+    t.x += fling.x * dt;
+    t.y += fling.y * dt;
+    const f = Math.exp(-4.5 * dt);
+    fling.x *= f;
+    fling.y *= f;
+    clamp();
+    v.x = t.x;
+    v.y = t.y;
+    if (Math.hypot(fling.x, fling.y) < 12) fling = null;
+    live = true;
+  }
+  const e = calm.matches ? 1 : 1 - Math.exp(-13 * dt);
+  if (!near(v.k, t.k, 0.0005 * t.k) || !near(v.x, t.x, 0.1) || !near(v.y, t.y, 0.1)) {
+    for (const p in v) v[p] += (t[p] - v[p]) * e;
+    live = true;
+  } else jump();
+  const goal = on ? 1 : 0;
+  if (!near(dim, goal, 0.005)) {
+    dim += (goal - dim) * e;
+    live = true;
+  } else dim = goal;
+  for (const n of G.nodes) {
+    const g = !on || on.has(n) ? 1 : 0.15;
+    if (!near(n.dim, g, 0.01)) {
+      n.dim += (g - n.dim) * e;
+      live = true;
+    } else n.dim = g;
+    if (!near(n.r, n.R, 0.05)) {
+      n.r += (n.R - n.r) * e;
+      live = true;
+    } else n.r = n.R;
+  }
+  if (physics(dt)) live = true;
+  if (draw(e)) live = true;
+  if (live) wake();
+};
+
+const curve = (p, e) => {
+  const mx = (e.a.x + e.b.x) / 2,
+    my = (e.a.y + e.b.y) / 2,
+    f = e.kind === 'contains' ? 0 : 0.28;
+  p.moveTo(e.a.x, e.a.y);
+  p.quadraticCurveTo(mx + (CORE[0] - mx) * f, my + (CORE[1] - my) * f, e.b.x, e.b.y);
+};
+let dpr = 1;
+const draw = ease => {
+  const k = scale * v.k,
+    px = 1 / k;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  c.translate(v.x, v.y);
+  c.scale(k, k);
+  c.lineCap = c.lineJoin = 'round';
+  for (const l in LOBES) {
+    c.globalAlpha = 1 - dim * (lobeSel === l ? 0.1 : 0.55);
+    c.fillStyle = C[l];
+    c.fill(PATH[l][0]);
+    c.globalAlpha *= 0.5;
+    c.strokeStyle = C.bg;
+    c.lineWidth = 4;
+    c.stroke(PATH[l][1]);
+  }
+  // arestas em poucos traços: um por estilo
+  const weak = new Path2D(),
+    mid = new Path2D(),
+    hot = new Path2D(),
+    use = [];
+  for (const e of G.edges) {
+    if (!shown(e)) continue;
+    const lit =
+      on &&
+      (sel
+        ? e.a === sel || e.b === sel
+        : mark || hits
+          ? false
+          : lobeSel
+            ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel)
+            : !!kind);
+    if (lit) curve(hot, e);
+    else if (e.kind === 'usage') use.push(e);
+    else curve(e.kind === 'core' || e.kind === 'contains' ? weak : mid, e);
+  }
+  c.strokeStyle = C.ink;
+  c.lineWidth = px;
+  c.globalAlpha = 0.13 - 0.1 * dim;
+  c.stroke(weak);
+  c.globalAlpha = 0.36 - 0.31 * dim;
+  c.stroke(mid);
+  for (const e of use) {
+    const p = new Path2D();
+    curve(p, e);
+    c.lineWidth = px * Math.min(7, 1 + Math.log2(e.weight));
+    c.stroke(p);
+  }
+  if (on) {
+    c.globalAlpha = 0.9 * dim;
+    c.strokeStyle = C.hot;
+    c.lineWidth = px * (sel || kind ? 1.6 : 1);
+    c.stroke(hot);
+  }
+  c.strokeStyle = C.bg;
+  c.lineWidth = 1.5 * px;
+  for (const n of G.by) {
+    c.globalAlpha = n.dim;
+    c.fillStyle = n === sel || n.type === 'core' ? C.hot : C[n.lobe + 'N'];
+    c.beginPath();
+    c.arc(n.x, n.y, n.r * (n === sel ? 1.35 : 1), 0, 7);
+    c.fill();
+    c.stroke();
+    if (n.off && n !== sel) {
+      c.fillStyle = C.bg;
+      c.beginPath();
+      c.arc(n.x, n.y, Math.max(1, n.r - 2 * px), 0, 7);
+      c.fill();
+    }
+  }
+  // anel cheio: declaração quebrada; tracejado: texto duplicado ou parecido
+  c.strokeStyle = C.hot;
+  c.lineWidth = 2 * px;
+  for (const n of G.by) {
+    const bad = n.issues.length;
+    if (!bad && !G.dup.ring.has(n)) continue;
+    const q = n.r * (n === sel ? 1.35 : 1) + 2.6 * px;
+    c.globalAlpha = n.dim;
+    c.setLineDash(bad ? [] : [3.2 * px, 2.6 * px]);
+    c.beginPath();
+    c.arc(n.x, n.y, q, 0, 7);
+    c.stroke();
+  }
+  c.setLineDash([]);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return labels(k, ease);
+};
+
+const widths = new Map(),
+  face = '"Alegreya Sans",Optima,Candara,sans-serif';
+const wide = (s, f) => {
+  const q = f + s;
+  let w = widths.get(q);
+  if (w == null) {
+    c.font = f;
+    widths.set(q, (w = c.measureText(s).width));
+  }
+  return w;
+};
+const labels = (k, ease) => {
+  const small = W < 500,
+    fs = small ? 13 : 14,
+    box = [],
+    norm = `500 ${fs}px ${face}`,
+    bold = `800 ${fs}px ${face}`;
+  let live = false;
+  c.textAlign = 'center';
+  c.strokeStyle = C.bg;
+  c.fillStyle = C.ink;
+  c.lineWidth = 4;
+  const text = (s, x, y, f, a) => {
+    c.globalAlpha = a;
+    c.font = f;
+    c.strokeText(s, x, y);
+    c.fillText(s, x, y);
+  };
+  const la = Math.max(0, Math.min(1, (1.7 - v.k) * 3)) * (1 - dim);
+  if (la > 0.01) {
+    const f = `800 ${small ? 14 : 18}px ${face}`;
+    for (const q in LOBES) {
+      const l = LOBES[q],
+        w = wide(l.what, f) / 2 + 4,
+        x = Math.min(W - w, Math.max(w, l.at[0] * k + v.x)),
+        y = l.at[1] * k + v.y;
+      box.push([x - w, y - 18, x + w, y + 4]);
+      text(l.what, x, y, f, la);
+    }
+  }
+  const pr = n =>
+    (n === sel
+      ? 99
+      : n.type === 'core'
+        ? 90
+        : on?.has(n)
+          ? 50
+          : n.type === 'plugin'
+            ? 40
+            : n.uses
+              ? 10 + n.uses / G.top[n.type]
+              : n.links.length / 9) + (n.la > 0.3 ? 0.4 : 0); // quem já está visível tem preferência: evita piscar
+  for (const n of [...G.nodes].sort((a, b) => pr(b) - pr(a))) {
+    let ok = !on || on.has(n);
+    if (
+      ok &&
+      !on &&
+      v.k < 1.4 &&
+      !n.uses &&
+      ((n.type === 'skill' && G.nodes.length > 60) || (small && n.type !== 'plugin' && n.type !== 'core'))
+    )
+      ok = false;
+    const f = n === sel || n.type === 'plugin' || n.type === 'core' ? bold : norm,
+      x = n.x * k + v.x,
+      y = n.y * k + v.y + n.r * k + fs,
+      w = wide(n.label, f) / 2 + 3;
+    if (ok && (x + w < 0 || x - w > W || y < 0 || y - fs > H)) ok = false;
+    if (ok && n !== sel) {
+      for (const o of box)
+        if (o[0] < x + w && o[2] > x - w && o[1] < y + 4 && o[3] > y - fs) {
+          ok = false;
+          break;
+        }
+    }
+    if (ok) box.push([x - w, y - fs, x + w, y + 4]);
+    const g = ok ? 1 : 0;
+    if (near(n.la, g, 0.02)) n.la = g;
+    else {
+      n.la += (g - n.la) * ease;
+      live = true;
+    }
+    if (n.la > 0.02) text(n.label, x, y, f, n.la);
+  }
+  c.globalAlpha = 1;
+  return live;
+};

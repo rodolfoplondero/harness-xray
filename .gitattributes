@@ -1,0 +1,4 @@
+* text=auto eol=lf
+plugin/pt/** linguist-generated
+plugin/en/** linguist-generated
+*.png binary
