@@ -2,7 +2,7 @@
 const CTX = 200000;
 let points = [];
 const rank = (n, m) =>
-  `<button class="cost" data-id="${esc(n.id)}"><span>${esc(n.name)}</span><b>${G.used && m ? nf(n.uses) : n.tokens ? `~${nf(n.tokens)}` : ''}</b>${G.used && m ? `<i style="width:${(n.uses / m) * 100}%"></i>` : ''}</button>`;
+  `<button class="cost" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.name)}</span><b>${G.used && m ? nf(n.uses) : n.tokens ? `~${nf(n.tokens)}` : ''}</b>${G.used && m ? `<i style="width:${(n.uses / m) * 100}%"></i>` : ''}</button>`;
 const summary = () => {
   // cada ponto sai de um dado do scan; o que o scan não mede vai para "Sem dados", não vira nota
   points = [];

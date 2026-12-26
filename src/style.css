@@ -197,6 +197,17 @@ button:hover {
   font-size: 17px;
   margin: 16px 0 4px;
 }
+.ic {
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.4em;
+  vertical-align: -0.17em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;

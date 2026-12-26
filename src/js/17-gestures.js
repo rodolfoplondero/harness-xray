@@ -12,7 +12,7 @@ const hit = (p, slop) => {
   let b = null,
     d = slop;
   for (const n of G.nodes) {
-    const q = Math.hypot(n.x * k + v.x - p[0], n.y * k + v.y - p[1]) - n.r * k;
+    const q = Math.hypot(n.x * k + v.x - p[0], n.y * k + v.y - p[1]) - radius(n, 1 / k) * k;
     if (q < d) ((d = q), (b = n));
   }
   return b;

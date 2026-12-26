@@ -172,6 +172,20 @@ const curve = (p, e) => {
   p.quadraticCurveTo(...bend(e), e.b.x, e.b.y);
 };
 let dpr = 1;
+// raio desenhado: quem tem ícone próprio nunca fica pequeno demais para reconhecer
+const radius = (n, px) => Math.max(n.r, BADGE.test(n.type) ? 7.5 * px : 0) * (n === sel ? 1.35 : 1);
+const drawIcon = (n, px) => {
+  const r = radius(n, px);
+  if (!n.icon || r < 7 * px) return;
+  const f = r / 17.5;
+  c.save();
+  c.translate(n.x - 12 * f, n.y - 12 * f);
+  c.scale(f, f);
+  c.strokeStyle = n.off && n !== sel ? C[n.lobe + 'N'] : C.bg;
+  c.lineWidth = Math.max(2, (1.1 * px) / f);
+  c.stroke(glyph(n.icon));
+  c.restore();
+};
 const draw = (ease, now) => {
   const k = scale * v.k,
     px = 1 / k;
@@ -225,15 +239,16 @@ const draw = (ease, now) => {
     c.globalAlpha = n.dim;
     c.fillStyle = n === sel || n.type === 'core' ? C.hot : C[n.lobe + 'N'];
     c.beginPath();
-    c.arc(n.x, n.y, n.r * (n === sel ? 1.35 : 1), 0, 7);
+    c.arc(n.x, n.y, radius(n, px), 0, 7);
     c.fill();
     c.stroke();
     if (n.off && n !== sel) {
       c.fillStyle = C.bg;
       c.beginPath();
-      c.arc(n.x, n.y, Math.max(1, n.r - 2 * px), 0, 7);
+      c.arc(n.x, n.y, Math.max(px, radius(n, px) - 2 * px), 0, 7);
       c.fill();
     }
+    drawIcon(n, px);
   }
   // anel cheio: declaração quebrada; tracejado: texto duplicado ou parecido
   c.strokeStyle = C.hot;
@@ -241,7 +256,7 @@ const draw = (ease, now) => {
   for (const n of G.by) {
     const bad = n.issues.length;
     if (!bad && !G.dup.ring.has(n)) continue;
-    const q = n.r * (n === sel ? 1.35 : 1) + 2.6 * px;
+    const q = radius(n, px) + 2.6 * px;
     c.globalAlpha = n.dim;
     c.setLineDash(bad ? [] : [3.2 * px, 2.6 * px]);
     c.beginPath();
@@ -293,6 +308,14 @@ const labels = (k, ease) => {
       text(l.what, x, y, f, la);
     }
   }
+  // nome nenhum cobre o ícone de outra peça
+  for (const n of G.nodes) {
+    if (!BADGE.test(n.type) || (on && !on.has(n))) continue;
+    const r = radius(n, 1 / k) * k * 0.8,
+      x = n.x * k + v.x,
+      y = n.y * k + v.y;
+    box.push([x - r, y - r, x + r, y + r]);
+  }
   const pr = n =>
     (n === sel
       ? 99
@@ -317,7 +340,7 @@ const labels = (k, ease) => {
       ok = false;
     const f = n === sel || n.type === 'plugin' || n.type === 'core' ? bold : norm,
       x = n.x * k + v.x,
-      y = n.y * k + v.y + n.r * k + fs,
+      y = n.y * k + v.y + radius(n, 1 / k) * k + fs,
       w = wide(n.label, f) / 2 + 3;
     if (ok && (x + w < 0 || x - w > W || y < 0 || y - fs > H)) ok = false;
     if (ok && n !== sel) {

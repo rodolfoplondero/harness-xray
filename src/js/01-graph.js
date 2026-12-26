@@ -264,6 +264,7 @@ const build = (raw, keep) => {
       n.la = o.la;
     }
     n.label = short(n);
+    n.icon = iconOf(n);
     n.lobe = lobeOf[n.type];
     n.all = n.uses;
     n.hay = [n.name, n.description, TYPE[n.type], n.paths.join(' '), n.body].join('\n').toLowerCase();

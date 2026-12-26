@@ -1,5 +1,5 @@
 /* ---- Pulsos: luz que corre de quem chama para quem é chamado, e para sozinha ---- */
-const PULSE = { trip: 2.2, tail: 0.14, steps: 6, most: 40, open: 2.4, pick: 7, glow: 0.8 };
+const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 40, open: 2.4, pick: 7, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;
@@ -21,7 +21,15 @@ const fire = (edges, seconds, most = PULSE.most) => {
     .filter(calls)
     .sort((x, y) => calls(y)[1].uses - calls(x)[1].uses)
     .slice(0, most)
-    .map(e => ({ e, back: calls(e)[0] !== e.a, at: Math.random() }));
+    .flatMap(e => {
+      // vários pulsos por conexão, a distâncias iguais
+      const phase = Math.random();
+      return Array.from({ length: PULSE.train }, (_, i) => ({
+        e,
+        back: calls(e)[0] !== e.a,
+        at: phase + i / PULSE.train,
+      }));
+    });
   if (!pulses.length) return;
   began = last = performance.now();
   ends = began + seconds * 1000;

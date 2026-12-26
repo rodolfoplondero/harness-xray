@@ -54,4 +54,17 @@ ok(
   silent.every(x => x === undefined),
   silent,
 );
+// ícones: o nome decide; sem regra, vale o tipo
+const icons = runInNewContext(
+  readFileSync(new URL('../src/js/01-icons.js', import.meta.url), 'utf8') + ';({ ICON, NAMED, iconOf })',
+);
+const named = (type, name) => icons.iconOf({ type, name });
+ok('ícone: Gmail', named('mcp', 'Gmail') === 'mail');
+ok('ícone: revisor', named('agent', 'superpowers:task-reviewer') === 'eye');
+ok('ícone: "driven" não é Drive', named('agent', 'subagent-driven-development/x') === 'code');
+ok('ícone: sem regra, vale o tipo', named('agent', 'zzz') === 'agent' && named('plugin', 'zzz') === 'plugin');
+ok(
+  'ícone: toda regra tem desenho',
+  icons.NAMED.every(([, name]) => icons.ICON[name]),
+);
 finish();
