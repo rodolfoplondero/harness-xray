@@ -285,6 +285,7 @@ const build = (raw, keep) => {
   focus();
   if (!keep) {
     fit(1);
+    flow();
     return panel();
   }
   // atualização ao vivo: mantém a rolagem, o que estava aberto e o campo em edição

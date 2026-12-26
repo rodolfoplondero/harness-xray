@@ -157,19 +157,22 @@ const tick = now => {
     } else n.r = n.R;
   }
   if (physics(dt)) live = true;
-  if (draw(e)) live = true;
+  if (draw(e, now)) live = true;
   if (live) wake();
 };
 
-const curve = (p, e) => {
+const bend = e => {
   const mx = (e.a.x + e.b.x) / 2,
     my = (e.a.y + e.b.y) / 2,
     f = e.kind === 'contains' ? 0 : 0.28;
+  return [mx + (CORE[0] - mx) * f, my + (CORE[1] - my) * f];
+};
+const curve = (p, e) => {
   p.moveTo(e.a.x, e.a.y);
-  p.quadraticCurveTo(mx + (CORE[0] - mx) * f, my + (CORE[1] - my) * f, e.b.x, e.b.y);
+  p.quadraticCurveTo(...bend(e), e.b.x, e.b.y);
 };
 let dpr = 1;
-const draw = ease => {
+const draw = (ease, now) => {
   const k = scale * v.k,
     px = 1 / k;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -193,16 +196,7 @@ const draw = ease => {
     use = [];
   for (const e of G.edges) {
     if (!shown(e)) continue;
-    const lit =
-      on &&
-      (sel
-        ? e.a === sel || e.b === sel
-        : mark || hits
-          ? false
-          : lobeSel
-            ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel)
-            : !!kind);
-    if (lit) curve(hot, e);
+    if (on && lit(e)) curve(hot, e);
     else if (e.kind === 'usage') use.push(e);
     else curve(e.kind === 'core' || e.kind === 'contains' ? weak : mid, e);
   }
@@ -224,6 +218,7 @@ const draw = ease => {
     c.lineWidth = px * (sel || kind ? 1.6 : 1);
     c.stroke(hot);
   }
+  const flowing = drawPulses(now, px);
   c.strokeStyle = C.bg;
   c.lineWidth = 1.5 * px;
   for (const n of G.by) {
@@ -255,7 +250,7 @@ const draw = ease => {
   }
   c.setLineDash([]);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return labels(k, ease);
+  return labels(k, ease) || flowing;
 };
 
 const widths = new Map(),

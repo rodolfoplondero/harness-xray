@@ -1,4 +1,16 @@
 /* ---- Seleção ---- */
+// conexões em destaque na seleção atual
+const lit = e =>
+  shown(e) &&
+  (sel
+    ? e.a === sel || e.b === sel
+    : !mark &&
+      !hits &&
+      (lobeSel ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel) : !!kind));
+let lit0 = '';
+// na seleção, pulsam as conexões dela; ao abrir o mapa, todas, por pouco tempo
+const flow = () =>
+  fire(G.edges.filter(lit0 ? lit : shown), lit0 ? PULSE.pick : PULSE.open, lit0 ? PULSE.most : 60);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
   hits = q ? new Set(G.nodes.filter(n => n.hay.includes(q))) : null;
@@ -11,6 +23,12 @@ const focus = () => {
         : kind
           ? new Set(G.edges.filter(shown).flatMap(e => [e.a, e.b]))
           : null);
+  const key = sel?.id ?? (hits || mark ? '' : lobeSel || kind);
+  if (key !== lit0) {
+    lit0 = key;
+    if (key) flow();
+    else pulses = [];
+  }
   wake();
 };
 const inList = () => narrow.matches && $('main').dataset.view === 'lista';
@@ -71,6 +89,7 @@ const view = k => {
   $('main').dataset.view = k;
   for (const b of document.querySelectorAll('.vw button')) b.setAttribute('aria-pressed', b.dataset.v === k);
   size();
+  if (k === 'mapa') flow();
   if (k === 'mapa' && sel) pick(sel);
   else if (k === 'mapa') $('main').scrollIntoView();
 };

@@ -83,6 +83,34 @@ const px = async () =>
     for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0;
     return h;
   });
+// pulsos: correm na seleção, param sozinhos e não existem com movimento reduzido
+const lobe = p.locator('[data-lobe=frontal]');
+await p.click('[data-tab=lobos]');
+await sleep(2500);
+await lobe.click();
+await sleep(900);
+const flow = [await px()];
+await shot(p, 's-pulsos');
+await sleep(200);
+flow.push(await px());
+ok('pulsos correm na seleção', flow[0] !== flow[1]);
+await sleep(7000);
+flow.push(await px());
+await sleep(300);
+ok('pulsos param sozinhos', flow[2] === (await px()));
+await p.click('#zr');
+await p.click('[data-tab=resumo]');
+{
+  const still = await open(U, { reducedMotion: 'reduce' });
+  await still.click('[data-tab=lobos]');
+  await still.click('[data-lobe=frontal]');
+  await sleep(300);
+  const image = () => still.evaluate(() => document.getElementById('cv').toDataURL());
+  const first = await image();
+  await sleep(300);
+  ok('sem pulsos com movimento reduzido', first === (await image()));
+  await still.context().close();
+}
 await p.mouse.move(5, 5);
 await sleep(900);
 const h0 = await px();

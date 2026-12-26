@@ -1522,6 +1522,7 @@ const build = (raw, keep) => {
   focus();
   if (!keep) {
     fit(1);
+    flow();
     return panel();
   }
   // atualização ao vivo: mantém a rolagem, o que estava aberto e o campo em edição
@@ -1570,6 +1571,67 @@ const usage = now => {
   wake();
 };
 const shown = e => e.weight > 0 && (!kind || e.kind === kind);
+
+/* ---- Pulsos: luz que corre pelas conexões reais, da origem ao destino, e para sozinha ---- */
+const PULSE = { trip: 1.1, tail: 0.2, steps: 6, most: 140, open: 2.4, pick: 7 };
+let pulses = [],
+  began = 0,
+  ends = 0;
+const inert = () => calm.matches || inList();
+// conexão mais usada leva mais pulsos; acima do limite, ficam as de maior peso
+const fire = (edges, seconds, most = PULSE.most) => {
+  pulses = [];
+  if (inert()) return;
+  const list = edges.length > most ? [...edges].sort((a, b) => b.weight - a.weight) : edges;
+  for (const e of list.slice(0, most)) {
+    const n = e.kind === 'usage' ? Math.min(3, 1 + Math.floor(Math.log10(Math.max(1, e.weight)))) : 1;
+    const phase = Math.random();
+    for (let i = 0; i < n; i++) pulses.push({ e, at: (phase + i / n) % 1 });
+  }
+  began = last = performance.now();
+  ends = began + seconds * 1000;
+  wake();
+};
+const along = (e, u) => {
+  const [x, y] = bend(e),
+    w = 1 - u;
+  return [w * w * e.a.x + 2 * w * u * x + u * u * e.b.x, w * w * e.a.y + 2 * w * u * y + u * u * e.b.y];
+};
+// um traço por faixa da cauda: o custo não cresce com o número de pulsos
+const drawPulses = (now, px) => {
+  if (!pulses.length) return false;
+  if (now >= ends || inert()) {
+    pulses = [];
+    return true;
+  }
+  const seconds = (now - began) / 1000,
+    fade = Math.min(1, seconds / 0.25, (ends - now) / 600),
+    heads = new Path2D();
+  for (let s = 0; s < PULSE.steps; s++) {
+    const band = new Path2D();
+    for (const { e, at } of pulses) {
+      const u = ((seconds / PULSE.trip + at) % 1) * (1 + PULSE.tail),
+        end = Math.min(1, u - (s * PULSE.tail) / PULSE.steps),
+        start = Math.max(0, u - ((s + 1) * PULSE.tail) / PULSE.steps);
+      if (end <= start) continue;
+      const head = along(e, end);
+      band.moveTo(...along(e, start));
+      band.lineTo(...head);
+      if (!s) {
+        heads.moveTo(head[0] + 1.7 * px, head[1]);
+        heads.arc(...head, 1.7 * px, 0, 7);
+      }
+    }
+    c.globalAlpha = fade * (1 - s / PULSE.steps) ** 1.5;
+    c.strokeStyle = C.hot;
+    c.lineWidth = px * (4.6 - 0.5 * s);
+    c.stroke(band);
+  }
+  c.globalAlpha = fade;
+  c.fillStyle = '#fff';
+  c.fill(heads);
+  return true;
+};
 
 /* ---- Vista: v é o que se vê, t é o alvo; o laço aproxima um do outro ---- */
 const v = { x: 0, y: 0, k: 1 },
@@ -1730,19 +1792,22 @@ const tick = now => {
     } else n.r = n.R;
   }
   if (physics(dt)) live = true;
-  if (draw(e)) live = true;
+  if (draw(e, now)) live = true;
   if (live) wake();
 };
 
-const curve = (p, e) => {
+const bend = e => {
   const mx = (e.a.x + e.b.x) / 2,
     my = (e.a.y + e.b.y) / 2,
     f = e.kind === 'contains' ? 0 : 0.28;
+  return [mx + (CORE[0] - mx) * f, my + (CORE[1] - my) * f];
+};
+const curve = (p, e) => {
   p.moveTo(e.a.x, e.a.y);
-  p.quadraticCurveTo(mx + (CORE[0] - mx) * f, my + (CORE[1] - my) * f, e.b.x, e.b.y);
+  p.quadraticCurveTo(...bend(e), e.b.x, e.b.y);
 };
 let dpr = 1;
-const draw = ease => {
+const draw = (ease, now) => {
   const k = scale * v.k,
     px = 1 / k;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1766,16 +1831,7 @@ const draw = ease => {
     use = [];
   for (const e of G.edges) {
     if (!shown(e)) continue;
-    const lit =
-      on &&
-      (sel
-        ? e.a === sel || e.b === sel
-        : mark || hits
-          ? false
-          : lobeSel
-            ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel)
-            : !!kind);
-    if (lit) curve(hot, e);
+    if (on && lit(e)) curve(hot, e);
     else if (e.kind === 'usage') use.push(e);
     else curve(e.kind === 'core' || e.kind === 'contains' ? weak : mid, e);
   }
@@ -1797,6 +1853,7 @@ const draw = ease => {
     c.lineWidth = px * (sel || kind ? 1.6 : 1);
     c.stroke(hot);
   }
+  const flowing = drawPulses(now, px);
   c.strokeStyle = C.bg;
   c.lineWidth = 1.5 * px;
   for (const n of G.by) {
@@ -1828,7 +1885,7 @@ const draw = ease => {
   }
   c.setLineDash([]);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return labels(k, ease);
+  return labels(k, ease) || flowing;
 };
 
 const widths = new Map(),
@@ -1919,6 +1976,18 @@ const labels = (k, ease) => {
 };
 
 /* ---- Seleção ---- */
+// conexões em destaque na seleção atual
+const lit = e =>
+  shown(e) &&
+  (sel
+    ? e.a === sel || e.b === sel
+    : !mark &&
+      !hits &&
+      (lobeSel ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel) : !!kind));
+let lit0 = '';
+// na seleção, pulsam as conexões dela; ao abrir o mapa, todas, por pouco tempo
+const flow = () =>
+  fire(G.edges.filter(lit0 ? lit : shown), lit0 ? PULSE.pick : PULSE.open, lit0 ? PULSE.most : 60);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
   hits = q ? new Set(G.nodes.filter(n => n.hay.includes(q))) : null;
@@ -1931,6 +2000,12 @@ const focus = () => {
         : kind
           ? new Set(G.edges.filter(shown).flatMap(e => [e.a, e.b]))
           : null);
+  const key = sel?.id ?? (hits || mark ? '' : lobeSel || kind);
+  if (key !== lit0) {
+    lit0 = key;
+    if (key) flow();
+    else pulses = [];
+  }
   wake();
 };
 const inList = () => narrow.matches && $('main').dataset.view === 'lista';
@@ -1991,6 +2066,7 @@ const view = k => {
   $('main').dataset.view = k;
   for (const b of document.querySelectorAll('.vw button')) b.setAttribute('aria-pressed', b.dataset.v === k);
   size();
+  if (k === 'mapa') flow();
   if (k === 'mapa' && sel) pick(sel);
   else if (k === 'mapa') $('main').scrollIntoView();
 };
