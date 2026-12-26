@@ -1,6 +1,7 @@
 00-base.js
 01-icons.js
 01-shape.js
+01-apps.js
 01-graph.js
 02-pulse.js
 02-view.js
@@ -10,16 +11,19 @@
 04-panel.js
 05-diagnosis.js
 06-duplicates.js
+06-structure.js
 07-health.js
 08-clean.js
 09-profiles.js
 10-prompt.js
+10-repo.js
 11-risk.js
 12-card.js
 13-summary.js
 14-board.js
 14-plugins.js
 15-modal.js
+16-news.js
 16-compare.js
 17-gestures.js
 17-radar.js

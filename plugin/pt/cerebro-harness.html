@@ -902,6 +902,9 @@ button:hover {
     order: 0;
   }
 }
+.ap {
+  display: none;
+}
 @media (min-width: 861px) {
   [data-view='mapa'] .gomap {
     display: none;
@@ -1430,6 +1433,10 @@ button[aria-pressed='true'][data-cut] {
   [data-view='lista'] .bar {
     display: none;
   }
+  [data-view='lista'] .ap {
+    display: flex;
+    margin-top: 12px;
+  }
   :is([data-view='mapa'], [data-view='cartoes']) .side:not(.open) {
     display: none;
   }
@@ -1889,6 +1896,72 @@ $('shapes').onclick = e => {
   fit();
 };
 
+/* ---- Apps: Claude Code, Codex e GitHub Copilot no mesmo mapa ---- */
+const APP = { claude: 'Claude Code', codex: 'Codex', copilot: 'GitHub Copilot' };
+let app = ''; // filtro escolhido; vazio mostra todos
+// tools que os hooks de cada app costumam vigiar
+const WATCHED = {
+  claude: ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent'],
+  codex: ['Bash', 'apply_patch', 'spawn_agent'],
+  copilot: ['bash', 'view', 'edit', 'create', 'grep', 'glob', 'task'],
+};
+const onTool = n => n.type === 'hook' && /^P(re|ost)ToolUse$/i.test(n.plain) && n.handlers.length;
+// deixa só o app escolhido e marca o app da análise: nota, custo e achados são sempre de um app só
+const narrowTo = g => {
+  const real = n => n.type !== 'tool' && n.note !== 'app';
+  g.apps = Object.keys(APP).filter(k => g.nodes.some(n => real(n) && n.apps.includes(k)));
+  if (!g.apps.includes(app)) app = '';
+  g.app = app || g.apps[0] || 'claude';
+  if (app) {
+    const ids = new Set((g.nodes = g.nodes.filter(n => n.apps.includes(app))).map(n => n.id));
+    g.edges = g.edges.filter(e => ids.has(e.source) && ids.has(e.target));
+    g.clash = g.clash?.filter(x => x.ids.every(i => ids.has(i))) ?? null;
+  }
+  for (const n of g.nodes) {
+    n.main = n.apps.includes(g.app);
+    n.plain = n.apps.includes('claude') ? n.name : n.called;
+    if (g.app !== 'claude' && g.app in n.appTokens) n.tokens = n.appTokens[g.app];
+  }
+  g.main = g.nodes.filter(n => n.main);
+  const main = new Set(g.main.map(n => n.id));
+  g.rivals = g.clash || [];
+  g.clash &&= g.clash.filter(x => x.ids.every(i => main.has(i)));
+  return g;
+};
+const appKeys = () =>
+  [['', 'Todos'], ...G.apps.map(k => [k, APP[k]])]
+    .map(([k, l]) => `<button data-app="${k}" aria-pressed="${app === k}">${l}</button>`)
+    .join('');
+const appBar = () => (G.apps.length < 2 ? '' : `<small>App</small>${appKeys()}<span class="gap"></span>`);
+// na lista do celular a barra não aparece, então o filtro vai junto das abas
+const appTabs = () =>
+  G.apps.length < 2 ? '' : `<div class="fl ap" role="group" aria-label="App">${appKeys()}</div>`;
+const pickApp = k => {
+  app = k;
+  build(raw0, true);
+};
+const appNote = () =>
+  G.apps.length > 1 && !app
+    ? `<p class="meta">A nota, os custos e os achados são do ${APP[G.app]}. Para ver os de outro app, escolha-o no alto.</p>`
+    : '';
+// como mudar ou remover uma peça que não é do Claude Code
+const elsewhere = n => {
+  const codex = n.apps.includes('codex'),
+    nm = esc(n.called),
+    plug = n.type === 'plugin' ? n : owner(n);
+  if (plug?.type === 'plugin')
+    return `${n === plug ? '' : `Faz parte do plugin ${esc(plug.called)}, que liga e desliga por inteiro. `}Abra <code>${codex ? '/plugins' : '/plugin'}</code> no ${codex ? 'Codex' : 'Copilot'} para desligar ou remover.`;
+  if (n.type === 'tool' || n.note === 'app')
+    return 'Vem embutido no app. Não há arquivo para editar ou excluir.';
+  if (n.type === 'skill')
+    return `${EDITS} Para desligar sem apagar:${codex ? cmd(`[[skills.config]]\nname = "${n.called}"\nenabled = false`) : cmd(`copilot skill disable ${n.called}`)}${codex ? 'No Codex, isso vai no <code>~/.codex/config.toml</code>.' : ''}`;
+  if (n.type === 'mcp')
+    return codex
+      ? `Para remover:${cmd(`codex mcp remove ${n.called}`)}`
+      : `No Copilot, use <code>/mcp disable ${nm}</code>.`;
+  return EDITS;
+};
+
 /* ---- Grafo + layout ---- */
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 let tab = 'resumo',
@@ -1945,6 +2018,12 @@ const clean = raw => {
         })),
       scope: String(n.scope ?? ''),
       called: String(n.called ?? n.name ?? n.id),
+      apps: arr(n.apps).filter(k => Object.hasOwn(APP, k)).length
+        ? arr(n.apps).filter(k => Object.hasOwn(APP, k))
+        : ['claude'],
+      appTokens: Object.fromEntries(
+        Object.keys(APP).flatMap(k => (n.appTokens?.[k] >= 0 ? [[k, num(n.appTokens[k])]] : [])),
+      ),
       paths: (Array.isArray(n.paths) ? n.paths : []).map(String),
       files: arr(n.files).map(String),
       uses: num(n.uses),
@@ -1995,6 +2074,31 @@ const clean = raw => {
       .filter(Array.isArray)
       .map(g => g.map(String)),
     title: String(raw.title || 'importado'),
+    repo:
+      raw.repo && typeof raw.repo === 'object'
+        ? {
+            name: String(raw.repo.name),
+            ref: String(raw.repo.ref ?? ''),
+            plugins: num(raw.repo.plugins),
+            outside: arr(raw.repo.outside).map(String),
+          }
+        : null,
+    news: Array.isArray(raw.news?.items)
+      ? {
+          since: String(raw.news.since ?? ''),
+          items: raw.news.items
+            .filter(x => x && TYPE[x.type])
+            .map(x => ({
+              id: String(x.id),
+              type: x.type,
+              name: String(x.name),
+              plugin: String(x.plugin ?? ''),
+              how: String(x.how),
+              what: arr(x.what).filter(k => Object.hasOwn(PART, k)),
+              updated: x.updated === true,
+            })),
+        }
+      : null,
     at: String(raw.generatedAt || ''),
     home: String(raw.home || ''),
     token: String(raw.token || ''),
@@ -2040,11 +2144,14 @@ const spots = (path, n) => {
   return k;
 };
 const short = n => {
-  const name = n.name.split(':').pop();
+  const name = (app ? n.plain : n.name).split(':').pop();
   return n.type === 'agent' ? name.split('/').pop() : name;
 };
 const build = (raw, keep) => {
-  const g = clean(raw),
+  if (raw.repo && !keep) tab = 'resumo';
+  if (raw.repo && raw0 && !raw0.repo) mine0 = raw0;
+  if (!raw.repo) mine0 = null;
+  const g = narrowTo(clean(raw)),
     old = keep ? byId : null,
     was = sel?.id;
   G = g;
@@ -2060,6 +2167,9 @@ const build = (raw, keep) => {
     id: 'core',
     type: 'core',
     name: 'Modelo',
+    called: 'Modelo',
+    plain: 'Modelo',
+    apps: G.apps,
     description: 'Decide a cada turno qual skill, tool, conector ou agente acionar.',
     body: '',
     front: '',
@@ -2167,15 +2277,17 @@ const build = (raw, keep) => {
   for (const e of G.edges) e.all = e.weight;
   G.dated = G.nodes.some(n => n.days);
   G.first = G.dated ? G.nodes.flatMap(n => Object.keys(n.days || {})).reduce((a, b) => (b < a ? b : a)) : '';
-  G.used = G.nodes.some(n => n.all);
+  G.used = G.app === 'claude' && G.main.some(n => n.all);
   G.owner = new Map();
   for (const n of G.nodes) for (const p of [...n.paths, ...n.files]) if (!G.owner.has(p)) G.owner.set(p, n);
   G.dup = dups();
   usage(!old);
-  const tk = G.nodes.reduce((t, n) => t + n.tokens, 0);
+  const tk = G.main.reduce((t, n) => t + n.tokens, 0);
   $('sub').textContent =
     `${G.title}: ${G.nodes.length - 1} peças, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains').length} sinapses entre elas` +
-    (tk ? `, cerca de ${tk.toLocaleString('pt-BR')} tokens fixos no contexto` : '');
+    (tk
+      ? `, cerca de ${tk.toLocaleString('pt-BR')} tokens fixos no contexto${G.apps.length > 1 ? ` do ${APP[G.app]}` : ''}`
+      : '');
   if (keep && was) sel = byId.get(was) || null;
   bar();
   focus();
@@ -2850,7 +2962,7 @@ const fields = front => {
   for (const line of front.split('\n')) {
     const pair = line.match(/^([\w-]+):\s*(.*)$/);
     if (pair) all[(key = pair[1])] = pair[2].replace(/^[|>][+-]?$|^["']|["']$/g, '');
-    else if (key && line.trim())
+    else if (key && line.trim() && line !== '---')
       all[key] += (/^\s*- /.test(line) ? ', ' : ' ') + line.trim().replace(/^- /, '');
   }
   for (const k in all) all[k] = all[k].replace(/^, |^ /, '');
@@ -2936,8 +3048,8 @@ const agentTab = () => {
 const literal = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // como a peça n pode ser citada no texto de outra; do sinal mais claro para o mais fraco
 const citedAs = n => {
-  const name = literal(n.name),
-    last = n.name.split(/[:/]/).pop();
+  const name = literal(n.plain),
+    last = n.plain.split(/[:/]/).pop();
   if (n.type === 'mcp') return [`mcp__${name}__[\\w-]*`, `(?<![\\w-])${name}(?![\\w-])`];
   if (n.type === 'tool') return [`\`${name}\``, `\\b${name}(?= tool\\b|\\()`, `\\b${name}\\b`];
   if (!SHEET.test(n.type)) return [`(?<![\\w-])${name}(?![\\w-])`];
@@ -3016,16 +3128,16 @@ const handlers = (hook, fits) =>
     }));
 const proof = e => {
   const { a, b, kind } = e;
-  if (kind === 'triggers') return handlers(a, (_, on) => on.split(/[|,]/).some(x => x.trim() === b.name));
+  if (kind === 'triggers') return handlers(a, (_, on) => on.split(/[|,]/).some(x => x.trim() === b.plain));
   if (b.type === 'hook') {
-    const own = handlers(b, who => who === (kind === 'declares' ? 'settings.json' : a.name));
+    const own = handlers(b, who => who === (kind === 'declares' ? 'settings.json' : a.plain));
     return own.length || kind !== 'declares' ? own : handlers(b, () => true);
   }
   return kind === 'contains' || kind === 'usage' ? [] : quotes(a, b);
 };
 const missing = ({ a, b }) =>
   a.note === 'app' || a.type === 'tool'
-    ? 'A ligação faz parte do Claude Code. Não há arquivo para citar.'
+    ? 'A ligação faz parte do app. Não há arquivo para citar.'
     : a.body
       ? `O texto lido no scan não cita ${b.label} pelo nome. A ligação pode vir de um script ou de outro arquivo da pasta.`
       : 'O texto desta peça não veio no scan, então não há trecho para mostrar.';
@@ -3185,6 +3297,7 @@ const EDITS = 'Abra o arquivo aqui no modo local (<code>--serve</code>) para edi
     'Abra o arquivo aqui no modo local (<code>--serve</code>) para editar, mover entre usuário e projeto ou excluir.';
 const how = n => {
   // como modificar ou remover cada tipo, segundo a documentação do Claude Code
+  if (!n.apps.includes('claude')) return elsewhere(n);
   const plug =
       n.type === 'plugin'
         ? n
@@ -3254,6 +3367,7 @@ const panel = () => {
     const meta = [
       TYPE[sel.type],
       sel.hid ? 'escondida por outra de mesmo nome' : sel.off && 'desativada',
+      sel.type !== 'core' && G.apps.length > 1 && sel.apps.map(k => APP[k]).join(' e '),
       sel.scope && `escopo: ${SCOPE[sel.scope] ?? sel.scope}`,
       sel.uses && pl(sel.uses, 'chamada', 'chamadas'),
       sel.count && `${sel.count} ${sel.type === 'hook' ? 'handlers' : 'itens'}`,
@@ -3270,12 +3384,12 @@ const panel = () => {
     s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problema:</b> ${esc(x)}</p>`).join('')}
   ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
-  ${sel.type !== 'core' && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
+  ${sel.type !== 'core' && !G.repo && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
   ${sel.paths.length > 2 ? `<details><summary>Arquivos (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Arquivos' : sel.type === 'plugin' ? 'Pasta' : 'Arquivo'}</h3>${files}`}
   ${sel.files.length ? `<details><summary>Outros arquivos (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
   ${NOTE[sel.note] && sel.note !== 'arquivo' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memoria' && !sel.body ? ' O texto não veio neste scan.' : ''}</p>` : ''}
   ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? 'O modelo vê só o nome desta skill.' : 'Só você chama esta skill, por /comando.'}</p>` : ''}
-  ${sel.type !== 'core' && how(sel) ? `<details class="how"><summary>Como modificar ou remover</summary><p>${how(sel)}</p></details>` : ''}
+  ${sel.type !== 'core' && !G.repo && how(sel) ? `<details class="how"><summary>Como modificar ou remover</summary><p>${how(sel)}</p></details>` : ''}
   ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
   ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'arquivo' ? `<p class="meta">${NOTE.arquivo}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
@@ -3289,7 +3403,7 @@ const panel = () => {
     }</div></div>`;
   } else if (look)
     s.innerHTML = `<div class="det"><button id="back">Voltar</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Ver no mapa</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
-  else if (tab === 'resumo') s.innerHTML = tabs() + summary();
+  else if (tab === 'resumo') s.innerHTML = tabs() + repoCard() + summary();
   else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
   else if (tab === 'dup') s.innerHTML = tabs() + dupTab();
@@ -3302,7 +3416,9 @@ const panel = () => {
     s.innerHTML = tabs() + promptTab();
     $('pq').value = asked;
     ask();
-  } else if (tab === 'nome') s.innerHTML = tabs() + clashTab();
+  } else if (tab === 'repo') s.innerHTML = tabs() + repoTab();
+  else if (tab === 'estr') s.innerHTML = tabs() + structTab();
+  else if (tab === 'nome') s.innerHTML = tabs() + clashTab();
   else if (tab === 'diag') s.innerHTML = tabs() + diag();
   else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
@@ -3328,6 +3444,8 @@ const UNDER = {
   agt: 'lobos',
   dup: 'diag',
   nome: 'diag',
+  estr: 'diag',
+  repo: 'prompt',
 }; // listas que moram dentro de outra aba
 const seg = l =>
   `<div class="fl sg" role="group">${l.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
@@ -3340,10 +3458,11 @@ const tabs = () => {
       ['diag', 'Diagnóstico'],
       ['plano', 'Limpar'],
       ['prompt', 'Testar'],
-      ['diff', 'Comparar'],
+      ['diff', alarms().length ? `Comparar ${alarms().length}` : 'Comparar'],
     ]
+      .filter(([k]) => !G.repo || !/plano|diff/.test(k))
       .map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${up === k}">${l}</button>`)
-      .join('')}</div>` +
+      .join('')}</div>${appTabs()}` +
     (up === 'lobos' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
       ? seg([
           ['lobos', 'Por área'],
@@ -3360,11 +3479,17 @@ const tabs = () => {
         : up === 'diag'
           ? seg([
               ['diag', 'Achados'],
+              ['estr', `Estrutura ${faults()}`],
               ['dup', `Duplicatas ${G.dup.n}`],
               ...(G.clash ? [['nome', `Conflitos ${G.clash.length}`]] : []),
               ...(G.audit ? [['risco', `Risco ${audits().length}`]] : []),
             ])
-          : '')
+          : up === 'prompt'
+            ? seg([
+                ['prompt', 'Pedido'],
+                ['repo', 'Repositório'],
+              ])
+            : '')
   );
 };
 const nf = x => x.toLocaleString('pt-BR'),
@@ -3372,7 +3497,7 @@ const nf = x => x.toLocaleString('pt-BR'),
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k));
   $('bar').innerHTML =
-    `<small>Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
+    `${appBar()}<small>Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
     (G.dated
       ? `<span class="gap"></span><small>Uso</small><select id="per" aria-label="Período de uso">${[
           [7, '7 dias'],
@@ -3389,12 +3514,13 @@ const bar = () => {
       ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>quebrada</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicada ou parecida</small>' : ''}`
       : '') +
     (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>desativada</small>' : '') +
-    (live ? '<span class="gap"></span><button data-fresh>Reescanear</button>' : '');
+    (live && !G.repo ? '<span class="gap"></span><button data-fresh>Reescanear</button>' : '');
 };
 $('bar').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   if ('fresh' in b.dataset) return pull('harness.json?fresh');
+  if ('app' in b.dataset) return pickApp(b.dataset.app);
   kind = b.dataset.k;
   if (!sel) {
     mark = null;
@@ -3442,7 +3568,7 @@ const matches = (m, t) => {
 };
 const diag = () => {
   groups = [];
-  const N = G.nodes.filter(n => !n.off),
+  const N = G.main.filter(n => !n.off),
     bodies = N.filter(n => /skill|agent|command/.test(n.type)),
     fix = [],
     rev = [],
@@ -3512,8 +3638,11 @@ const diag = () => {
   }
   const hk = N.filter(n => n.type === 'hook' && n.handlers.length);
   if (hk.length) {
-    const get = (ev, t) => (hk.find(n => n.name === ev)?.handlers || []).filter(h => matches(h.matcher, t)),
-      rows = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'mcp__x']
+    const get = (ev, t) =>
+        (hk.find(n => n.plain.toLowerCase() === ev.toLowerCase())?.handlers || []).filter(h =>
+          matches(h.matcher, t),
+        ),
+      rows = [...WATCHED[G.app], 'mcp__x']
         .map(t => [t, get('PreToolUse', t), get('PostToolUse', t)])
         .map(([t, a, b]) => ({
           t: t === 'mcp__x' ? 'MCP' : t,
@@ -3528,7 +3657,7 @@ const diag = () => {
         item(
           'Hooks por chamada de tool',
           'Os síncronos seguram a execução; os async rodam em paralelo.',
-          hk.filter(n => /ToolUse$/.test(n.name)),
+          hk.filter(n => /ToolUse$/.test(n.plain)),
           `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} antes, ${x.b} depois, ${pl(x.sy, 'síncrono', 'síncronos')}</li>`).join('')}</ul>`,
         ),
       );
@@ -3557,7 +3686,7 @@ const diag = () => {
       `<div class="fd"><h3>Peças mais caras</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
   const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : '');
-  return `<div class="det">${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
+  return `<div class="det">${appNote()}${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
 };
 
 /* ---- Duplicatas ---- */
@@ -3582,7 +3711,7 @@ const origin = n => {
 const apart = l => origin(l[0]).type !== 'plugin' || new Set(l.map(origin)).size > 1;
 const dups = () => {
   // idênticos por hash; parecidos por sequências de 4 palavras em comum; descrições por vocabulário
-  const txt = G.nodes.filter(n => !n.off && /skill|agent|command|memory/.test(n.type)),
+  const txt = G.main.filter(n => !n.off && /skill|agent|command|memory/.test(n.type)),
     twin = by(txt, n => n.hash),
     same = twin.filter(apart),
     copies = new Map(twin.flatMap(l => l.map(n => [n, l]))),
@@ -3625,7 +3754,7 @@ const dups = () => {
     n => n.type + n.name.split(':').pop().toLowerCase(),
   ).filter(l => new Set(l.map(n => n.hash || n.id)).size > 1 && apart(l));
   const srv = new Map();
-  for (const n of G.nodes) if (!n.off) for (const m of n.mcps) (srv.get(m) || srv.set(m, []).get(m)).push(n);
+  for (const n of G.main) if (!n.off) for (const m of n.mcps) (srv.get(m) || srv.set(m, []).get(m)).push(n);
   const last = n => n.name.split(':').pop(),
     list = [
       ...same.map(l => ({ k: 'same', p: 1, l })),
@@ -3634,7 +3763,7 @@ const dups = () => {
       ...name.map(l => ({ k: 'name', t: last(l[0]), l })),
       ...[...srv].filter(x => x[1].length > 1 && apart(x[1])).map(([t, l]) => ({ k: 'mcp', t, l })),
       ...G.same
-        .map(g => g.filter(p => G.owner.has(p)))
+        .map(g => g.filter(p => G.owner.get(p)?.main))
         .filter(g => g.length > 1 && apart(g.map(p => G.owner.get(p))))
         .map(g => ({
           k: 'file',
@@ -3668,7 +3797,7 @@ const twins = n => {
     : '';
 };
 const rival = n =>
-  (G.clash || [])
+  G.rivals
     .filter(x => x.ids.includes(n.id))
     .map(x => {
       const o = x.ids.filter(i => i !== n.id).map(i => byId.get(i));
@@ -3728,14 +3857,174 @@ const dupTab = () => {
  <p class="meta">${dupKind ? DUP[dupKind][2] : 'Toque em um nome para abrir o arquivo. Repetições dentro de um mesmo plugin não entram.'}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">e mais ${nf(list.length - 200)}</p>` : ''}</div>`;
 };
 
+/* ---- Estrutura: delegação quebrada ou circular, peça órfã e revisor que escreve. São heurísticas sobre o texto ---- */
+const listOf = value => (value || '').match(/[\w:*-]+(?:\([^)]*\))?/g) || [];
+const CANWRITE = /^(\*|all|write|edit|multiedit|notebookedit|create|apply_patch)$/i;
+const REVIEWER = /review|revis|audit|critique/i;
+// pode alterar arquivos? No Codex decide o sandbox; nos demais, a lista de tools, e sem lista o agente herda todas
+const writes = n => {
+  const f = fields(n.front),
+    banned = listOf(f.disallowedTools);
+  if (!n.apps.includes('claude') && n.apps.includes('codex')) return f.sandbox_mode !== 'read-only';
+  if (f.permissionMode === 'plan' || ['Write', 'Edit'].every(t => banned.includes(t))) return false;
+  return !f.tools || listOf(f.tools).some(t => CANWRITE.test(t));
+};
+const SAMPLE = /^(name|type|skill|agent|skill-name|agent-name|your-.*|my-.*|example.*|nome|x+)$/i;
+// o que uma peça declara que vai chamar: [tipo ou vazio, nome]
+const targets = n => {
+  const f = fields(n.front),
+    out = [
+      ...listOf(f.skills).map(x => ['skill', x]),
+      ...(f.agent ? [['agent', f.agent]] : []),
+      ...[...(f.tools || '').matchAll(/\bAgent\(([^)]*)\)/g)].flatMap(m =>
+        listOf(m[1]).map(x => ['agent', x]),
+      ),
+      ...[...n.body.matchAll(/\bsubagent_type["']?\s*[:=]\s*["']([\w:-]+)["']/g)].map(m => ['agent', m[1]]),
+      ...[...n.body.matchAll(/\bSkill\(\s*(?:skill\s*[:=]\s*)?["']([\w:-]+)["']/g)].map(m => ['skill', m[1]]),
+      ...[...n.body.matchAll(/[`"'/*]([\w-]+:[\w-]+)(?=[`"'*\s])/g)].map(m => ['', m[1]]),
+    ];
+  return [...new Map(out.map(x => [x.join(), x])).values()].filter(
+    ([, name]) => !SAMPLE.test(name.split(':').pop()),
+  );
+};
+// chamada de verdade, e não só menção: um verbo de ação antes do nome, na mesma frase
+const ORDER =
+  '\\b(?:use|using|invoke|call|dispatch|launch|spawn|run|delegate|sub-skill|chame|invoque|acione|delegue|dispare)\\b[^.\\n]{0,60}';
+const delegates = e =>
+  quotes(e.a, e.b).some(q =>
+    q.text
+      .split('\n')
+      .some(l => new RegExp(ORDER + q.rule, 'i').test(l) && !/\b(not|never|instead|não|nunca)\b/i.test(l)),
+  );
+// o menor caminho de volta à própria peça
+const loops = next => {
+  const out = new Map();
+  for (const start of next.keys()) {
+    const from = new Map(),
+      queue = [start];
+    for (const n of queue)
+      for (const o of next.get(n) || []) {
+        if (o === start) {
+          const way = [n];
+          while (way[0] !== start) way.unshift(from.get(way[0]));
+          const id = way
+            .map(x => x.id)
+            .sort()
+            .join();
+          if (!out.has(id)) out.set(id, way);
+          queue.length = 0;
+          break;
+        }
+        if (!from.has(o)) {
+          from.set(o, n);
+          queue.push(o);
+        }
+      }
+  }
+  return [...out.values()];
+};
+const structure = () => {
+  if (G.struct) return G.struct;
+  const N = G.main.filter(n => SHEET.test(n.type) && !n.off && n.note !== 'app' && n.note !== 'sumido'),
+    all = G.main.filter(n => SHEET.test(n.type)),
+    names = new Map(),
+    plugins = new Set(G.main.filter(n => n.type === 'plugin').map(n => n.plain));
+  for (const n of all)
+    for (const name of [n.plain, n.plain.split(':').pop()])
+      (names.get(name) || names.set(name, []).get(name)).push(n);
+  const broken = [];
+  for (const n of N)
+    for (const [type, name] of targets(n)) {
+      if (!type && !plugins.has(name.split(':')[0])) continue;
+      const found = (names.get(name) || []).filter(o => !type || o.type === type);
+      if (!found.length) broken.push([n, name, `${n.name} chama ${name}, que não está no mapa.`]);
+      else if (found.every(o => o.off))
+        broken.push([n, name, `${n.name} chama ${name}, que está desativada.`]);
+    }
+  const next = new Map();
+  for (const e of G.edges)
+    if (e.kind === 'references' && N.includes(e.a) && N.includes(e.b) && delegates(e))
+      (next.get(e.a) || next.set(e.a, []).get(e.a)).push(e.b);
+  const cites = n =>
+      n.links.some(
+        e => e.kind === 'references' && e.b === n && (SHEET.test(e.a.type) || e.a.type === 'memory'),
+      ),
+    own = N.filter(n => n.type === 'skill' && !NOTED.test(n.note)),
+    locked = own.filter(n => n.manual && fields(n.front)['user-invocable'] === 'false'),
+    orphan = own.filter(
+      n => !locked.includes(n) && !cites(n) && !n.all && (n.manual ? G.used : !n.description || silent(n)),
+    ),
+    reviewer = N.filter(
+      n =>
+        n.type === 'agent' &&
+        !n.note &&
+        (REVIEWER.test(n.plain.split(/[:/]/).pop()) ||
+          /^(reviews?|audits?|revisa|audita)\b/i.test(n.description)) &&
+        writes(n),
+    );
+  return (G.struct = { broken, loops: loops(next), locked, orphan, reviewer });
+};
+const faults = () => {
+  const s = structure();
+  return s.broken.length + s.loops.length + s.locked.length + s.orphan.length + s.reviewer.length;
+};
+const structTab = () => {
+  groups = [];
+  const s = structure(),
+    out = [];
+  if (s.broken.length)
+    out.push(
+      item(
+        `Delegação quebrada (${s.broken.length})`,
+        'A peça manda chamar outra que não existe ou está desligada.',
+        [...new Set(s.broken.map(x => x[0]))],
+        `<ul>${s.broken.map(x => `<li>${esc(x[2])}</li>`).join('')}</ul>`,
+      ),
+    );
+  if (s.locked.length)
+    out.push(
+      item(
+        `Ninguém consegue chamar (${s.locked.length})`,
+        'O modelo não pode chamar a skill, e ela também não aparece para você.',
+        s.locked,
+      ),
+    );
+  if (s.loops.length)
+    out.push(
+      item(
+        `Delegação circular (${s.loops.length})`,
+        'Uma chama a outra e o caminho volta ao começo. Confira se há uma condição para parar.',
+        [...new Set(s.loops.flat())],
+        `<ul>${s.loops.map(l => `<li>${[...l, l[0]].map(n => esc(n.label)).join(' → ')}</li>`).join('')}</ul>`,
+      ),
+    );
+  if (s.reviewer.length)
+    out.push(
+      item(
+        `Revisor que pode escrever (${s.reviewer.length})`,
+        'Quem só revisa não precisa alterar arquivos. Limite as tools dele à leitura.',
+        s.reviewer,
+      ),
+    );
+  if (s.orphan.length)
+    out.push(
+      item(
+        `Skill órfã (${s.orphan.length})`,
+        'Nenhuma peça a cita, não há uso registrado e a descrição não diz quando ela entra.',
+        s.orphan,
+      ),
+    );
+  return `<div class="det">${out.join('') || '<p><b>Nenhum erro de estrutura encontrado.</b></p>'}<p class="meta">A análise lê o texto das peças e procura nomes e verbos. É uma heurística: confira antes de mudar. Não entra na nota.</p></div>`;
+};
+
 /* ---- Saúde ---- */
 const health = (ex = new Set()) => {
   // cada critério perde pontos por achado, até um teto; o que o scan não mediu sai da conta
-  const N = G.nodes.filter(n => n.type !== 'core' && !n.off && !ex.has(n)),
+  const N = G.main.filter(n => n.type !== 'core' && !n.off && !ex.has(n)),
     left = l => l.filter(n => !ex.has(n)).length > 1,
     sk = N.filter(n => /skill|agent|command/.test(n.type) && n.note !== 'subagente' && n.note !== 'sumido'),
     tk = N.reduce((t, n) => t + n.tokens, 0),
-    hk = N.filter(n => /^P(re|ost)ToolUse$/.test(n.name) && n.type === 'hook' && n.handlers.length)
+    hk = N.filter(onTool)
       .flatMap(n => n.handlers)
       .filter(h => !h.async);
   const use = N.filter(
@@ -3743,12 +4032,7 @@ const health = (ex = new Set()) => {
     ),
     n1 = l => l.length,
     txt = sk.filter(n => n.type !== 'command'),
-    busy = Math.max(
-      0,
-      ...['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent'].map(
-        t => hk.filter(h => matches(h.matcher, t)).length,
-      ),
-    );
+    busy = Math.max(0, ...WATCHED[G.app].map(t => hk.filter(h => matches(h.matcher, t)).length));
   const L = [
     [
       'fix',
@@ -3875,7 +4159,7 @@ const act1 = u => {
       ? { k: 'off', label: 'Desativar plugin', cmd: `claude plugin disable ${u.key}` }
       : { k: 'how', label: 'Como remover' };
   if (u.type === 'mcp')
-    return u.paths.length && !owner(u)
+    return u.paths.length && !owner(u) && u.apps.includes('claude')
       ? { k: 'cmd', cmd: `claude mcp remove ${u.called}` }
       : { k: 'how', label: 'Como remover' };
   return isFile(u, u.paths[0] || '') && !owner(u)
@@ -3950,7 +4234,7 @@ const weeks = () =>
 const units = () =>
   [
     ...new Set(
-      G.nodes
+      G.main
         .filter(n => !n.off && n.type !== 'core')
         .map(unit)
         .filter(u => u && !(u.type === 'plugin' && loosePlug(u))),
@@ -4024,7 +4308,7 @@ const plan = () => {
       const m = members(u);
       out.push({ u, title, why, tk: weigh(m), up: health(m).score - h0.score });
     };
-  for (const n of G.nodes)
+  for (const n of G.main)
     if (n.hid && unit(n) === n)
       add(n, `Excluir ${n.name}`, 'Outra peça de mesmo nome já vale no lugar dela.');
   for (const g of G.dup.same) {
@@ -4064,14 +4348,14 @@ const plan = () => {
         l: [a, b],
         cmp: [a, b],
       });
-  const iss = G.nodes.filter(n => !n.off && n.issues.length && !got.has(unit(n)));
+  const iss = G.main.filter(n => !n.off && n.issues.length && !got.has(unit(n)));
   for (const n of iss)
     fix.unshift({
       t: `${n.name}: ${pl(n.issues.length, 'declaração quebrada', 'declarações quebradas')}`,
       w: n.issues.join('; '),
       l: [n],
     });
-  const txt = G.nodes.filter(
+  const txt = G.main.filter(
       n => !n.off && /skill|agent/.test(n.type) && !/subagente|sumido/.test(n.note) && !got.has(unit(n)),
     ),
     mute = txt.filter(n => n.description.length < 40),
@@ -4182,7 +4466,7 @@ const profTab = () => {
     n = Object.keys(d).length;
   if (!P.length)
     return '<div class="det"><p>Nenhum plugin que dê para ligar e desligar neste scan.</p></div>';
-  const base = weigh(G.nodes.filter(n => !P.includes(owner(n)))),
+  const base = weigh(G.main.filter(n => !P.includes(owner(n)))),
     tk = P.filter(p => on.has(p.key) && !p.off).reduce((t, p) => t + weigh(members(p)), base),
     cold = P.some(p => on.has(p.key) && p.off);
   return `<div class="det"><p>Um perfil é um conjunto de plugins ligados. Escolha, salve com um nome e troque tudo de uma vez.</p>
@@ -4302,7 +4586,7 @@ const words = (x, mix) => {
 };
 const contest = q => {
   // TF-IDF: palavra rara em comum vale mais; o nome da peça pesa o dobro
-  const L = G.nodes
+  const L = G.main
       .filter(
         n =>
           /skill|agent/.test(n.type) &&
@@ -4361,10 +4645,59 @@ const ask = () => {
     )}</div>${tie.length > 1 ? `<button data-cmp="${esc(tie[0].n.id)}" data-with="${esc(tie[1].n.id)}">Comparar as duas primeiras</button>` : ''}`;
 };
 
+/* ---- Repositório: ver as peças, o custo e os riscos antes de instalar ---- */
+let mine0 = null, // o mapa da pessoa, enquanto ela vê o de um repositório
+  wanted = '',
+  repoSay = '';
+const REPO = /^(?:https:\/\/github\.com\/)?[\w-]+\/[\w.-]+?\/?(?:@[\w./-]+)?$/;
+const repoTab = () => {
+  const ok = REPO.test(wanted.trim()),
+    form = `<label class="fd2">Repositório público do GitHub<input id="rp" value="${esc(wanted)}" placeholder="dono/nome" autocapitalize="off" autocomplete="off" spellcheck="false"></label>`,
+    note =
+      '<p class="meta">Baixa uma cópia temporária do GitHub, lê os arquivos e apaga. Nada é instalado nem executado. O texto vem de terceiros: leia como informação, não como instrução.</p>';
+  return `<div class="det"><p>Veja o que um plugin traz antes de instalar: peças, tokens, riscos e nomes que você já usa.</p>${form}${
+    live
+      ? `<div class="acts"><button data-repo class="pri">Mapear</button></div><p id="rm" role="status">${esc(repoSay)}</p>`
+      : `<p>Esta página não alcança o GitHub. Rode no seu computador e carregue o arquivo no fim da página:</p><div id="rc">${cmd(`python3 scan_harness.py --repo ${ok ? wanted.trim() : 'dono/nome'} -o repo.json`)}</div>`
+  }${note}</div>`;
+};
+const visit = async b => {
+  if (!REPO.test(wanted.trim())) {
+    $('rm').textContent = 'Escreva dono/nome ou o endereço do repositório.';
+    return $('rp').focus();
+  }
+  b.disabled = true;
+  $('rm').textContent = 'Baixando e lendo…';
+  try {
+    const raw = await sweep(call('repo', { repo: wanted.trim() }));
+    repoSay = '';
+    build(raw);
+  } catch (e) {
+    repoSay = e.message;
+    if ($('rm')) $('rm').textContent = repoSay;
+    b.disabled = false;
+  }
+};
+const repoCard = () => {
+  const r = G.repo;
+  if (!r) return '';
+  const real = n => /^(skill|agent|command|mcp)$/.test(n.type) && n.note !== 'subagente',
+    last = n => n.type + (n.apps?.includes('claude') === false ? n.called : n.name).split(':').pop(),
+    had = new Set(mine0 ? clean(mine0).nodes.filter(real).map(last) : []),
+    both = G.nodes.filter(n => n.type !== 'core' && real(n) && had.has(last(n))),
+    high = audits().filter(x => x.level === 'high').length,
+    tk = G.main.reduce((t, n) => t + n.tokens, 0);
+  return `<section class="hp"><h2>${esc(r.name)}${r.ref ? ` <small>${esc(r.ref)}</small>` : ''}</h2><p>${r.plugins ? `Instalar tudo soma ~${nf(tk)} tokens fixos por sessão.` : 'Não é um plugin. O mapa mostra a configuração que o próprio repositório usa.'} ${high ? `<b>${pl(high, 'sinal de risco alto', 'sinais de risco alto')}.</b>` : 'Nenhum sinal de risco alto.'}</p>${
+    r.outside.length
+      ? `<details><summary>${pl(r.outside.length, 'plugin mora', 'plugins moram')} em outro repositório</summary><p>${r.outside.map(esc).join(', ')}</p></details>`
+      : ''
+  }${both.length ? `<details${both.length > 4 ? '' : ' open'}><summary>${pl(both.length, 'nome que você já tem', 'nomes que você já tem')}</summary>${chips(both)}</details>` : ''}<p class="meta">Só leitura, sem instalar. O texto vem de terceiros. A falta de sinal não garante segurança.</p>${mine0 ? '<div class="acts"><button data-mine class="pri">Voltar ao meu mapa</button></div>' : ''}</section>`;
+};
+
 /* ---- Risco ---- */
 const audits = () => {
   const m = new Map();
-  for (const n of G.nodes)
+  for (const n of G.main)
     if (!n.off)
       for (const x of n.risks) {
         const k = x.level + x.text;
@@ -4436,11 +4769,11 @@ const card = () => {
     x.textBaseline = 'alphabetic';
     x.fillText(s, X, y);
   };
-  t('Meu harness do Claude Code', 92, '800 34px');
+  t(`Meu harness do ${APP[G.app]}`, 92, '800 34px');
   t(String(h.score), 250, '800 150px', C.hot);
   const w = ((x.font = '800 150px ' + F), x.measureText(String(h.score)).width);
   t('de 100', 250, '500 34px', C.ink, 76 + w);
-  const n = q => G.nodes.filter(q).length,
+  const n = q => G.main.filter(q).length,
     L = [
       ['skills e comandos', a => /skill|command/.test(a.type)],
       ['agentes', a => a.type === 'agent'],
@@ -4458,8 +4791,8 @@ const card = () => {
 };
 
 const gauge =
-  h => `<section class="hp"><div class="hn"><b>${h.score}</b><span>de 100<br><strong>${h.score >= 85 ? 'Saúde boa' : h.score >= 65 ? 'Saúde regular' : 'Precisa de atenção'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i><div class="acts"><button data-tab="plano">Ver plano de limpeza</button> <button data-card>Criar cartão</button></div>
- <details><summary>Como a nota é calculada</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'sem perda'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Fora da conta, por falta de dado neste scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">Critério desta ferramenta, não uma medida do Claude Code. Serve para comparar o seu harness com ele mesmo.</p></details></section>`;
+  h => `<section class="hp"><div class="hn"><b>${h.score}</b><span>de 100<br><strong>${h.score >= 85 ? 'Saúde boa' : h.score >= 65 ? 'Saúde regular' : 'Precisa de atenção'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plano">Ver plano de limpeza</button> <button data-card>Criar cartão</button></div>'}
+ <details><summary>Como a nota é calculada</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'sem perda'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Fora da conta, por falta de dado neste scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">Critério desta ferramenta, não uma medida oficial. Serve para comparar o seu harness com ele mesmo.</p></details></section>`;
 
 /* ---- Resumo: pontos fortes e fracos ---- */
 const CTX = 200000;
@@ -4469,8 +4802,8 @@ const rank = (n, m) =>
 const summary = () => {
   // cada ponto sai de um dado do scan; o que o scan não mede vai para "Sem dados", não vira nota
   points = [];
-  const N = G.nodes.filter(n => n.type !== 'core' && !n.off),
-    offs = G.nodes.filter(n => n.off && !n.hid),
+  const N = G.main.filter(n => n.type !== 'core' && !n.off),
+    offs = G.main.filter(n => n.off && !n.hid),
     good = [],
     bad = [],
     none = [],
@@ -4598,9 +4931,9 @@ const summary = () => {
       `${cited.length} são citadas por outras. A mais citada é ${cited[0][0].name}, por ${cited[0][1]}.`,
       { list: cited.map(x => x[0]) },
     );
-  const hk = N.filter(n => /^P(re|ost)ToolUse$/.test(n.name) && n.type === 'hook' && n.handlers.length);
+  const hk = N.filter(onTool);
   if (hk.length) {
-    const w = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent']
+    const w = WATCHED[G.app]
       .map(t => [t, hk.flatMap(n => n.handlers).filter(h => !h.async && matches(h.matcher, t)).length])
       .sort((a, b) => b[1] - a[1])[0];
     w[1] > 2
@@ -4643,7 +4976,7 @@ const summary = () => {
   const cfgs = N.filter(n => n.type === 'config' && /settings|\.json/.test(n.name) && n.paths.length);
   if (!cfgs.length) none.push('Configurações: este scan não trouxe nenhum settings.json.');
   none.push(
-    'Fora do alcance do scan: políticas da organização enviadas por MDM, memória guardada em claude.ai e o prompt interno do Claude Code.',
+    'Fora do alcance do scan: políticas da organização enviadas por MDM, memória guardada em claude.ai e o prompt interno de cada app.',
   );
   const used = sk.filter(n => n.type === 'skill' && n.uses).sort((a, b) => b.uses - a.uses);
   if (G.used) {
@@ -4658,14 +4991,33 @@ const summary = () => {
         { list: idle.sort((a, b) => b.tokens - a.tokens) },
         'idle',
       );
-  } else
+  } else if (G.app === 'claude' && !G.repo)
     none.push(
       'Uso: este scan não contou chamadas. Escaneie com --uso para ver as skills mais usadas e as peças paradas.',
     );
   const hi = G.audit ? audits().filter(x => x.level === 'high') : [];
   if (hi.length)
     add(bad, pl(hi.length, 'sinal de risco alto', 'sinais de risco alto'), hi[0].text, { tab: 'risco' });
+  const st = structure(),
+    cracks = st.broken.length + st.loops.length + st.locked.length;
+  if (cracks)
+    add(
+      bad,
+      pl(cracks, 'delegação com erro', 'delegações com erro'),
+      'Peças que chamam o que não existe, que voltam ao começo ou que ninguém consegue chamar.',
+      { tab: 'estr' },
+    );
   bad.sort((a, b) => b[3] - a[3]);
+  const odd = alarms().length;
+  if (odd) {
+    add(
+      bad,
+      pl(odd, 'mudança para conferir', 'mudanças para conferir'),
+      'Hooks, MCPs ou peças de plugin mudaram fora deste mapa.',
+      { tab: 'diff' },
+    );
+    bad.unshift(bad.pop());
+  }
   const row = ([t, x, go, lost]) => {
     const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
       h = `<b>${esc(t)}${lost ? ` <em>−${lost}</em>` : ''}</b><span>${esc(x)}</span>`;
@@ -4683,7 +5035,7 @@ const summary = () => {
     : G.used
       ? `<h2>Skills mais usadas</h2><p class="meta">Nenhuma skill foi chamada ${span}.</p>`
       : '';
-  return `<div class="det sum">${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || '<p class="meta">Nenhum encontrado.</p>'}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || '<p class="meta">Nenhum que o scan consiga comprovar.</p>'}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
+  return `<div class="det sum">${appNote()}${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || '<p class="meta">Nenhum encontrado.</p>'}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || '<p class="meta">Nenhum que o scan consiga comprovar.</p>'}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
 };
 
 /* ---- Cartões: a mesma leitura do mapa em uma planta, com um cartão por área ligado ao centro ---- */
@@ -4706,7 +5058,7 @@ const AREA_ICON = {
 const onBoard = () => $('main').dataset.view === 'cartoes';
 let alerts = [];
 const alertsOf = list => {
-  const idle = n => G.used && !n.off && !n.uses && /^(skill|command|agent|mcp)$/.test(n.type);
+  const idle = n => G.used && n.main && !n.off && !n.uses && /^(skill|command|agent|mcp)$/.test(n.type);
   return [
     ['Quebradas', 'O scan achou um problema na declaração.', list.filter(n => n.issues.length)],
     [
@@ -4970,7 +5322,10 @@ const call = async (u, b) => {
     r = await fetch(u, {
       method: b ? 'POST' : 'GET',
       cache: 'no-store',
-      headers: { 'X-Token': G.token, ...(b ? { 'Content-Type': 'application/json' } : {}) },
+      headers: {
+        'X-Token': G.token || mine0?.token || '',
+        ...(b ? { 'Content-Type': 'application/json' } : {}),
+      },
       body: b && JSON.stringify(b),
     });
   } catch {
@@ -5081,7 +5436,7 @@ const modal = () => {
     $('df').innerHTML = '';
     $('db').innerHTML = m.wait
       ? '<p>Carregando…</p>'
-      : `<div class="txt"><p>${esc(m.n.description) || 'Sem descrição no scan.'}</p><h4>Por que não há mais texto</h4><p>${m.miss ? esc(m.miss) : m.n.note === 'app' && m.n.type === 'agent' ? 'Este agente é embutido no Claude Code. O prompt dele faz parte do programa e não existe como arquivo, então não há o que abrir, editar ou excluir.' : NOTE[m.n.note] || (m.n.type === 'tool' ? 'Tool nativa: faz parte do Claude Code e não tem arquivo.' : m.n.type === 'mcp' && !m.n.paths.length ? NOTE.remoto : '') || 'O scan não trouxe o texto desta peça.'}</p>${m.n.note === 'app' && m.n.type === 'agent' ? '<p>Agentes seus, em <code>~/.claude/agents</code> ou <code>.claude/agents</code>, e os de plugins abrem aqui com o arquivo completo.</p>' : ''}</div>`;
+      : `<div class="txt"><p>${esc(m.n.description) || 'Sem descrição no scan.'}</p><h4>Por que não há mais texto</h4><p>${m.miss ? esc(m.miss) : m.n.note === 'app' && m.n.type === 'agent' ? 'Este agente é embutido no app. O prompt dele faz parte do programa e não existe como arquivo, então não há o que abrir, editar ou excluir.' : NOTE[m.n.note] || (m.n.type === 'tool' ? 'Tool nativa: faz parte do app e não tem arquivo.' : m.n.type === 'mcp' && !m.n.paths.length ? NOTE.remoto : '') || 'O scan não trouxe o texto desta peça.'}</p>${m.n.note === 'app' && m.n.type === 'agent' ? '<p>Agentes seus, em <code>~/.claude/agents</code> ou <code>.claude/agents</code>, e os de plugins abrem aqui com o arquivo completo.</p>' : ''}</div>`;
   } else {
     const isMd = !m.path || /\.mdx?$/.test(m.path);
     if (!isMd && m.mode === 'read') m.mode = 'raw';
@@ -5317,6 +5672,43 @@ $('dt').onchange = e => {
   }
 };
 
+/* ---- O que mudou desde a última vez que a pessoa marcou como visto (só no modo local) ---- */
+const PART = {
+  desc: 'descrição',
+  text: 'texto',
+  mark: 'comando, script ou endereço',
+  risk: 'sinais de risco',
+  off: 'ligada ou desligada',
+};
+// hook, MCP e peça de plugin mudam o que roda na máquina sem que a pessoa abra um arquivo
+const alarming = x => !x.updated && (/^(hook|mcp)$/.test(x.type) || (!!x.plugin && x.how !== 'gone'));
+const alarms = () => (G.news?.items || []).filter(alarming);
+const newsBlock = () => {
+  if (!G.news) return '';
+  const all = G.news.items,
+    since = `<h2 class="sec">Desde ${when(G.news.since)}</h2>`;
+  if (!all.length)
+    return `${since}<p><b>Nada mudou fora deste mapa.</b></p><p class="meta">O que você muda por aqui não entra nesta lista.</p>`;
+  const row = x => {
+      const what =
+        x.how === 'new'
+          ? 'nova'
+          : x.how === 'gone'
+            ? 'removida'
+            : `mudou: ${x.what.map(k => PART[k]).join(', ')}`;
+      return `<li>${byId.has(x.id) ? btn(byId.get(x.id)) : `<b>${esc(x.name)}</b>`}<p><span>${TYPE[x.type]}, ${what}${x.updated ? '. O plugin foi atualizado' : ''}</span></p></li>`;
+    },
+    part = (title, text, l) =>
+      l.length
+        ? `<h3>${title} (${l.length})</h3><p class="meta">${text}</p><ul class="du">${l.slice(0, 80).map(row).join('')}</ul>${l.length > 80 ? `<p class="meta">e mais ${nf(l.length - 80)}</p>` : ''}`
+        : '';
+  return `${since}${part('Confira', 'Hooks, MCPs e peças de plugin que mudaram fora deste mapa. Se não foi você, leia antes de usar.', all.filter(alarming))}${part(
+    'Outras mudanças',
+    'Edições suas em outro programa, atualizações de plugin e peças removidas.',
+    all.filter(x => !alarming(x)),
+  )}<div class="acts"><button data-seen class="pri">Marcar como visto</button></div>`;
+};
+
 /* ---- Comparação ---- */
 const ops = (a, b) => {
   // diff por LCS, com 2 linhas de contexto; devolve texto quando é grande demais
@@ -5400,25 +5792,26 @@ const change = (o, n) => {
 };
 const diff = () => {
   groups = [];
+  const old = base && (app ? { ...base, nodes: base.nodes.filter(n => n.apps.includes(app)) } : base);
   const pickr = `<div class="acts"><label class="pick">Escolher scan antigo<input type="file" id="bf" accept=".json,application/json"></label><button data-base>Usar o atual como base</button></div>`;
   if (!base)
-    return `<div class="det"><p>Escolha um harness.json anterior, ou de outra máquina, para ver o que mudou até o mapa atual.</p>${pickr}<p id="bm" class="meta"></p></div>`;
-  const O = new Map(base.nodes.map(n => [n.id, n])),
+    return `<div class="det">${newsBlock()}<p>Escolha um harness.json anterior, ou de outra máquina, para ver o que mudou até o mapa atual.</p>${pickr}<p id="bm" class="meta"></p></div>`;
+  const O = new Map(old.nodes.map(n => [n.id, n])),
     N = G.nodes.filter(n => n.type !== 'core'),
     add = N.filter(n => !O.has(n.id)),
-    gone = base.nodes.filter(n => !byId.has(n.id)),
+    gone = old.nodes.filter(n => !byId.has(n.id)),
     ch = N.filter(n => O.has(n.id))
       .map(n => [n, O.get(n.id), change(O.get(n.id), n)])
       .filter(x => x[2].length);
   const key = e => [e.source, e.target, e.kind].join('\n'),
-    E = new Set(base.edges.map(key)),
+    E = new Set(base.edges.filter(e => !app || (O.has(e.source) && O.has(e.target))).map(key)),
     F = new Set(G.edges.filter(e => e.kind !== 'core').map(key)),
     ea = [...F].filter(k => !E.has(k)).length,
     ed = [...E].filter(k => !F.has(k)).length;
   const tk = l => l.reduce((t, n) => t + n.tokens, 0),
-    dt = tk(N) - tk(base.nodes),
+    dt = tk(N) - tk(old.nodes),
     mk = groups.push([...add, ...ch.map(x => x[0])]) - 1;
-  return `<div class="det"><p class="meta">Base: ${esc(base.title)}, ${when(base.at)}. Atual: ${esc(G.title)}, ${when(G.at)}.</p>${pickr}<p id="bm" class="meta"></p>
+  return `<div class="det">${newsBlock()}${G.news ? '<h2 class="sec">Comparar dois scans</h2>' : ''}<p class="meta">Base: ${esc(base.title)}, ${when(base.at)}. Atual: ${esc(G.title)}, ${when(G.at)}.</p>${pickr}<p id="bm" class="meta"></p>
  ${add.length + gone.length + ch.length + ea + ed ? `<p><b>${pl(add.length, 'peça nova', 'peças novas')}, ${pl(gone.length, 'removida', 'removidas')}, ${pl(ch.length, 'alterada', 'alteradas')}.</b> Conexões: +${nf(ea)}, −${nf(ed)}. Tokens fixos: ${dt > 0 ? '+' : dt < 0 ? '−' : ''}${nf(Math.abs(dt))}.</p>${add.length + ch.length ? `<button data-mark="${mk}">Ver no mapa</button>` : ''}` : '<p><b>Nenhuma diferença.</b></p>'}
  ${
    ch.length
@@ -5439,6 +5832,11 @@ $('side').addEventListener('input', e => {
     ask();
   }
   if (e.target.id === 'pn') profName = e.target.value;
+  if (e.target.id === 'rp') {
+    wanted = e.target.value;
+    if ($('rc') && REPO.test(wanted.trim()))
+      $('rc').innerHTML = cmd(`python3 scan_harness.py --repo ${wanted.trim()} -o repo.json`);
+  }
 });
 $('side').addEventListener('change', async e => {
   if (e.target.dataset.pk) {
@@ -5486,6 +5884,13 @@ $('side').onclick = e => {
     return panel();
   }
   if ('map' in b.dataset) return view('mapa');
+  if ('app' in b.dataset) return pickApp(b.dataset.app);
+  if ('repo' in b.dataset) return visit(b);
+  if ('mine' in b.dataset) return live ? pull('harness.json', true) : build(mine0);
+  if ('seen' in b.dataset)
+    return call('seen', {})
+      .then(sync)
+      .catch(e => toast(e.message));
   if (b.dataset.cp != null) return copy(b, b.dataset.cp);
   if (b.dataset.cut != null) {
     const i = b.dataset.cut;
@@ -5804,11 +6209,12 @@ const load = async (u, options) => {
   if (!r.ok) throw Error(r.status);
   return r.json();
 };
-const pull = async u => {
+const pull = async (u, back) => {
+  if (G.repo && !back) return; // não troca o mapa do repositório enquanto a pessoa o vê
   const j = await sweep(load(u, { cache: 'no-store' })),
     first = !live;
   live = true;
-  build(j, !first);
+  build(j, !first && !back);
   if (first) base = clean(j);
 }; // no modo local, a base é o estado de quando a página abriu
 const home = async () => {

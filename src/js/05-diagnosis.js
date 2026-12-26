@@ -27,7 +27,7 @@ const matches = (m, t) => {
 };
 const diag = () => {
   groups = [];
-  const N = G.nodes.filter(n => !n.off),
+  const N = G.main.filter(n => !n.off),
     bodies = N.filter(n => /skill|agent|command/.test(n.type)),
     fix = [],
     rev = [],
@@ -97,8 +97,11 @@ const diag = () => {
   }
   const hk = N.filter(n => n.type === 'hook' && n.handlers.length);
   if (hk.length) {
-    const get = (ev, t) => (hk.find(n => n.name === ev)?.handlers || []).filter(h => matches(h.matcher, t)),
-      rows = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'mcp__x']
+    const get = (ev, t) =>
+        (hk.find(n => n.plain.toLowerCase() === ev.toLowerCase())?.handlers || []).filter(h =>
+          matches(h.matcher, t),
+        ),
+      rows = [...WATCHED[G.app], 'mcp__x']
         .map(t => [t, get('PreToolUse', t), get('PostToolUse', t)])
         .map(([t, a, b]) => ({
           t: t === 'mcp__x' ? 'MCP' : t,
@@ -113,7 +116,7 @@ const diag = () => {
         item(
           'Hooks por chamada de tool',
           'Os síncronos seguram a execução; os async rodam em paralelo.',
-          hk.filter(n => /ToolUse$/.test(n.name)),
+          hk.filter(n => /ToolUse$/.test(n.plain)),
           `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} antes, ${x.b} depois, ${pl(x.sy, 'síncrono', 'síncronos')}</li>`).join('')}</ul>`,
         ),
       );
@@ -142,5 +145,5 @@ const diag = () => {
       `<div class="fd"><h3>Peças mais caras</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
   const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : '');
-  return `<div class="det">${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
+  return `<div class="det">${appNote()}${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
 };

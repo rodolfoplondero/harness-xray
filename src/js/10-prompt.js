@@ -98,7 +98,7 @@ const words = (x, mix) => {
 };
 const contest = q => {
   // TF-IDF: palavra rara em comum vale mais; o nome da peça pesa o dobro
-  const L = G.nodes
+  const L = G.main
       .filter(
         n =>
           /skill|agent/.test(n.type) &&

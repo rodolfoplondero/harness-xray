@@ -2,8 +2,8 @@
 const literal = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // como a peça n pode ser citada no texto de outra; do sinal mais claro para o mais fraco
 const citedAs = n => {
-  const name = literal(n.name),
-    last = n.name.split(/[:/]/).pop();
+  const name = literal(n.plain),
+    last = n.plain.split(/[:/]/).pop();
   if (n.type === 'mcp') return [`mcp__${name}__[\\w-]*`, `(?<![\\w-])${name}(?![\\w-])`];
   if (n.type === 'tool') return [`\`${name}\``, `\\b${name}(?= tool\\b|\\()`, `\\b${name}\\b`];
   if (!SHEET.test(n.type)) return [`(?<![\\w-])${name}(?![\\w-])`];
@@ -82,16 +82,16 @@ const handlers = (hook, fits) =>
     }));
 const proof = e => {
   const { a, b, kind } = e;
-  if (kind === 'triggers') return handlers(a, (_, on) => on.split(/[|,]/).some(x => x.trim() === b.name));
+  if (kind === 'triggers') return handlers(a, (_, on) => on.split(/[|,]/).some(x => x.trim() === b.plain));
   if (b.type === 'hook') {
-    const own = handlers(b, who => who === (kind === 'declares' ? 'settings.json' : a.name));
+    const own = handlers(b, who => who === (kind === 'declares' ? 'settings.json' : a.plain));
     return own.length || kind !== 'declares' ? own : handlers(b, () => true);
   }
   return kind === 'contains' || kind === 'usage' ? [] : quotes(a, b);
 };
 const missing = ({ a, b }) =>
   a.note === 'app' || a.type === 'tool'
-    ? 'A ligação faz parte do Claude Code. Não há arquivo para citar.'
+    ? 'A ligação faz parte do app. Não há arquivo para citar.'
     : a.body
       ? `O texto lido no scan não cita ${b.label} pelo nome. A ligação pode vir de um script ou de outro arquivo da pasta.`
       : 'O texto desta peça não veio no scan, então não há trecho para mostrar.';

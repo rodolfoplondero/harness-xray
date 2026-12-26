@@ -54,6 +54,12 @@ const clean = raw => {
         })),
       scope: String(n.scope ?? ''),
       called: String(n.called ?? n.name ?? n.id),
+      apps: arr(n.apps).filter(k => Object.hasOwn(APP, k)).length
+        ? arr(n.apps).filter(k => Object.hasOwn(APP, k))
+        : ['claude'],
+      appTokens: Object.fromEntries(
+        Object.keys(APP).flatMap(k => (n.appTokens?.[k] >= 0 ? [[k, num(n.appTokens[k])]] : [])),
+      ),
       paths: (Array.isArray(n.paths) ? n.paths : []).map(String),
       files: arr(n.files).map(String),
       uses: num(n.uses),
@@ -104,6 +110,31 @@ const clean = raw => {
       .filter(Array.isArray)
       .map(g => g.map(String)),
     title: String(raw.title || 'importado'),
+    repo:
+      raw.repo && typeof raw.repo === 'object'
+        ? {
+            name: String(raw.repo.name),
+            ref: String(raw.repo.ref ?? ''),
+            plugins: num(raw.repo.plugins),
+            outside: arr(raw.repo.outside).map(String),
+          }
+        : null,
+    news: Array.isArray(raw.news?.items)
+      ? {
+          since: String(raw.news.since ?? ''),
+          items: raw.news.items
+            .filter(x => x && TYPE[x.type])
+            .map(x => ({
+              id: String(x.id),
+              type: x.type,
+              name: String(x.name),
+              plugin: String(x.plugin ?? ''),
+              how: String(x.how),
+              what: arr(x.what).filter(k => Object.hasOwn(PART, k)),
+              updated: x.updated === true,
+            })),
+        }
+      : null,
     at: String(raw.generatedAt || ''),
     home: String(raw.home || ''),
     token: String(raw.token || ''),
@@ -149,11 +180,14 @@ const spots = (path, n) => {
   return k;
 };
 const short = n => {
-  const name = n.name.split(':').pop();
+  const name = (app ? n.plain : n.name).split(':').pop();
   return n.type === 'agent' ? name.split('/').pop() : name;
 };
 const build = (raw, keep) => {
-  const g = clean(raw),
+  if (raw.repo && !keep) tab = 'resumo';
+  if (raw.repo && raw0 && !raw0.repo) mine0 = raw0;
+  if (!raw.repo) mine0 = null;
+  const g = narrowTo(clean(raw)),
     old = keep ? byId : null,
     was = sel?.id;
   G = g;
@@ -169,6 +203,9 @@ const build = (raw, keep) => {
     id: 'core',
     type: 'core',
     name: 'Modelo',
+    called: 'Modelo',
+    plain: 'Modelo',
+    apps: G.apps,
     description: 'Decide a cada turno qual skill, tool, conector ou agente acionar.',
     body: '',
     front: '',
@@ -276,15 +313,17 @@ const build = (raw, keep) => {
   for (const e of G.edges) e.all = e.weight;
   G.dated = G.nodes.some(n => n.days);
   G.first = G.dated ? G.nodes.flatMap(n => Object.keys(n.days || {})).reduce((a, b) => (b < a ? b : a)) : '';
-  G.used = G.nodes.some(n => n.all);
+  G.used = G.app === 'claude' && G.main.some(n => n.all);
   G.owner = new Map();
   for (const n of G.nodes) for (const p of [...n.paths, ...n.files]) if (!G.owner.has(p)) G.owner.set(p, n);
   G.dup = dups();
   usage(!old);
-  const tk = G.nodes.reduce((t, n) => t + n.tokens, 0);
+  const tk = G.main.reduce((t, n) => t + n.tokens, 0);
   $('sub').textContent =
     `${G.title}: ${G.nodes.length - 1} peças, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains').length} sinapses entre elas` +
-    (tk ? `, cerca de ${tk.toLocaleString('pt-BR')} tokens fixos no contexto` : '');
+    (tk
+      ? `, cerca de ${tk.toLocaleString('pt-BR')} tokens fixos no contexto${G.apps.length > 1 ? ` do ${APP[G.app]}` : ''}`
+      : '');
   if (keep && was) sel = byId.get(was) || null;
   bar();
   focus();

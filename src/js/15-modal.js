@@ -41,7 +41,10 @@ const call = async (u, b) => {
     r = await fetch(u, {
       method: b ? 'POST' : 'GET',
       cache: 'no-store',
-      headers: { 'X-Token': G.token, ...(b ? { 'Content-Type': 'application/json' } : {}) },
+      headers: {
+        'X-Token': G.token || mine0?.token || '',
+        ...(b ? { 'Content-Type': 'application/json' } : {}),
+      },
       body: b && JSON.stringify(b),
     });
   } catch {
@@ -152,7 +155,7 @@ const modal = () => {
     $('df').innerHTML = '';
     $('db').innerHTML = m.wait
       ? '<p>Carregando…</p>'
-      : `<div class="txt"><p>${esc(m.n.description) || 'Sem descrição no scan.'}</p><h4>Por que não há mais texto</h4><p>${m.miss ? esc(m.miss) : m.n.note === 'app' && m.n.type === 'agent' ? 'Este agente é embutido no Claude Code. O prompt dele faz parte do programa e não existe como arquivo, então não há o que abrir, editar ou excluir.' : NOTE[m.n.note] || (m.n.type === 'tool' ? 'Tool nativa: faz parte do Claude Code e não tem arquivo.' : m.n.type === 'mcp' && !m.n.paths.length ? NOTE.remoto : '') || 'O scan não trouxe o texto desta peça.'}</p>${m.n.note === 'app' && m.n.type === 'agent' ? '<p>Agentes seus, em <code>~/.claude/agents</code> ou <code>.claude/agents</code>, e os de plugins abrem aqui com o arquivo completo.</p>' : ''}</div>`;
+      : `<div class="txt"><p>${esc(m.n.description) || 'Sem descrição no scan.'}</p><h4>Por que não há mais texto</h4><p>${m.miss ? esc(m.miss) : m.n.note === 'app' && m.n.type === 'agent' ? 'Este agente é embutido no app. O prompt dele faz parte do programa e não existe como arquivo, então não há o que abrir, editar ou excluir.' : NOTE[m.n.note] || (m.n.type === 'tool' ? 'Tool nativa: faz parte do app e não tem arquivo.' : m.n.type === 'mcp' && !m.n.paths.length ? NOTE.remoto : '') || 'O scan não trouxe o texto desta peça.'}</p>${m.n.note === 'app' && m.n.type === 'agent' ? '<p>Agentes seus, em <code>~/.claude/agents</code> ou <code>.claude/agents</code>, e os de plugins abrem aqui com o arquivo completo.</p>' : ''}</div>`;
   } else {
     const isMd = !m.path || /\.mdx?$/.test(m.path);
     if (!isMd && m.mode === 'read') m.mode = 'raw';

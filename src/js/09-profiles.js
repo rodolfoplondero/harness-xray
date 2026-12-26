@@ -23,7 +23,7 @@ const profTab = () => {
     n = Object.keys(d).length;
   if (!P.length)
     return '<div class="det"><p>Nenhum plugin que dê para ligar e desligar neste scan.</p></div>';
-  const base = weigh(G.nodes.filter(n => !P.includes(owner(n)))),
+  const base = weigh(G.main.filter(n => !P.includes(owner(n)))),
     tk = P.filter(p => on.has(p.key) && !p.off).reduce((t, p) => t + weigh(members(p)), base),
     cold = P.some(p => on.has(p.key) && p.off);
   return `<div class="det"><p>Um perfil é um conjunto de plugins ligados. Escolha, salve com um nome e troque tudo de uma vez.</p>

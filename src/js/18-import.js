@@ -36,11 +36,12 @@ const load = async (u, options) => {
   if (!r.ok) throw Error(r.status);
   return r.json();
 };
-const pull = async u => {
+const pull = async (u, back) => {
+  if (G.repo && !back) return; // não troca o mapa do repositório enquanto a pessoa o vê
   const j = await sweep(load(u, { cache: 'no-store' })),
     first = !live;
   live = true;
-  build(j, !first);
+  build(j, !first && !back);
   if (first) base = clean(j);
 }; // no modo local, a base é o estado de quando a página abriu
 const home = async () => {

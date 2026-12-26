@@ -6,8 +6,8 @@ const rank = (n, m) =>
 const summary = () => {
   // cada ponto sai de um dado do scan; o que o scan não mede vai para "Sem dados", não vira nota
   points = [];
-  const N = G.nodes.filter(n => n.type !== 'core' && !n.off),
-    offs = G.nodes.filter(n => n.off && !n.hid),
+  const N = G.main.filter(n => n.type !== 'core' && !n.off),
+    offs = G.main.filter(n => n.off && !n.hid),
     good = [],
     bad = [],
     none = [],
@@ -135,9 +135,9 @@ const summary = () => {
       `${cited.length} são citadas por outras. A mais citada é ${cited[0][0].name}, por ${cited[0][1]}.`,
       { list: cited.map(x => x[0]) },
     );
-  const hk = N.filter(n => /^P(re|ost)ToolUse$/.test(n.name) && n.type === 'hook' && n.handlers.length);
+  const hk = N.filter(onTool);
   if (hk.length) {
-    const w = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent']
+    const w = WATCHED[G.app]
       .map(t => [t, hk.flatMap(n => n.handlers).filter(h => !h.async && matches(h.matcher, t)).length])
       .sort((a, b) => b[1] - a[1])[0];
     w[1] > 2
@@ -180,7 +180,7 @@ const summary = () => {
   const cfgs = N.filter(n => n.type === 'config' && /settings|\.json/.test(n.name) && n.paths.length);
   if (!cfgs.length) none.push('Configurações: este scan não trouxe nenhum settings.json.');
   none.push(
-    'Fora do alcance do scan: políticas da organização enviadas por MDM, memória guardada em claude.ai e o prompt interno do Claude Code.',
+    'Fora do alcance do scan: políticas da organização enviadas por MDM, memória guardada em claude.ai e o prompt interno de cada app.',
   );
   const used = sk.filter(n => n.type === 'skill' && n.uses).sort((a, b) => b.uses - a.uses);
   if (G.used) {
@@ -195,14 +195,33 @@ const summary = () => {
         { list: idle.sort((a, b) => b.tokens - a.tokens) },
         'idle',
       );
-  } else
+  } else if (G.app === 'claude' && !G.repo)
     none.push(
       'Uso: este scan não contou chamadas. Escaneie com --uso para ver as skills mais usadas e as peças paradas.',
     );
   const hi = G.audit ? audits().filter(x => x.level === 'high') : [];
   if (hi.length)
     add(bad, pl(hi.length, 'sinal de risco alto', 'sinais de risco alto'), hi[0].text, { tab: 'risco' });
+  const st = structure(),
+    cracks = st.broken.length + st.loops.length + st.locked.length;
+  if (cracks)
+    add(
+      bad,
+      pl(cracks, 'delegação com erro', 'delegações com erro'),
+      'Peças que chamam o que não existe, que voltam ao começo ou que ninguém consegue chamar.',
+      { tab: 'estr' },
+    );
   bad.sort((a, b) => b[3] - a[3]);
+  const odd = alarms().length;
+  if (odd) {
+    add(
+      bad,
+      pl(odd, 'mudança para conferir', 'mudanças para conferir'),
+      'Hooks, MCPs ou peças de plugin mudaram fora deste mapa.',
+      { tab: 'diff' },
+    );
+    bad.unshift(bad.pop());
+  }
   const row = ([t, x, go, lost]) => {
     const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
       h = `<b>${esc(t)}${lost ? ` <em>−${lost}</em>` : ''}</b><span>${esc(x)}</span>`;
@@ -220,5 +239,5 @@ const summary = () => {
     : G.used
       ? `<h2>Skills mais usadas</h2><p class="meta">Nenhuma skill foi chamada ${span}.</p>`
       : '';
-  return `<div class="det sum">${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || '<p class="meta">Nenhum encontrado.</p>'}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || '<p class="meta">Nenhum que o scan consiga comprovar.</p>'}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
+  return `<div class="det sum">${appNote()}${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || '<p class="meta">Nenhum encontrado.</p>'}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || '<p class="meta">Nenhum que o scan consiga comprovar.</p>'}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
 };

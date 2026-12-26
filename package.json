@@ -6,7 +6,7 @@
     "build": "node tools/build.mjs",
     "check": "node tools/build.mjs --check",
     "lint": "node tools/build.mjs --script build/page.js && eslint . && prettier --check .",
-    "test": "node tests/server.mjs && node tests/local.mjs && node tests/hosted.mjs && node tests/english.mjs",
+    "test": "node tests/server.mjs && node tests/local.mjs && node tests/hosted.mjs && node tests/english.mjs && node tests/apps.mjs",
     "budget": "node tests/budget.mjs"
   },
   "devDependencies": {

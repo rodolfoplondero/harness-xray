@@ -20,7 +20,7 @@ const origin = n => {
 const apart = l => origin(l[0]).type !== 'plugin' || new Set(l.map(origin)).size > 1;
 const dups = () => {
   // idênticos por hash; parecidos por sequências de 4 palavras em comum; descrições por vocabulário
-  const txt = G.nodes.filter(n => !n.off && /skill|agent|command|memory/.test(n.type)),
+  const txt = G.main.filter(n => !n.off && /skill|agent|command|memory/.test(n.type)),
     twin = by(txt, n => n.hash),
     same = twin.filter(apart),
     copies = new Map(twin.flatMap(l => l.map(n => [n, l]))),
@@ -63,7 +63,7 @@ const dups = () => {
     n => n.type + n.name.split(':').pop().toLowerCase(),
   ).filter(l => new Set(l.map(n => n.hash || n.id)).size > 1 && apart(l));
   const srv = new Map();
-  for (const n of G.nodes) if (!n.off) for (const m of n.mcps) (srv.get(m) || srv.set(m, []).get(m)).push(n);
+  for (const n of G.main) if (!n.off) for (const m of n.mcps) (srv.get(m) || srv.set(m, []).get(m)).push(n);
   const last = n => n.name.split(':').pop(),
     list = [
       ...same.map(l => ({ k: 'same', p: 1, l })),
@@ -72,7 +72,7 @@ const dups = () => {
       ...name.map(l => ({ k: 'name', t: last(l[0]), l })),
       ...[...srv].filter(x => x[1].length > 1 && apart(x[1])).map(([t, l]) => ({ k: 'mcp', t, l })),
       ...G.same
-        .map(g => g.filter(p => G.owner.has(p)))
+        .map(g => g.filter(p => G.owner.get(p)?.main))
         .filter(g => g.length > 1 && apart(g.map(p => G.owner.get(p))))
         .map(g => ({
           k: 'file',
@@ -106,7 +106,7 @@ const twins = n => {
     : '';
 };
 const rival = n =>
-  (G.clash || [])
+  G.rivals
     .filter(x => x.ids.includes(n.id))
     .map(x => {
       const o = x.ids.filter(i => i !== n.id).map(i => byId.get(i));

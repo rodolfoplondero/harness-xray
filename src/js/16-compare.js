@@ -81,25 +81,26 @@ const change = (o, n) => {
 };
 const diff = () => {
   groups = [];
+  const old = base && (app ? { ...base, nodes: base.nodes.filter(n => n.apps.includes(app)) } : base);
   const pickr = `<div class="acts"><label class="pick">Escolher scan antigo<input type="file" id="bf" accept=".json,application/json"></label><button data-base>Usar o atual como base</button></div>`;
   if (!base)
-    return `<div class="det"><p>Escolha um harness.json anterior, ou de outra máquina, para ver o que mudou até o mapa atual.</p>${pickr}<p id="bm" class="meta"></p></div>`;
-  const O = new Map(base.nodes.map(n => [n.id, n])),
+    return `<div class="det">${newsBlock()}<p>Escolha um harness.json anterior, ou de outra máquina, para ver o que mudou até o mapa atual.</p>${pickr}<p id="bm" class="meta"></p></div>`;
+  const O = new Map(old.nodes.map(n => [n.id, n])),
     N = G.nodes.filter(n => n.type !== 'core'),
     add = N.filter(n => !O.has(n.id)),
-    gone = base.nodes.filter(n => !byId.has(n.id)),
+    gone = old.nodes.filter(n => !byId.has(n.id)),
     ch = N.filter(n => O.has(n.id))
       .map(n => [n, O.get(n.id), change(O.get(n.id), n)])
       .filter(x => x[2].length);
   const key = e => [e.source, e.target, e.kind].join('\n'),
-    E = new Set(base.edges.map(key)),
+    E = new Set(base.edges.filter(e => !app || (O.has(e.source) && O.has(e.target))).map(key)),
     F = new Set(G.edges.filter(e => e.kind !== 'core').map(key)),
     ea = [...F].filter(k => !E.has(k)).length,
     ed = [...E].filter(k => !F.has(k)).length;
   const tk = l => l.reduce((t, n) => t + n.tokens, 0),
-    dt = tk(N) - tk(base.nodes),
+    dt = tk(N) - tk(old.nodes),
     mk = groups.push([...add, ...ch.map(x => x[0])]) - 1;
-  return `<div class="det"><p class="meta">Base: ${esc(base.title)}, ${when(base.at)}. Atual: ${esc(G.title)}, ${when(G.at)}.</p>${pickr}<p id="bm" class="meta"></p>
+  return `<div class="det">${newsBlock()}${G.news ? '<h2 class="sec">Comparar dois scans</h2>' : ''}<p class="meta">Base: ${esc(base.title)}, ${when(base.at)}. Atual: ${esc(G.title)}, ${when(G.at)}.</p>${pickr}<p id="bm" class="meta"></p>
  ${add.length + gone.length + ch.length + ea + ed ? `<p><b>${pl(add.length, 'peça nova', 'peças novas')}, ${pl(gone.length, 'removida', 'removidas')}, ${pl(ch.length, 'alterada', 'alteradas')}.</b> Conexões: +${nf(ea)}, −${nf(ed)}. Tokens fixos: ${dt > 0 ? '+' : dt < 0 ? '−' : ''}${nf(Math.abs(dt))}.</p>${add.length + ch.length ? `<button data-mark="${mk}">Ver no mapa</button>` : ''}` : '<p><b>Nenhuma diferença.</b></p>'}
  ${
    ch.length
@@ -120,6 +121,11 @@ $('side').addEventListener('input', e => {
     ask();
   }
   if (e.target.id === 'pn') profName = e.target.value;
+  if (e.target.id === 'rp') {
+    wanted = e.target.value;
+    if ($('rc') && REPO.test(wanted.trim()))
+      $('rc').innerHTML = cmd(`python3 scan_harness.py --repo ${wanted.trim()} -o repo.json`);
+  }
 });
 $('side').addEventListener('change', async e => {
   if (e.target.dataset.pk) {
@@ -167,6 +173,13 @@ $('side').onclick = e => {
     return panel();
   }
   if ('map' in b.dataset) return view('mapa');
+  if ('app' in b.dataset) return pickApp(b.dataset.app);
+  if ('repo' in b.dataset) return visit(b);
+  if ('mine' in b.dataset) return live ? pull('harness.json', true) : build(mine0);
+  if ('seen' in b.dataset)
+    return call('seen', {})
+      .then(sync)
+      .catch(e => toast(e.message));
   if (b.dataset.cp != null) return copy(b, b.dataset.cp);
   if (b.dataset.cut != null) {
     const i = b.dataset.cut;

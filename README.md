@@ -2,7 +2,7 @@
 
 [Português](README.pt-BR.md)
 
-A map of everything in your Claude Code harness, drawn as a brain or a wheel: skills, commands, plugins, MCP servers, agents, hooks, permissions, settings and memory. It shows what helps, what gets in the way and what each piece costs, and lets you fix it on the spot.
+A map of everything in your Claude Code, Codex and GitHub Copilot harness, drawn as a brain or a wheel: skills, commands, plugins, MCP servers, agents, hooks, permissions, settings and memory. It shows what helps, what gets in the way and what each piece costs, and lets you fix it on the spot.
 
 ![Map of a sample harness, with each kind of piece in its own area of the brain](docs/map-en.png)
 
@@ -23,12 +23,14 @@ To run it without the plugin, clone the repository:
 
 ```bash
 python3 plugin/en/scan_harness.py --serve --usage --project ~/dev/my-app
+python3 plugin/en/scan_harness.py --repo owner/name -o repo.json   # map a repository, without installing
 ```
 
 ## What it does
 
 - **Map**: at rest it shows only the pieces. Zoom in or pick one to see its lines. When you pick one, trains of light pulses run from each piece to the ones it calls or acts on. Every plugin, agent and MCP has an icon, chosen by its name.
 - **Map shape**: a brain or a wheel, with one slice per area, sized by how many pieces it holds. The page remembers your choice.
+- **Codex and GitHub Copilot**: when they are on your machine or in the project, their pieces join the map. Filter by app; the score, costs and findings are always for one app. Files that several apps read show up once.
 - **Cards**: the same harness as a floor plan, with one card per area: total, most used pieces, what to review and which areas it links to.
 - **Role sheet**: what each skill or agent does, when it steps in and when it stays out, taken from its own file. Anything the file leaves out shows as "Not stated". The split is keyword-based.
 - **Agents**: a gallery with one robot per agent. The accessory shows the subject and glasses mark the reviewers.
@@ -41,6 +43,9 @@ python3 plugin/en/scan_harness.py --serve --usage --project ~/dev/my-app
 - **Clean-up plan**: what to remove, ordered by gain. You apply it item by item and can undo each one.
 - **Prompt test**: type a request and see which skills compete for it. It estimates by shared words; the model's choice may differ.
 - **Risk audit**: hooks that access the network, broad permissions, unpinned packages. It is a heuristic: a clean result doesn't guarantee safety.
+- **Structure errors**: pieces that call something missing or turned off, circular delegation, skills nobody can call, orphan skills and reviewers that can write. It is a heuristic and doesn't count towards the score.
+- **What changed**: hooks, MCPs, plugin pieces and everything else that changed outside the map since you last marked it as seen. It can't tell who made the change.
+- **Repository check**: type `owner/name` and see the pieces, cost, risks and names you already use before you install a plugin. Nothing is installed or run.
 - **Profiles**: named sets of plugins that you turn on and off at once.
 - **Card**: an image of your brain with the score, without names or texts.
 
@@ -55,10 +60,12 @@ python3 plugin/en/scan_harness.py --serve --usage --project ~/dev/my-app
 - The scan only reads. Files change only when you click in the local page.
 - Edits, deletions and moves keep a copy in `~/.claude-lixeira`, and you can undo them. Profiles live in `~/.claude-perfis.json`.
 - The server listens on `127.0.0.1` and refuses other hosts, other origins and requests without the page's token. `--read-only` turns editing off. On a shared machine, use it: another local user can reach the same port.
+- The scan reaches the network only when you ask for a repository: it downloads a temporary copy from `codeload.github.com`, reads the text files and deletes it.
+- `~/.claude-historico.json` holds names and salted digests of your pieces, to notice changes. No texts, commands or addresses.
 - MCP `env`, `headers`, arguments and URLs never enter the scan. Values that look like secrets become `[oculto]`, but no filter is perfect.
 - **Review a `harness.json` before you share it.** It holds the full text of your skills, `CLAUDE.md` and memory.
 
-It can't see organization policies sent by MDM, memory kept in claude.ai or Claude Code's internal prompt.
+It can't see organization policies sent by MDM, memory kept in claude.ai or each app's internal prompt. Reading Codex's `config.toml` needs Python 3.11 or later.
 
 ## Development
 
@@ -69,6 +76,7 @@ npm run lint
 npm test          # set CHROME to use an installed Chrome
 npm run budget    # size and time limits, with 800 made-up skills
 python3 tests/test_scan.py
+python3 tests/test_apps.py
 ```
 
 The source and its comments are in Portuguese. `i18n/en.json` holds the English texts, and the build fails if one is missing. Don't edit `plugin/en` or `plugin/pt` by hand.

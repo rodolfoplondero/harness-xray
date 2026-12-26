@@ -23,10 +23,10 @@ export const finish = () => {
 
 const temporary = [];
 process.on('exit', () => temporary.forEach(path => rmSync(path, { recursive: true, force: true })));
-export const fakeHome = () => {
+export const fakeHome = (...more) => {
   const home = mkdtempSync(join(tmpdir(), 'brain-harness-'));
   temporary.push(home);
-  execFileSync('python3', [root + 'tests/fixture.py', home]);
+  for (const name of ['fixture.py', ...more]) execFileSync('python3', [root + 'tests/' + name, home]);
   return home;
 };
 const environment = home => {

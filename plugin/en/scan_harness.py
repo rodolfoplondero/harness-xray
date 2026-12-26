@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Maps the Claude Code harness (~/.claude + current project) into a JSON graph.
+"""Maps the Claude Code, Codex and GitHub Copilot harness into a JSON graph.
 
     python3 scan_harness.py                      # writes harness.json
     python3 scan_harness.py --usage              # + real usage frequency (transcripts)
     python3 scan_harness.py --project ~/dev/app -o app.json
     python3 scan_harness.py --no-content         # only names, descriptions and connections
     python3 scan_harness.py --files              # + harness-arquivos/ folder, with the text of the other files
+    python3 scan_harness.py --repo owner/name    # maps a public GitHub repository, without installing it
     python3 scan_harness.py --serve --usage      # opens the live map at 127.0.0.1
 
 --serve needs cerebro-harness.html in the same folder as this script. The server only
@@ -13,8 +14,9 @@ accepts connections from this machine and scans again when a file it read change
 
 The scan is read-only. With --serve, the page can edit and delete the files the map
 lists, always by your action: the previous version goes to ~/.claude-lixeira.
---read-only turns that off. On a shared machine, use that option: another local user
-can reach the same port.
+--serve also keeps, in ~/.claude-historico.json, a digest of the last state you saw, to
+point out what changed. --read-only turns editing and deletion off. On a shared machine,
+use that option: another local user can reach the same port.
 
 The JSON includes the text of skills, agents, commands, CLAUDE.md, rules, memory and hooks.
 Values that look like secrets become [oculto], but review it before sharing.
@@ -22,21 +24,28 @@ MCP env, headers, args and URLs, prompts and answers never go in.
 """
 
 import argparse
+import ast
 import hashlib
+import io
 import json
 import os
 import re
 import secrets
 import shutil
+import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 import webbrowser
+import zlib
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 CORE_TOOLS = (
     "Agent AskUserQuestion Bash Edit Glob Grep NotebookEdit Read Skill WebFetch WebSearch Write".split()
@@ -48,8 +57,19 @@ BUILTIN_AGENTS = {
     "Plan": "Designs implementation plans. Doesn't edit.",
     "statusline-setup": "Sets up the Claude Code status line.",
 }
+APPS = {"codex": "Codex", "copilot": "Copilot"}
+TOOLS = {  # tools que entram no mapa de cada app
+    "": CORE_TOOLS,
+    "codex": ("Bash", "apply_patch", "spawn_agent"),
+    "copilot": tuple("ask_user bash create edit glob grep powershell task view web_fetch".split()),
+    "agents": (),
+}
 nodes, edges, bodies = {}, {}, {}
 edge_days, watched = {}, set()
+marks = {}  # comandos e endereços completos, só na memória: servem para notar mudança e nunca saem no JSON
+APP = [""]  # app em leitura: "" é o Claude Code; "agents" é a pasta .agents, que Codex e Copilot dividem
+PRESENT = []  # quais outros apps existem nesta máquina ou neste projeto
+ALONE = [False]  # ao mapear um repositório, nada desta máquina entra
 conflicts, endpoints = [], []
 HOME = [None]  # pasta do Claude Code neste scan
 
@@ -64,7 +84,15 @@ def slashes(cmd):
     return cmd.replace("\\", "/") if os.name == "nt" else cmd
 
 
+def named(name):
+    """The name of another app's piece carries the app, so it doesn't mix with Claude Code's."""
+    return f"{name} ({APPS.get(APP[0], '.agents')})" if APP[0] else name
+
+
 def add(type_, name, description="", path=None, **extra):
+    if APP[0]:
+        own = {"called": name, "apps": [APP[0]] if APP[0] in APPS else list(PRESENT)}
+        name, extra = named(name), {**own, **{k: v for k, v in extra.items() if v is not None}}
     id_ = f"{type_}:{name}"
     node = nodes.setdefault(id_, {"id": id_, "type": type_, "name": name, "description": ""})
     if description and not node["description"]:
@@ -86,7 +114,12 @@ RULES = {
     "synced": "Both load. The short name calls yours; the synced one answers to /anthropic-skills:name.",
     "app": "Your agent replaces the built-in one with the same name.",
     "same": "Both are in the same scope and use the same name. The docs say only one agent loads, but not which.",
-    "": "The Claude Code docs don't say which of the two wins.",
+    "agents": "Codex shows both skills. Copilot uses the project's.",
+    "codex-mcp": "In Codex, the project's config.toml wins over the user's.",
+    "copilot": "In Copilot, the project's piece wins over the user's.",
+    "copilot-mcp": "In Copilot, the project's MCP wins over the user's.",
+    "copilot-agent": "In Copilot, the user's agent wins over the project's.",
+    "": "The documentation doesn't say which one wins.",
 }
 
 
@@ -101,19 +134,22 @@ WHERE = {
 
 def claim(type_, name, scope, path):
     """Node name for a piece of yours. The winner is read first; the repeated one becomes another node, tied to a conflict."""
-    old = nodes.get(f"{type_}:{name}")
+    old = nodes.get(f"{type_}:{named(name)}")
     if not old or not old.get("paths") or tilde(path) in old["paths"] and old.get("scope") in (None, scope):
         return name
     copy = f"{name} ({WHERE[scope]})"
-    while f"{type_}:{copy}" in nodes:
+    while f"{type_}:{named(copy)}" in nodes:
         copy += " 2"
-    if "account" in (scope, old.get("scope")):
+    if APP[0]:
+        rule = next((x for x in (f"{APP[0]}-{type_}", APP[0]) if x in RULES), "")
+        hidden = rule not in ("", "agents") and old.get("scope") != scope
+    elif "account" in (scope, old.get("scope")):
         rule, hidden = "synced", False
     elif old.get("scope") == scope:
         rule, hidden = "same" if type_ == "agent" else "", False
     else:
         rule, hidden = (type_, True) if type_ in ("skill", "agent", "workflow", "mcp") else ("", False)
-    clash(name, f"{type_}:{name}", f"{type_}:{copy}", rule, hidden)
+    clash(name, f"{type_}:{named(name)}", f"{type_}:{named(copy)}", rule, hidden)
     return copy
 
 
@@ -134,7 +170,7 @@ def settle():
     for n in [
         n
         for n in nodes.values()
-        if n["type"] == "command" and n.get("scope") and f"skill:{n['name']}" in nodes
+        if n["type"] == "command" and n.get("scope") and not n.get("apps") and f"skill:{n['name']}" in nodes
     ]:
         if nodes[f"skill:{n['name']}"].get("scope") in ("user", "project"):
             clash(n["name"], f"skill:{n['name']}", n["id"], "command", True)
@@ -155,6 +191,10 @@ def link(source, target, kind, n=1):
     if source != target:
         key = (source, target, kind)
         edges[key] = edges.get(key, 0) + n
+
+
+def mark(id_, text):
+    marks[id_] = marks.get(id_, "") + "\n" + text
 
 
 def flag(id_, issue):
@@ -216,6 +256,8 @@ def scan_code(id_, text, who, path=None, network=True):
 def scan_script(id_, script, known):
     """Script called by a hook: content, origin and write permission."""
     scan_code(id_, read(script), f"O script {script.name}", script)
+    if ALONE[0]:
+        return  # em um repositório baixado, a pasta e as permissões do arquivo não dizem nada
     real = script.resolve()
     if str(real).startswith(("/tmp/", "/var/tmp/", "/private/tmp/")):
         risk(
@@ -225,7 +267,12 @@ def scan_script(id_, script, known):
             script,
         )
     elif not any(root and Path(root).resolve() in real.parents for root in known):
-        risk(id_, "medium", f"The script {script.name} is outside ~/.claude, the project and the plugin.", script)
+        risk(
+            id_,
+            "medium",
+            f"The script {script.name} is outside the app folder, the project and the plugin.",
+            script,
+        )
     if os.name == "posix" and real.stat().st_mode & 0o002:
         risk(id_, "high", f"Any user of the machine can change the script {script.name}.", script)
 
@@ -302,8 +349,12 @@ def read(path):
 
 
 def read_json(path):
+    text = read(path)
+    if APP[0] == "copilot":  # o Copilot aceita comentários e vírgula sobrando
+        text = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m[1] or "", text, flags=re.S)
+        text = re.sub(r'("(?:\\.|[^"\\])*")|,(?=\s*[}\]])', lambda m: m[1] or "", text)
     try:
-        data = json.loads(read(path) or "{}")
+        data = json.loads(text.strip() or "{}")
         return data if isinstance(data, dict) else {}
     except json.JSONDecodeError as e:
         print(f"warning: invalid JSON in {path}: {e}", file=sys.stderr)
@@ -349,6 +400,11 @@ def frontmatter(text):
     return meta, text[m.end() :]
 
 
+def head(text):
+    """A file's front matter, without the MCP declarations an agent may carry in it."""
+    return re.sub(r"(?m)^(mcp-?[sS]ervers:).*\n(?:(?:[ \t]+|-).*(?:\n|$))+", r"\1 [oculto]\n", text)
+
+
 def tokens(text):
     return round(len(text) / 4)
 
@@ -362,6 +418,7 @@ def scan_bundle(root, prefix="", plugin=None, manifest=None, scope="", only=()):
     found = [
         ("skill", f, f.parent.name)
         for f in sorted(root.glob("skills/*/SKILL.md")) + sorted(root.glob("skills/synced/*/*/SKILL.md"))
+        if not (manifest and manifest.get("strict") is False and manifest.get("skills"))
     ]
     if plugin and (root / "SKILL.md").exists():
         found.append(("skill", root / "SKILL.md", root.name))
@@ -374,7 +431,7 @@ def scan_bundle(root, prefix="", plugin=None, manifest=None, scope="", only=()):
         ]
     # no manifesto, agents e commands substituem a pasta padrão; skills soma
     found += [
-        ("agent", f, f.stem)
+        ("agent", f, re.sub(r"\.agent$", "", f.stem))
         for f in (
             listed(root, manifest["agents"], ".md")
             if manifest.get("agents")
@@ -411,9 +468,14 @@ def scan_bundle(root, prefix="", plugin=None, manifest=None, scope="", only=()):
             bodyTokens=tokens(body),
             hash=digest(body),
             body=redact(body),
-            front=redact(text[: len(text) - len(body)]),
+            front=redact(head(text[: len(text) - len(body)])),
         )
         manual = meta.get("disable-model-invocation", "").lower() == "true"
+        if type_ == "skill" and "codex" in nodes[id_].get("apps", ()):
+            policy = path.parent / "agents/openai.yaml"
+            if policy.is_file() and re.search(r"allow_implicit_invocation:\s*false", read(policy)):
+                manual = True
+                nodes[id_].pop("tokens", None)
         if manual:
             nodes[id_]["manual"] = True
         if re.search(r"(?:^|[\s,])Bash(?:\(\*\)|\(:\*\))?(?=$|[\s,])", meta.get("allowed-tools", "")):
@@ -459,7 +521,7 @@ def scan_subagents(folder, skill, owner, plugin):
             bodyTokens=tokens(body),
             hash=digest(body),
             body=redact(body),
-            front=redact(text[: len(text) - len(body)]),
+            front=redact(head(text[: len(text) - len(body)])),
             note="subagente",
         )
         bodies[id_] = body
@@ -468,11 +530,15 @@ def scan_subagents(folder, skill, owner, plugin):
             link(owner, id_, "references")
 
 
+def title(id_):
+    return nodes[id_].get("called") or nodes[id_]["name"]
+
+
 def scan_mcp(servers, source, plugin=None, own=None, scope=""):
     for name, cfg in servers.items() if isinstance(servers, dict) else ():
         cfg = cfg if isinstance(cfg, dict) else {}
         transport = cfg.get("type") or ("http" if cfg.get("url") else "stdio")
-        full = f"plugin_{plugin.split(':', 1)[1]}_{name}" if plugin else name
+        full = f"plugin_{title(plugin)}_{name}" if plugin else name
         name_ = claim("mcp", norm(full), scope, source) if scope else norm(full)
         id_ = add(
             "mcp",
@@ -491,7 +557,10 @@ def scan_mcp(servers, source, plugin=None, own=None, scope=""):
                 ]
             ).strip()
         )
-        if target:  # fica só na memória: endereço de MCP não é exportado
+        mark(id_, json.dumps(cfg, sort_keys=True))
+        if cfg.get("enabled") is False or cfg.get("disabled") is True:
+            nodes[id_]["disabled"] = True
+        if target and not APP[0]:  # fica só na memória: endereço de MCP não é exportado
             endpoints.append((1 if plugin else 0, id_, target))
         scan_mcp_risks(plugin or id_, name, cfg)
         if not cfg.get("url") and not cfg.get("command"):
@@ -517,7 +586,13 @@ HOOKS = {
     "SubagentStop": "Runs when a subagent finishes.",
     "Notification": "Runs when Claude Code sends a notification.",
     "CwdChanged": "Runs when the working directory changes.",
+    "SubagentStart": "Runs when a subagent starts.",
+    "PermissionRequest": "Runs when an action asks for permission.",
+    "PreModelRequest": "Runs before each model call.",
+    "PostModelRequest": "Runs after each model call.",
+    "Interrupt": "Runs when you interrupt the response.",
 }
+SAME_EVENT = {"userPromptSubmitted": "UserPromptSubmit", "agentStop": "Stop"}  # nomes do Copilot
 
 
 EXT = r"\.(?:py|sh|js|mjs|cjs|ts|rb|cmd)"
@@ -526,7 +601,7 @@ HOME_ROOT = r"(?:/|[A-Za-z]:/|~/|\$HOME/|\$\{HOME\}/)"
 
 def hook_scripts(cmd, root, project):
     """Scripts the command calls: (path, is it absolute)."""
-    for var, value in (("CLAUDE_PLUGIN_ROOT", root), ("CLAUDE_PROJECT_DIR", project)):
+    for var, value in (("CLAUDE_PLUGIN_ROOT", root), ("PLUGIN_ROOT", root), ("CLAUDE_PROJECT_DIR", project)):
         if value:
             cmd = cmd.replace("${%s}" % var, str(value)).replace("$" + var, str(value))
     cmd = slashes(cmd)
@@ -543,23 +618,36 @@ def hook_scripts(cmd, root, project):
         yield Path(base) / m[1], False
 
 
+COMMANDS = ("command", "bash", "exec", "powershell", "prompt", "url")
+
+
 def scan_hooks(hooks, source, plugin=None, root=None, project=None):
     """Returns the folders of synced plugins mentioned in the commands."""
     owners = set()
     for event, groups in hooks.items() if isinstance(hooks, dict) else ():
-        id_ = add("hook", event, HOOKS.get(event, ""), source)
+        known = SAME_EVENT.get(event, event[:1].upper() + event[1:])
+        id_ = add("hook", event, HOOKS.get(known, ""), source)
         if plugin:
             link(plugin, id_, "contains")
         for group in groups if isinstance(groups, list) else []:
             if not isinstance(group, dict):
                 continue
-            matcher = group.get("matcher") or ""
-            for h in group.get("hooks") or []:
+            matcher = str(group.get("matcher") or "")
+            for h in group.get("hooks") or ([] if "hooks" in group else [group]):  # o Copilot não agrupa
                 if not isinstance(h, dict):
                     continue
-                cmd = slashes(str(h.get("command") or h.get("prompt") or h.get("url") or ""))
+                cmd = slashes(str(next((h[k] for k in COMMANDS if h.get(k)), "")))
+                mark(id_, matcher + json.dumps(h, sort_keys=True))
                 owner = re.search(r"plugins/synced/[^/]+/([^/]+)/", cmd)
-                name = owner[1] if owner else plugin.split(":", 1)[1] if plugin else "settings.json"
+                name = (
+                    owner[1]
+                    if owner
+                    else title(plugin)
+                    if plugin
+                    else Path(source).name
+                    if APP[0]
+                    else "settings.json"
+                )
                 if owner:
                     owners.add(owner[1])
                 nodes[id_].setdefault("handlers", []).append(
@@ -573,6 +661,7 @@ def scan_hooks(hooks, source, plugin=None, root=None, project=None):
                 for script, absolute in hook_scripts(cmd, root, project):
                     if script.is_file():
                         add("hook", event, path=script)
+                        mark(id_, read(script))
                         scan_script(
                             id_, script, (root, project, Path(source).parent if not plugin else None, HOME[0])
                         )
@@ -589,7 +678,9 @@ def scan_hooks(hooks, source, plugin=None, root=None, project=None):
                     x
                     for x in (
                         "async" if h.get("async") is True else "",
-                        f"timeout {h['timeout']}s" if h.get("timeout") else "",
+                        f"timeout {h.get('timeout') or h['timeoutSec']}s"
+                        if h.get("timeout") or h.get("timeoutSec")
+                        else "",
                     )
                     if x
                 )
@@ -600,8 +691,13 @@ def scan_hooks(hooks, source, plugin=None, root=None, project=None):
                     + f"\n\n### {name}, matcher: {matcher or 'all'}{' (' + extra + ')' if extra else ''}\n```\n{redact(cmd)}\n```"
                 ).strip()
             for part in re.split(r"[|,]", matcher):
-                if part.strip() in CORE_TOOLS:
-                    link(id_, add("tool", part.strip()), "triggers")
+                tool = part.strip()
+                if APP[0] == "codex":  # no Codex, estes nomes do Claude Code valem como sinônimos
+                    tool = {"Edit": "apply_patch", "Write": "apply_patch", "Agent": "spawn_agent"}.get(
+                        tool, tool
+                    )
+                if tool in TOOLS[APP[0]]:
+                    link(id_, add("tool", tool), "triggers")
     return owners
 
 
@@ -657,8 +753,22 @@ def listed(root, value, suffix=""):
             yield from sorted(path.rglob(f"*{suffix}")) if path.is_dir() and suffix else [path]
 
 
-def scan_plugin(root, fallback=None, hooked=(), key="", off=False):
-    manifest = read_json(root / ".claude-plugin/plugin.json")
+MANIFESTS = {
+    "": (".claude-plugin/plugin.json",),
+    "codex": (".codex-plugin/plugin.json", "plugin.json", ".claude-plugin/plugin.json"),
+    "copilot": (
+        "plugin.json",
+        ".plugin/plugin.json",
+        ".github/plugin/plugin.json",
+        ".claude-plugin/plugin.json",
+    ),
+}
+
+
+def scan_plugin(root, fallback=None, hooked=(), key="", off=False, entry=None):
+    """entry is what a marketplace says about the plugin; plugin.json completes or corrects it."""
+    own = next((root / m for m in MANIFESTS[APP[0]] if (root / m).is_file()), root / MANIFESTS[""][0])
+    manifest = {**(entry or {}), **read_json(own)}
     name = manifest.get("name") or fallback or root.name
     before = set(nodes)
     id_ = add(
@@ -694,32 +804,39 @@ def scan_plugin(root, fallback=None, hooked=(), key="", off=False):
         for n in (nodes[i] for i in set(nodes) - before):
             n["disabled"] = True
             n.pop("tokens", None)
-        return
-    hooks = read_json(root / "hooks/hooks.json").get("hooks")
+        return id_
+    openai = (manifest.get("extensions") or {}).get("com.openai") if APP[0] == "codex" else None
+    extra = manifest.get("hooks") or (openai.get("hooks") if isinstance(openai, dict) else None)
+    main = root / "hooks/hooks.json"
+    if APP[0] == "copilot" and (root / "hooks.json").is_file():
+        main = root / "hooks.json"
+    # no Codex, o que o manifesto declara substitui o arquivo padrão; no Claude Code, soma
+    hooks = None if APP[0] == "codex" and extra else read_json(main).get("hooks")
     if root.name in hooked:  # já contados em settings.json
         for event in hooks or {}:
             if f"hook:{event}" in nodes:
                 add("hook", event, path=root / "hooks/hooks.json")
                 link(id_, f"hook:{event}", "contains")
     else:
-        scan_hooks(hooks, root / "hooks/hooks.json", id_, root)
-        extra = manifest.get("hooks")
+        scan_hooks(hooks, main, id_, root)
         for item in extra if isinstance(extra, list) else [extra]:
             if isinstance(item, dict):
-                scan_hooks(item, root / ".claude-plugin/plugin.json", id_, root)
+                scan_hooks(item.get("hooks", item), own, id_, root)
             for path in listed(root, item):
-                if path.is_file() and path != root / "hooks/hooks.json":
+                if path.is_file() and path != main:
                     scan_hooks(read_json(path).get("hooks"), path, id_, root)
-    mcp = read_json(root / ".mcp.json")
-    scan_mcp(mcp.get("mcpServers", mcp), root / ".mcp.json", id_)
+    for name in (".mcp.json", "mcp.json") if APP[0] else (".mcp.json",):
+        mcp = read_json(root / name)
+        scan_mcp(mcp.get("mcpServers", mcp), root / name, id_)
     extra = manifest.get("mcpServers")
     for item in extra if isinstance(extra, list) else [extra]:
         if isinstance(item, dict):
-            scan_mcp(item, root / ".claude-plugin/plugin.json", id_)
+            scan_mcp(item, own, id_)
         for path in listed(root, item):
             if path.suffix == ".json":
                 data = read_json(path)
                 scan_mcp(data.get("mcpServers", data), path, id_)
+    return id_
 
 
 def scan_plugins(home, enabled, hooked):
@@ -868,7 +985,7 @@ def scan_memory(home, project):
             bodyTokens=tokens(body),
             hash=digest(body),
             body=redact(body),
-            front=redact(text[: len(text) - len(body)]),
+            front=redact(head(text[: len(text) - len(body)])),
         )
         bodies[id_] = body
         link(hub, id_, "contains")
@@ -876,29 +993,37 @@ def scan_memory(home, project):
 
 def scan_references():
     """Declared synapses: a skill/agent/command/memory body that mentions another node."""
-    mcps = {n["name"]: i for i, n in nodes.items() if n["type"] == "mcp"}
+    apps = {i: set(n.get("apps") or ("claude",)) for i, n in nodes.items()}
+    plain = {i: n["called"] if "claude" not in apps[i] else n["name"] for i, n in nodes.items()}
+    mcps = {}
+    for id_, n in nodes.items():
+        if n["type"] == "mcp":
+            mcps.setdefault(plain[id_], []).append(id_)
     simple, odd = {}, {}  # nome -> peças; em odd, os nomes com espaço, ponto e afins, que pedem regex própria
     for id_, n in nodes.items():
         if n["type"] in ("skill", "agent", "command"):
             # nomes de uma palavra só ("quick", "health") geram falso positivo: exige prefixo do plugin
-            for name in {n["name"], n["name"].split(":")[-1]}:
+            for name in {plain[id_], plain[id_].split(":")[-1]}:
                 if ":" in name or "-" in name:
                     (simple if re.fullmatch(r"[\w:-]+", name) else odd).setdefault(name, []).append(id_)
     rules = {name: re.compile(rf"(?<![\w:-]){re.escape(name)}(?![\w-])") for name in odd}
     for id_, body in bodies.items():
         for server in set(re.findall(r"mcp__([A-Za-z0-9_-]+?)__", body)):
-            if server in mcps:
-                link(id_, mcps[server], "references")
-        for tool in CORE_TOOLS:
+            for other in mcps.get(server, ()):
+                if apps[id_] & apps[other]:
+                    link(id_, other, "references")
+        APP[0] = "" if "claude" in apps[id_] else min(apps[id_], default="agents")
+        for tool in TOOLS[APP[0]]:
             if tool in body and re.search(rf"`{tool}`|\b{tool} tool\b|\b{tool}\(", body):
                 link(id_, add("tool", tool), "references")
+        APP[0] = ""
         cited = set()
         for word in set(re.findall(r"[\w:-]+", body)):
             parts = word.split(":")  # "ops:deploy:x" cita "ops:deploy"
             cited.update(":".join(parts[: n + 1]) for n in range(len(parts)))
         found = {other for name in cited & simple.keys() for other in simple[name]}
         found.update(other for name, rule in rules.items() if rule.search(body) for other in odd[name])
-        for other in sorted(found):
+        for other in sorted(x for x in found if apps[id_] & apps[x]):
             link(id_, other, "references")
 
 
@@ -998,8 +1123,450 @@ def scan_usage(home):
                     prev = id_
 
 
-def scan(home, project, uso=False, conteudo=True):
-    for store in (nodes, edges, bodies, edge_days, watched, conflicts, endpoints):
+def app_home(app):
+    """User folder of each app. When mapping a repository, there is no user."""
+    folder = os.environ.get({"codex": "CODEX_HOME", "copilot": "COPILOT_HOME"}[app]) or f"~/.{app}"
+    return Path(os.devnull) / app if ALONE[0] else Path(folder).expanduser()
+
+
+def up_to_root(project):
+    """From the project to the git repository root, which is as far up as Codex and Copilot go."""
+    chain = [project, *project.parents]
+    top = next((i for i, d in enumerate(chain) if (d / ".git").exists()), 0)
+    return chain[: 1 if ALONE[0] else top + 1]
+
+
+COPILOT_FILES = (
+    "copilot-instructions.md",
+    "instructions",
+    "prompts",
+    "agents",
+    "skills",
+    "hooks",
+    "copilot",
+    "mcp.json",
+)
+
+
+def scan_apps(project):
+    """Codex and GitHub Copilot, when they are on this machine or in this project."""
+    folders = up_to_root(project)
+    codex, copilot = app_home("codex"), app_home("copilot")
+    if codex.is_dir() or any((d / ".codex").is_dir() for d in folders):
+        PRESENT.append("codex")
+    if copilot.is_dir() or any((d / ".github" / f).exists() for d in folders for f in COPILOT_FILES):
+        PRESENT.append("copilot")
+    if not PRESENT:
+        return
+    before = HOME[0]
+    try:
+        APP[0] = "agents"
+        for d in folders:
+            if ALONE[0] or d != Path.home():
+                scan_bundle(watch(d / ".agents", "skills"), scope="project", only=("skill",))
+        if not ALONE[0]:
+            scan_bundle(watch(Path.home() / ".agents", "skills"), scope="user", only=("skill",))
+        for APP[0], root, read_app in (("codex", codex, scan_codex), ("copilot", copilot, scan_copilot)):
+            if APP[0] in PRESENT:
+                HOME[0] = root
+                for tool in TOOLS[APP[0]]:
+                    add("tool", tool)
+                read_app(root, folders)
+    finally:
+        APP[0], HOME[0] = "", before
+
+
+def watch(root, *subs):
+    """Watches the folders where a new piece may appear."""
+    for sub in subs:
+        watched.update({root / sub, *(root / sub).glob("*/")})
+    return root
+
+
+def share(app, path):
+    """Marks that a file already read for Claude Code also counts in another app."""
+    found = [n for n in nodes.values() if tilde(path) in n.get("paths", []) and app not in n.get("apps", ())]
+    for n in found:
+        if n["type"] in ("skill", "agent", "command", "memory", "mcp"):
+            n.setdefault("apps", ["claude"]).append(app)
+    return found
+
+
+def scan_note(name, desc, path, fixed=True, type_="memory", **extra):
+    """Another app's markdown instructions. The ones Claude Code also reads only get the app's mark."""
+    text = read(path)
+    if not text.strip():
+        return ""
+    for n in share(APP[0], path):
+        n.setdefault("appTokens", {})[APP[0]] = tokens(text) if fixed else 0
+        return text
+    meta, body = frontmatter(text)
+    size = {"tokens" if fixed else "bodyTokens": tokens(text)}
+    id_ = add(
+        type_,
+        name,
+        meta.get("description") or desc,
+        path,
+        hash=digest(body),
+        body=redact(body),
+        **size,
+        **extra,
+    )
+    nodes[id_]["front"] = redact(head(text[: len(text) - len(body)]))
+    bodies[id_] = body
+    return text
+
+
+def summary(cfg, keys):
+    """Only the chosen keys of a settings file, and the names of the others: they may hold credentials."""
+    lines = [f"- **{k}**: `{redact(json.dumps(cfg[k], ensure_ascii=False))[:300]}`" for k in keys if k in cfg]
+    rest = sorted(set(cfg) - set(keys) - {"$schema"})
+    return "\n".join(lines + ([f"- Other keys: {', '.join(rest)}"] if rest else [])) or None
+
+
+def scan_modes(cfg, own, path, risky):
+    """Permission and sandbox mode: one node that sums up what the app does without asking."""
+    chosen = {k: cfg[k] for k in risky if isinstance(cfg.get(k), (str, bool))}
+    if not chosen:
+        return
+    id_ = add("permission", "mode", "How much the app does without asking", path)
+    nodes[id_]["body"] = (nodes[id_].get("body", "") + "\n" + summary(chosen, chosen)).strip()
+    link(own, id_, "declares")
+    for key, value in chosen.items():
+        level, why = risky[key].get(value, ("", ""))
+        if level:
+            risk(id_, level, f"{key} = {value}: {why}", path)
+
+
+def scan_rule_list(own, path, groups):
+    """Permission rules grouped by decision, with the same risk signs as Claude Code's."""
+    for mode, rules in groups.items():
+        id_ = add("permission", mode, f"Permission rules: {mode}", path)
+        n = nodes[id_]
+        n["count"] = n.get("count", 0) + len(rules)
+        n["body"] = (n.get("body", "") + "\n" + "\n".join(f"- `{redact(x)}`" for x in rules)).strip()
+        scan_rules(id_, mode, rules)
+        if own:
+            link(own, id_, "declares")
+
+
+try:
+    import tomllib
+except ImportError:  # Python 3.9 e 3.10
+    tomllib = None
+
+
+def read_toml(path):
+    text = read(path)
+    if not text or not tomllib:
+        if text:
+            print(f"warning: to read {path}, use Python 3.11 or later", file=sys.stderr)
+        return {}
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        print(f"warning: invalid TOML in {path}: {e}", file=sys.stderr)
+        return {}
+
+
+def table(cfg, key):
+    return cfg[key] if isinstance(cfg.get(key), dict) else {}
+
+
+CODEX_KEYS = (
+    "model model_provider model_reasoning_effort approval_policy sandbox_mode default_permissions web_search "
+    "features project_doc_max_bytes project_doc_fallback_filenames"
+).split()
+CODEX_RISKS = {
+    "approval_policy": {"never": ("medium", "no action asks for confirmation.")},
+    "sandbox_mode": {
+        "danger-full-access": ("high", "commands run without a sandbox, with access to the disk and the network.")
+    },
+    "default_permissions": {":danger-full-access": ("high", "commands run without a sandbox.")},
+}
+
+
+def prefix_rules(text):
+    """Codex rules (Starlark). The syntax is read as a tree, without running anything."""
+    groups = {}
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return groups
+    for call in ast.walk(tree):
+        if not isinstance(call, ast.Call) or getattr(call.func, "id", "") != "prefix_rule":
+            continue
+        try:
+            values = {
+                k.arg: ast.literal_eval(k.value) for k in call.keywords if k.arg in ("pattern", "decision")
+            }
+            words = ["|".join(w) if isinstance(w, list) else w for w in values["pattern"]]
+            rule = f"Bash({' '.join(words)}:*)"
+        except (ValueError, KeyError, TypeError):
+            continue
+        groups.setdefault(str(values.get("decision", "allow")), []).append(rule)
+    return groups
+
+
+def scan_codex(home, folders):
+    """Formats from learn.chatgpt.com/docs, read in December 2026."""
+    scopes = [(d / ".codex", "project") for d in folders if (d / ".codex").resolve() != home.resolve()]
+    scopes.append((home, "user"))  # quem vale é lido primeiro
+    plugins, limit, names, no_hooks = {}, 32768, [], False
+    for root, scope in scopes:
+        path = root / "config.toml"
+        cfg = read_toml(path)
+        watched.add(root / "hooks.json")
+        watch(root, "agents", "rules")
+        own = None
+        if path.is_file():
+            desc = (
+                "Codex settings"
+                if tomllib
+                else "Codex settings. To read the contents, use Python 3.11 or later"
+            )
+            own = add("config", f"config.toml ({WHERE[scope]})", desc, path, body=summary(cfg, CODEX_KEYS))
+            scan_modes(cfg, own, path, CODEX_RISKS)
+            if table(cfg, "sandbox_workspace_write").get("network_access") is True:
+                risk(own, "low", "The sandbox lets commands reach the network.", path)
+        scan_mcp(cfg.get("mcp_servers"), path, own=own, scope=scope)
+        for hooks, source in (
+            (read_json(root / "hooks.json").get("hooks"), root / "hooks.json"),
+            (cfg.get("hooks"), path),
+        ):
+            scan_hooks(hooks, source, project=folders[0])
+            for event in hooks if own and source == path and isinstance(hooks, dict) else ():
+                link(own, f"hook:{named(event)}", "declares")
+        for f in sorted(root.glob("rules/*.rules")):
+            scan_rule_list(own, f, prefix_rules(read(f)))
+        for f in sorted(root.glob("agents/*.toml")):
+            scan_codex_agent(f, scope)
+        plugins = {**table(cfg, "plugins"), **plugins}
+        no_hooks = no_hooks or table(cfg, "features").get("hooks") is False
+        limit = cfg.get("project_doc_max_bytes", limit)
+        names = names or cfg.get("project_doc_fallback_filenames") or []
+        for item in table(cfg, "skills").get("config") or ():
+            for n in nodes.values() if isinstance(item, dict) and item.get("enabled") is False else ():
+                if n["type"] == "skill" and "codex" in n.get("apps", ()):
+                    where = str(Path(str(item.get("path") or "")).expanduser())
+                    if n["called"] == item.get("name") or any(
+                        str(Path(p).expanduser()).startswith(where + os.sep)
+                        or str(Path(p).expanduser()) == where
+                        for p in n["paths"]
+                        if item.get("path")
+                    ):
+                        n["disabled"] = True
+    if not ALONE[0]:
+        scan_bundle(Path("/etc/codex"), scope="managed", only=("skill",))
+    scan_agents_md(home, folders, names, limit)
+    for root in sorted(home.glob("plugins/cache/*/*/")):
+        versions = sorted((d for d in root.glob("*/") if d.is_dir()), key=lambda d: d.stat().st_mtime)
+        if versions:
+            key = f"{root.name}@{root.parent.name}"
+            on = table(plugins, key).get("enabled")
+            scan_app_plugin(versions[-1], root.name, root.parent.name, on is False)
+    for name, desc in (
+        ("default", "General use, built into Codex."),
+        ("worker", "Carries out implementation tasks, built into Codex."),
+        ("explorer", "Explores the code, built into Codex."),
+    ):
+        if not ALONE[0] and f"agent:{named(name)}" not in nodes:
+            add("agent", name, desc, note="app")
+    silence(no_hooks)
+
+
+def silence(off):
+    for n in nodes.values():
+        if off and n["type"] == "hook" and n.get("apps") == [APP[0]]:
+            n["disabled"] = True
+
+
+def scan_app_plugin(root, name, market, off):
+    id_ = scan_plugin(root, name, off=off)
+    risk(id_, "low", f"Plugin from the {market} marketplace. Its hooks, MCPs and scripts run as your user.")
+
+
+def scan_codex_agent(path, scope):
+    cfg = read_toml(path)
+    text = str(cfg.get("developer_instructions") or "")
+    name, desc = str(cfg.get("name") or path.stem), str(cfg.get("description") or "")
+    shown = {
+        k: cfg[k] for k in ("sandbox_mode", "model", "model_reasoning_effort") if isinstance(cfg.get(k), str)
+    }
+    id_ = add(
+        "agent",
+        claim("agent", name, scope, path),
+        desc,
+        path,
+        scope=scope,
+        called=name,
+        tokens=tokens(name + desc),
+        bodyTokens=tokens(text),
+        hash=digest(text) if text else None,
+        body=redact(text) or None,
+        front="---\n" + "\n".join(f"{k}: {v}" for k, v in shown.items()) + "\n---" if shown else None,
+    )
+    bodies[id_] = text
+    scan_mcp(cfg.get("mcp_servers"), path, own=id_)
+
+
+def scan_agents_md(home, folders, names, limit):
+    """Only one file counts per folder: the override, then AGENTS.md, then the extra names."""
+    used, last = 0, None
+    for d in (home, *reversed(folders)):
+        for name in ("AGENTS.override.md", "AGENTS.md", *(map(str, names) if d != home else ())):
+            text = scan_note(
+                f"{name} ({tilde(d)})", "Instructions Codex loads in every session", d / name
+            )
+            if text.strip():
+                last = d / name
+                used += len(text.encode()) if d != home else 0
+                break
+    if last and isinstance(limit, int) and used > limit:
+        for n in nodes.values():
+            if tilde(last) in n.get("paths", []):
+                flag(
+                    n["id"],
+                    f"The project instructions add up to {used} bytes. Codex reads up to {limit} and cuts the rest.",
+                )
+
+
+COPILOT_KEYS = (
+    "model defaultPermissionMode disableAllHooks disabledSkills disabledMcpServers enabledPlugins sandbox "
+    "skillDirectories ignoredSkillsLocations allowedUrls deniedUrls"
+).split()
+COPILOT_RISKS = {
+    "defaultPermissionMode": {"allow-all": ("high", "no action asks for confirmation.")},
+    "storeTokenPlaintext": {True: ("medium", "the account token stays in plain text on disk.")},
+}
+
+
+def scan_copilot(home, folders):
+    """Formats from docs.github.com/copilot/reference, read in December 2026."""
+    project, repo = folders[0], [d / ".github" for d in folders]
+    off = {"skill": set(), "mcp": set(), "agent": set()}
+    enabled, no_hooks = {}, False
+    for path, label in (
+        (project / ".github/copilot/settings.local.json", "settings.local.json"),
+        (project / ".github/copilot/settings.json", "settings.json (project)"),
+        (home / "settings.json", "settings.json (user)"),
+    ):
+        cfg = read_json(path)
+        if not path.is_file():
+            continue
+        own = add("config", label, "GitHub Copilot settings", path, body=summary(cfg, COPILOT_KEYS))
+        scan_modes(cfg, own, path, COPILOT_RISKS)
+        scan_hooks(cfg.get("hooks"), path, project=project)
+        for event in table(cfg, "hooks"):
+            link(own, f"hook:{named(event)}", "declares")
+        off["skill"] |= set(map(str, cfg.get("disabledSkills") or ()))
+        off["mcp"] |= set(map(str, cfg.get("disabledMcpServers") or ()))
+        off["agent"] |= set(map(str, table(cfg, "subagents").get("disabledSubagents") or ()))
+        enabled = {**table(cfg, "enabledPlugins"), **enabled}
+        no_hooks = no_hooks or cfg.get("disableAllHooks") is True
+    for root in repo:
+        scan_bundle(watch(root, "skills", "agents"), scope="project", only=("skill",))
+    scan_bundle(watch(home, "skills", "agents"), scope="user", only=("skill", "agent"))
+    for root in repo:
+        scan_bundle(root, scope="project", only=("agent",))
+    for f in sorted({*project.glob(".claude/skills/*/SKILL.md"), *project.glob(".claude/commands/*.md")}):
+        share("copilot", f)  # o Copilot também lê estas pastas do projeto
+    for f in sorted(project.glob(".claude/agents/*.md")):
+        share("copilot", f)
+    for path in (project / ".mcp.json", *(r / "mcp.json" for r in repo), project / ".vscode/mcp.json"):
+        if path.is_file() and not (path.name == ".mcp.json" and share("copilot", path)):
+            cfg = read_json(path)
+            editor = path.parent.name == ".vscode"
+            desc = "VS Code MCP servers" if editor else "Project MCP servers"
+            name = f"{path.parent.name}/{path.name}"
+            servers = cfg.get("servers" if editor else "mcpServers")
+            scan_mcp(servers, path, own=add("config", name, desc, path), scope="project")
+    path = home / "mcp-config.json"
+    if path.is_file():
+        scan_mcp(
+            read_json(path).get("mcpServers"),
+            path,
+            own=add("config", path.name, "Your Copilot MCP servers", path),
+            scope="user",
+        )
+    # os hooks do .claude/settings.json do projeto também rodam no Copilot
+    for f in (
+        *(f for r in repo for f in sorted(r.glob("hooks/*.json"))),
+        *sorted(home.glob("hooks/*.json")),
+        project / ".claude/settings.json",
+        project / ".claude/settings.local.json",
+    ):
+        cfg = read_json(f)
+        if cfg.get("disableAllHooks") is not True:
+            scan_hooks(cfg.get("hooks"), f, project=project)
+    for root in (*repo, home):
+        watch(root, "hooks", "prompts", "instructions")
+        scan_note(
+            f"copilot-instructions.md ({tilde(root)})",
+            "Instructions Copilot loads in every session",
+            root / "copilot-instructions.md",
+        )
+        for f in sorted(root.glob("instructions/**/*.instructions.md")):
+            name = f.name.replace(".instructions.md", "")
+            wide = frontmatter(read(f))[0].get("applyTo", "") in ("**", "**/*")
+            scan_note(f"instructions/{name}", "Instructions for some of the files", f, fixed=wide)
+        for f in sorted(root.glob("prompts/*.prompt.md")):
+            name = f.name.replace(".prompt.md", "")
+            scan_note(
+                name,
+                "Saved prompt. It works only in IDEs, not in Copilot CLI",
+                f,
+                False,
+                "command",
+                scope="project",
+            )
+    for d in dict.fromkeys((folders[-1], project)):
+        for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md"):
+            scan_note(f"{name} ({tilde(d)})", "Instructions Copilot loads in every session", d / name)
+    for root in sorted(home.glob("installed-plugins/*/*/")):
+        key = f"{root.name}@{root.parent.name}"
+        scan_app_plugin(root, root.name, root.parent.name, enabled.get(key) is False)
+    scan_approvals(home / "permissions-config.json", folders)
+    for name, desc in (
+        ("explore", "Explores the code, built into Copilot."),
+        ("task", "Runs commands and sums up the result, built into Copilot."),
+        ("general-purpose", "General use, built into Copilot."),
+        ("code-review", "Reviews changes, built into Copilot."),
+        ("security-review", "Reviews security, built into Copilot."),
+        ("research", "Researches many sources, built into Copilot."),
+        ("rubber-duck", "Challenges a plan before it runs, built into Copilot."),
+    ):
+        if not ALONE[0] and f"agent:{named(name)}" not in nodes:
+            add("agent", name, desc, note="app")
+    for n in nodes.values():
+        if n.get("apps") == ["copilot"] and n["called"] in off.get(n["type"], ()):
+            n["disabled"] = True
+    silence(no_hooks)
+
+
+def scan_approvals(path, folders):
+    """What you have approved for this project in Copilot."""
+    here = {str(d) for d in folders}
+    rules = []
+    for place, cfg in table(read_json(path), "locations").items():
+        for item in cfg.get("tool_approvals") or () if place in here and isinstance(cfg, dict) else ():
+            if isinstance(item, dict):
+                rules += [f"Bash({c})" for c in item.get("commandIdentifiers") or ()]
+                if item.get("kind") == "mcp":
+                    rules.append(
+                        f"mcp__{item.get('serverName')}"
+                        + (f"__{item['toolName']}" if item.get("toolName") else "")
+                    )
+                elif item.get("kind") != "commands":
+                    rules.append(str(item.get("kind")))
+    if rules:
+        scan_rule_list(None, path, {"allow": rules})
+
+
+def scan(home, project, uso=False, conteudo=True, repo=()):
+    """repo holds the plugins of a downloaded repository: (folder, what the marketplace says about it)."""
+    APP[0] = ""
+    for store in (nodes, edges, bodies, edge_days, watched, conflicts, endpoints, marks, PRESENT):
         store.clear()
     for tool in CORE_TOOLS:
         add("tool", tool)
@@ -1060,6 +1627,8 @@ def scan(home, project, uso=False, conteudo=True):
         scan_extras(project / ".claude", scope="project")
     scan_extras(home, scope="user")
     scan_plugins(home, enabled, hooked)
+    for root, entry in repo:
+        scan_repo_plugin(root, entry)
     for n in list(nodes.values()):
         for own in declared.get(n.get("key"), ()):
             link(own, n["id"], "declares")
@@ -1106,10 +1675,11 @@ def scan(home, project, uso=False, conteudo=True):
         if n["type"] == "mcp" and n["name"] in off_mcp or n["type"] == "hook" and no_hooks:
             n["disabled"] = True
     scan_memory(home, project)
+    scan_apps(project)
     scan_references()
     if uso:
         scan_usage(home)
-    for name, desc in BUILTIN_AGENTS.items():
+    for name, desc in () if ALONE[0] else BUILTIN_AGENTS.items():
         if "paths" not in nodes.get(f"agent:{name}", {}):  # um arquivo seu com o mesmo nome tem prioridade
             add("agent", name, desc, note="app")
         elif nodes[f"agent:{name}"].get("scope"):
@@ -1180,11 +1750,8 @@ def add_config(name, desc, path, data=None, skip=(), **extra):
 
 def managed_files():
     """Organization policies kept in files. The ones sent by MDM or the registry are not read."""
-    for root in (
-        "/Library/Application Support/ClaudeCode",
-        "/etc/claude-code",
-        "C:/Program Files/ClaudeCode",
-    ):
+    places = ("/Library/Application Support/ClaudeCode", "/etc/claude-code", "C:/Program Files/ClaudeCode")
+    for root in () if ALONE[0] else places:
         yield from (
             Path(root) / "managed-settings.json",
             *sorted(Path(root).glob("managed-settings.d/*.json")),
@@ -1209,7 +1776,7 @@ def scan_extras(root, prefix="", plugin=None, scope=""):
                 bodyTokens=tokens(body),
                 hash=digest(body),
                 body=redact(body),
-                front=redact(text[: len(text) - len(body)]),
+                front=redact(head(text[: len(text) - len(body)])),
             )
         )
     for f in sorted(root.glob("workflows/**/*.js")):
@@ -1287,6 +1854,10 @@ PRIVATE = {
     "managed-mcp.json",
     "remote-settings.json",
     ".lsp.json",
+    "config.toml",
+    "mcp.json",
+    "mcp-config.json",
+    "permissions-config.json",
 }  # podem ter credenciais: não saem no export
 
 
@@ -1339,7 +1910,11 @@ def export_texts(graph):
                 continue
             if path.name == "plugin.json" and "mcpServers" in read_json(path):
                 continue
-            out[p] = redact(path.read_text(encoding="utf-8", errors="replace"))
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if path.suffix in (".json", ".toml") and re.search(r"\b(?:env|headers|mcp_servers)\b", text):
+                continue
+            body = frontmatter(text)[1] if path.suffix == ".md" else text
+            out[p] = redact(head(text[: len(text) - len(body)]) + body)
     return out
 
 
@@ -1731,6 +2306,237 @@ class Files:
         return {"path": tilde(victim)}
 
 
+REPO = re.compile(
+    r"(?:https://github\.com/)?([A-Za-z0-9][\w-]{0,38})/([\w.-]{1,100}?)(?:\.git)?/?(?:@([\w./-]{1,100}))?"
+)
+REPO_LIMITS = {"download": 40_000_000, "text": 60_000_000, "files": 8000}
+
+
+def repo_name(spec):
+    """owner/name, owner/name@ref or the GitHub address. Anything else is refused."""
+    m = REPO.fullmatch(spec.strip())
+    if not m or m[2] in (".", "..") or ".." in (m[3] or ""):
+        raise Refused(400, "Write owner/name, owner/name@version or the repository's GitHub address.")
+    return m[1], m[2], m[3] or "HEAD"
+
+
+def fetch_repo(owner, name, ref):
+    """Downloads the repository as an archive, only from GitHub. Nothing is cloned or run."""
+    url = f"https://codeload.github.com/{owner}/{name}/tar.gz/{quote(ref)}"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as answer:  # noqa: S310  o endereço é sempre https
+            data = answer.read(REPO_LIMITS["download"] + 1)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            raise Refused(
+                404, "This repository or version wasn't found. Only public ones can be read."
+            ) from None
+        raise Refused(502, f"GitHub answered with error {e.code}.") from None
+    except OSError as e:
+        raise Refused(502, f"Couldn't download from GitHub: {getattr(e, 'reason', e)}.") from None
+    if len(data) > REPO_LIMITS["download"]:
+        raise Refused(
+            413,
+            "This repository is too big to map here. The limit is 40 MB compressed and 8,000 text files.",
+        )
+    return data
+
+
+def unpack(data, root):
+    """Writes only plain text files, inside root. Links and paths that leave it are skipped."""
+    size = count = 0
+    try:
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as pack:
+            for item in pack:
+                size += item.size
+                if size > REPO_LIMITS["text"] * 5:
+                    raise Refused(
+                        413,
+                        "This repository is too big to map here. The limit is 40 MB compressed and 8,000 text files.",
+                    )
+                parts = item.name.split("/")[1:]
+                odd = any(p in ("", ".", "..") or re.search(r'[\\:*?"<>|\x00-\x1f]', p) for p in parts)
+                if not item.isfile() or not parts or odd or len(parts) > 15 or item.size > 500_000:
+                    continue
+                if Path(parts[-1]).suffix not in TEXT | {".rules"}:
+                    continue
+                count += 1
+                if count > REPO_LIMITS["files"]:
+                    raise Refused(
+                        413,
+                        "This repository is too big to map here. The limit is 40 MB compressed and 8,000 text files.",
+                    )
+                path = root.joinpath(*parts)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(pack.extractfile(item).read())
+    except (tarfile.TarError, EOFError, zlib.error, OSError) as e:
+        raise Refused(422, f"Couldn't open the repository archive: {e}.") from None
+
+
+def installable(root, name):
+    """What you install from this repository: (plugins with their folders, plugins that live elsewhere)."""
+    found, outside = {}, []
+    for place in (".claude-plugin", ".agents/plugins", ".github/plugin", "."):
+        market = read_json(root / place / "marketplace.json")
+        base = str(table(market, "metadata").get("pluginRoot") or ".")
+        for entry in market["plugins"] if isinstance(market.get("plugins"), list) else ():
+            if not isinstance(entry, dict):
+                continue
+            source = entry.get("source")
+            if isinstance(source, dict) and source.get("source") == "local":
+                source = source.get("path")
+            folder = next(listed(root, os.path.join(base, source)), None) if isinstance(source, str) else None
+            if folder:
+                found.setdefault((folder.resolve(), entry.get("name")), entry)
+            elif str(entry.get("name")) not in outside:
+                outside.append(str(entry.get("name")))
+        if found:
+            break
+    manifests = {m for app in MANIFESTS.values() for m in app}
+    if not found and any((root / m).is_file() for m in manifests):
+        found[root, name] = {}
+    if not found:  # uma coleção de skills soltas também se instala, copiando as pastas
+        skills = [f.parent.relative_to(root) for f in sorted(root.rglob("SKILL.md"))]
+        skills = [d.as_posix() for d in skills if not any(p.startswith(".") for p in d.parts)][:500]
+        if skills:
+            found[root, name] = {"name": name, "skills": skills}
+    return [(folder, entry) for (folder, _), entry in found.items()], outside
+
+
+def scan_repo_plugin(root, entry):
+    only_codex = not (root / MANIFESTS[""][0]).is_file() and (root / ".codex-plugin/plugin.json").is_file()
+    before = set(nodes)
+    APP[0] = "codex" if only_codex else ""
+    if only_codex and "codex" not in PRESENT:
+        PRESENT.append("codex")
+    scan_plugin(root, str(entry.get("name") or root.name), entry=entry)
+    APP[0] = ""
+    if not only_codex and (root / ".codex-plugin/plugin.json").is_file():
+        for n in (nodes[i] for i in set(nodes) - before):
+            if n["type"] in ("plugin", "skill", "agent", "command", "mcp"):
+                n["apps"] = ["claude", "codex"]
+
+
+def map_repo(spec, conteudo=True):
+    """Map of a public GitHub repository, without installing anything. Its text is data, never instructions."""
+    owner, name, ref = repo_name(spec)
+    data = fetch_repo(owner, name, ref)
+    with tempfile.TemporaryDirectory(prefix="cerebro-") as folder:
+        top = Path(folder).resolve()
+        root, empty = top / name, top / "vazio"
+        root.mkdir()
+        empty.mkdir()
+        unpack(data, root)
+        ALONE[0] = True
+        plugins, outside = installable(root, name)
+        graph = scan(empty, empty if plugins else root, conteudo=conteudo, repo=plugins)
+        used = {e[k] for e in graph["edges"] for k in ("source", "target")}
+        graph["nodes"] = [n for n in graph["nodes"] if n["type"] != "tool" or n["id"] in used]
+        graph["title"] = f"{owner}/{name}"
+        del graph["scope"]
+        graph["repo"] = {
+            "name": f"{owner}/{name}",
+            "ref": "" if ref == "HEAD" else ref,
+            "plugins": len(plugins),
+            "outside": outside[:200],
+        }
+        # os caminhos passam a ser os do repositório, não os da pasta temporária
+        text = json.dumps(graph, ensure_ascii=False)
+        for path in (tilde(root), root.as_posix(), str(root)):
+            text = text.replace(json.dumps(path, ensure_ascii=False)[1:-1], f"{owner}/{name}")
+    return json.loads(text)
+
+
+class History:
+    """The harness as it was the last time you marked the changes as seen.
+
+    Holds only names and salted digests, in a file only you can read."""
+
+    def __init__(self, home, project):
+        self.store = home.with_name(home.name + "-historico.json")
+        self.place = str(project)
+        data = read_json(self.store)
+        self.salt = str(data.get("sal") or secrets.token_hex(16))
+        self.all = table(data, "projetos")
+        self.old = table(self.all, self.place)
+        self.now = {}
+
+    def print(self, text):
+        return hashlib.sha256((self.salt + text).encode()).hexdigest()[:16] if text else ""
+
+    def take(self, graph):
+        """Snapshot of the current scan. Use, counts and nodes without a file don't count as changes."""
+        plugin = {t: s for (s, t, k) in edges if k == "contains" and s.startswith("plugin:")}
+        self.now = {
+            n["id"]: {
+                "type": n["type"],
+                "name": n["name"],
+                "plugin": nodes[plugin[n["id"]]]["name"] if n["id"] in plugin and n["type"] != "hook" else "",
+                "desc": self.print(n["description"]),
+                "text": self.print(
+                    n.get("hash") or ("" if n["type"] in ("hook", "mcp") else n.get("body", ""))
+                ),
+                "mark": self.print(marks.get(n["id"], "")),
+                "risk": self.print(json.dumps([r["text"] for r in n.get("risks", [])])),
+                "off": bool(n.get("disabled")),
+                "place": self.print(n["paths"][0]) if n["type"] == "plugin" and n.get("paths") else "",
+            }
+            for n in graph["nodes"]
+            if n.get("paths")
+            and n["id"] != "memory:Auto memory"
+            and not n["name"].startswith("memory/")
+        }
+
+    def news(self):
+        """What changed since the kept snapshot. The first time, it only keeps it."""
+        if not self.old:
+            self.keep()
+        before, out = table(self.old, "pecas"), []
+        moved = {
+            n["name"]
+            for i, n in self.now.items()
+            if n["type"] == "plugin" and i in before and before[i].get("place") != n["place"]
+        }
+        for i in {**before, **self.now}:
+            old, new = before.get(i), self.now.get(i)
+            how = "new" if not old else "gone" if not new else ""
+            what = [] if how else [k for k in ("desc", "text", "mark", "risk", "off") if old.get(k) != new[k]]
+            if how or what:
+                n = new or old
+                out.append(
+                    {
+                        "id": i,
+                        "type": n["type"],
+                        "name": n["name"],
+                        "plugin": n["plugin"],
+                        "how": how or "changed",
+                        "what": what,
+                        "updated": n["plugin"] in moved or n["name"] in moved,
+                    }
+                )
+        return {"since": str(self.old.get("em") or ""), "items": out}
+
+    def keep(self, ids=None):
+        """Keeps the current snapshot, whole or only for the pieces you just changed on the map."""
+        if ids is None or not self.old:
+            self.old = {
+                "em": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "pecas": dict(self.now),
+            }
+        else:
+            for i in ids:
+                if i in self.now:
+                    self.old["pecas"][i] = self.now[i]
+                else:
+                    self.old["pecas"].pop(i, None)
+        self.all[self.place] = self.old
+        data = json.dumps({"sal": self.salt, "projetos": self.all}, ensure_ascii=False)
+        fd, tmp = tempfile.mkstemp(dir=self.store.parent, prefix=".cerebro-")  # já nasce só para o dono
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(data)
+        os.replace(tmp, self.store)
+
+
 def serve(home, project, args):
     page = Path(__file__).resolve().with_name("cerebro-harness.html")
     if not page.exists():
@@ -1738,11 +2544,17 @@ def serve(home, project, args):
     lock, changed = threading.Lock(), threading.Condition()
     live = {"version": 0, "json": b"", "sig": None}
     files, token = Files(home, args.somente_leitura, project), secrets.token_urlsafe(24)
+    history = History(home, project)
     hosts = (f"127.0.0.1:{args.porta}", f"localhost:{args.porta}")
 
-    def refresh():
+    def refresh(mine=False):
+        """mine: the change came from your own action on this page, so it isn't news."""
         with lock:
             graph = scan(home, project, args.uso, not args.sem_conteudo)
+            before = history.now
+            history.take(graph)
+            if mine:
+                history.keep([i for i in {**before, **history.now} if before.get(i) != history.now.get(i)])
             files.update(graph)
             graph.update(
                 home=str(Path.home()),
@@ -1750,6 +2562,7 @@ def serve(home, project, args):
                 token=token,
                 readonly=args.somente_leitura,
                 profiles=files.profiles(),
+                news=history.news(),
             )  # só no modo local
             sig = signature(home, project)
         with changed:
@@ -1759,7 +2572,7 @@ def serve(home, project, args):
             changed.notify_all()
         print(f"{datetime.now():%H:%M:%S} {len(graph['nodes'])} pieces")
 
-    def watch():
+    def look():
         while True:
             time.sleep(1.5)
             try:
@@ -1769,6 +2582,22 @@ def serve(home, project, args):
                     refresh()
             except Exception as e:  # arquivo salvo pela metade: tenta de novo no próximo ciclo
                 print(f"aviso: {e}", file=sys.stderr)
+
+    def seen(_):
+        history.keep()
+        return {}
+
+    def visit(body):
+        """Maps a repository in another process, so it doesn't mix with your map."""
+        spec = "/".join(repo_name(str(body["repo"]))[:2]) + "@" + repo_name(str(body["repo"]))[2]
+        command = [sys.executable, str(Path(__file__).resolve()), "--repo", spec, "-o", "-"]
+        try:
+            done = subprocess.run(command, capture_output=True, timeout=120, encoding="utf-8")  # noqa: S603  o nome já foi conferido
+        except subprocess.TimeoutExpired:
+            raise Refused(504, "The repository took too long to download.") from None
+        if done.returncode:
+            raise Refused(422, (done.stderr.strip().splitlines() or ["Couldn't map it."])[-1])
+        return json.loads(done.stdout)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -1805,6 +2634,8 @@ def serve(home, project, args):
                 "/plugins": lambda b: files.plugins(b["set"]),
                 "/profiles": lambda b: files.keep(b["profiles"]),
                 "/restore": lambda b: files.restore(b["id"]),
+                "/seen": seen,
+                "/repo": visit,
             }.get(self.path)
             if not action:
                 return self.send_error(404)
@@ -1812,11 +2643,13 @@ def serve(home, project, args):
             def run():
                 try:
                     body = json.loads(raw)
+                    if action is visit:  # não mexe no seu harness nem segura o mapa enquanto baixa
+                        return visit(body)
                     with lock:
                         out = action(body)
                 except (ValueError, KeyError, TypeError, AttributeError):
                     raise Refused(400, "Invalid request.") from None
-                refresh()
+                refresh(mine=True)
                 return out
 
             self.answer(run)
@@ -1875,7 +2708,7 @@ def serve(home, project, args):
     except OSError as e:
         sys.exit(f"Port {args.porta} is not available ({e}). Use --port with another number.")
     server.daemon_threads = True
-    threading.Thread(target=watch, daemon=True).start()
+    threading.Thread(target=look, daemon=True).start()
     url = f"http://127.0.0.1:{args.porta}/"
     print(f"Live map at {url} (Ctrl+C stops it)")
     if not args.sem_navegador:
@@ -1884,6 +2717,20 @@ def serve(home, project, args):
         server.serve_forever()
     except KeyboardInterrupt:
         print()
+
+
+def save_repo(args):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    try:
+        text = json.dumps(map_repo(args.repo, not args.sem_conteudo), ensure_ascii=False, indent=1)
+    except Refused as e:
+        sys.exit(e.args[1])
+    if args.saida == "-":
+        return print(text)
+    Path(args.saida).write_text(text, encoding="utf-8")
+    print(f"{args.saida}: map of {args.repo}")
 
 
 def main():
@@ -1917,7 +2764,12 @@ def main():
     ap.add_argument(
         "--somente-leitura", "--read-only", action="store_true", help="with --serve, turns editing and deleting off"
     )
+    ap.add_argument(
+        "--repo", metavar="DONO/NOME", help="maps a public GitHub repository, without installing it"
+    )
     a = ap.parse_args()
+    if a.repo:
+        return save_repo(a)
     home, project = Path(a.home).expanduser(), Path(a.projeto).expanduser().resolve()
     if a.serve:
         return serve(home, project, a)

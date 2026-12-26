@@ -69,5 +69,10 @@
  "--sem-conteudo",
  "python3 scan_harness.py --serve --uso --projeto .",
  "projeto",
- "conta"
+ "conta",
+ "chama",
+ "nova",
+ "mudou:",
+ "dono/nome",
+ "\"modo\""
 ]

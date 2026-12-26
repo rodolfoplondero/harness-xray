@@ -893,6 +893,9 @@ button:hover {
     order: 0;
   }
 }
+.ap {
+  display: none;
+}
 @media (min-width: 861px) {
   [data-view='mapa'] .gomap {
     display: none;
@@ -1420,6 +1423,10 @@ button[aria-pressed='true'][data-cut] {
   [data-view='lista'] .stage,
   [data-view='lista'] .bar {
     display: none;
+  }
+  [data-view='lista'] .ap {
+    display: flex;
+    margin-top: 12px;
   }
   :is([data-view='mapa'], [data-view='cartoes']) .side:not(.open) {
     display: none;

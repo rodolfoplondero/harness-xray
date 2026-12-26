@@ -79,6 +79,7 @@ const EDITS = 'Abra o arquivo aqui no modo local (<code>--serve</code>) para edi
     'Abra o arquivo aqui no modo local (<code>--serve</code>) para editar, mover entre usuário e projeto ou excluir.';
 const how = n => {
   // como modificar ou remover cada tipo, segundo a documentação do Claude Code
+  if (!n.apps.includes('claude')) return elsewhere(n);
   const plug =
       n.type === 'plugin'
         ? n
@@ -148,6 +149,7 @@ const panel = () => {
     const meta = [
       TYPE[sel.type],
       sel.hid ? 'escondida por outra de mesmo nome' : sel.off && 'desativada',
+      sel.type !== 'core' && G.apps.length > 1 && sel.apps.map(k => APP[k]).join(' e '),
       sel.scope && `escopo: ${SCOPE[sel.scope] ?? sel.scope}`,
       sel.uses && pl(sel.uses, 'chamada', 'chamadas'),
       sel.count && `${sel.count} ${sel.type === 'hook' ? 'handlers' : 'itens'}`,
@@ -164,12 +166,12 @@ const panel = () => {
     s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problema:</b> ${esc(x)}</p>`).join('')}
   ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
-  ${sel.type !== 'core' && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
+  ${sel.type !== 'core' && !G.repo && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
   ${sel.paths.length > 2 ? `<details><summary>Arquivos (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Arquivos' : sel.type === 'plugin' ? 'Pasta' : 'Arquivo'}</h3>${files}`}
   ${sel.files.length ? `<details><summary>Outros arquivos (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
   ${NOTE[sel.note] && sel.note !== 'arquivo' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memoria' && !sel.body ? ' O texto não veio neste scan.' : ''}</p>` : ''}
   ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? 'O modelo vê só o nome desta skill.' : 'Só você chama esta skill, por /comando.'}</p>` : ''}
-  ${sel.type !== 'core' && how(sel) ? `<details class="how"><summary>Como modificar ou remover</summary><p>${how(sel)}</p></details>` : ''}
+  ${sel.type !== 'core' && !G.repo && how(sel) ? `<details class="how"><summary>Como modificar ou remover</summary><p>${how(sel)}</p></details>` : ''}
   ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
   ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'arquivo' ? `<p class="meta">${NOTE.arquivo}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
@@ -183,7 +185,7 @@ const panel = () => {
     }</div></div>`;
   } else if (look)
     s.innerHTML = `<div class="det"><button id="back">Voltar</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Ver no mapa</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
-  else if (tab === 'resumo') s.innerHTML = tabs() + summary();
+  else if (tab === 'resumo') s.innerHTML = tabs() + repoCard() + summary();
   else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
   else if (tab === 'dup') s.innerHTML = tabs() + dupTab();
@@ -196,7 +198,9 @@ const panel = () => {
     s.innerHTML = tabs() + promptTab();
     $('pq').value = asked;
     ask();
-  } else if (tab === 'nome') s.innerHTML = tabs() + clashTab();
+  } else if (tab === 'repo') s.innerHTML = tabs() + repoTab();
+  else if (tab === 'estr') s.innerHTML = tabs() + structTab();
+  else if (tab === 'nome') s.innerHTML = tabs() + clashTab();
   else if (tab === 'diag') s.innerHTML = tabs() + diag();
   else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
@@ -222,6 +226,8 @@ const UNDER = {
   agt: 'lobos',
   dup: 'diag',
   nome: 'diag',
+  estr: 'diag',
+  repo: 'prompt',
 }; // listas que moram dentro de outra aba
 const seg = l =>
   `<div class="fl sg" role="group">${l.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
@@ -234,10 +240,11 @@ const tabs = () => {
       ['diag', 'Diagnóstico'],
       ['plano', 'Limpar'],
       ['prompt', 'Testar'],
-      ['diff', 'Comparar'],
+      ['diff', alarms().length ? `Comparar ${alarms().length}` : 'Comparar'],
     ]
+      .filter(([k]) => !G.repo || !/plano|diff/.test(k))
       .map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${up === k}">${l}</button>`)
-      .join('')}</div>` +
+      .join('')}</div>${appTabs()}` +
     (up === 'lobos' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
       ? seg([
           ['lobos', 'Por área'],
@@ -254,11 +261,17 @@ const tabs = () => {
         : up === 'diag'
           ? seg([
               ['diag', 'Achados'],
+              ['estr', `Estrutura ${faults()}`],
               ['dup', `Duplicatas ${G.dup.n}`],
               ...(G.clash ? [['nome', `Conflitos ${G.clash.length}`]] : []),
               ...(G.audit ? [['risco', `Risco ${audits().length}`]] : []),
             ])
-          : '')
+          : up === 'prompt'
+            ? seg([
+                ['prompt', 'Pedido'],
+                ['repo', 'Repositório'],
+              ])
+            : '')
   );
 };
 const nf = x => x.toLocaleString('pt-BR'),
@@ -266,7 +279,7 @@ const nf = x => x.toLocaleString('pt-BR'),
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k));
   $('bar').innerHTML =
-    `<small>Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
+    `${appBar()}<small>Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
     (G.dated
       ? `<span class="gap"></span><small>Uso</small><select id="per" aria-label="Período de uso">${[
           [7, '7 dias'],
@@ -283,12 +296,13 @@ const bar = () => {
       ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>quebrada</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicada ou parecida</small>' : ''}`
       : '') +
     (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>desativada</small>' : '') +
-    (live ? '<span class="gap"></span><button data-fresh>Reescanear</button>' : '');
+    (live && !G.repo ? '<span class="gap"></span><button data-fresh>Reescanear</button>' : '');
 };
 $('bar').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   if ('fresh' in b.dataset) return pull('harness.json?fresh');
+  if ('app' in b.dataset) return pickApp(b.dataset.app);
   kind = b.dataset.k;
   if (!sel) {
     mark = null;

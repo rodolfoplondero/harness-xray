@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIST, finish, ok, open, serveFolder } from './helpers.mjs';
 
-const LIMITS = { pageKB: 320, scannerKB: 100, scanMs: 5000, openMs: 3000, tabMs: 800, frameMs: 100 };
+const LIMITS = { pageKB: 340, scannerKB: 125, scanMs: 5000, openMs: 3000, tabMs: 800, frameMs: 100 };
 const within = (name, value, limit) => {
   console.log(`${name}: ${Math.round(value)} (limite ${limit})`);
   ok(name, value <= limit, value);

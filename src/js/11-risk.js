@@ -1,7 +1,7 @@
 /* ---- Risco ---- */
 const audits = () => {
   const m = new Map();
-  for (const n of G.nodes)
+  for (const n of G.main)
     if (!n.off)
       for (const x of n.risks) {
         const k = x.level + x.text;

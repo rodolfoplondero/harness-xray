@@ -1,11 +1,11 @@
 /* ---- Saúde ---- */
 const health = (ex = new Set()) => {
   // cada critério perde pontos por achado, até um teto; o que o scan não mediu sai da conta
-  const N = G.nodes.filter(n => n.type !== 'core' && !n.off && !ex.has(n)),
+  const N = G.main.filter(n => n.type !== 'core' && !n.off && !ex.has(n)),
     left = l => l.filter(n => !ex.has(n)).length > 1,
     sk = N.filter(n => /skill|agent|command/.test(n.type) && n.note !== 'subagente' && n.note !== 'sumido'),
     tk = N.reduce((t, n) => t + n.tokens, 0),
-    hk = N.filter(n => /^P(re|ost)ToolUse$/.test(n.name) && n.type === 'hook' && n.handlers.length)
+    hk = N.filter(onTool)
       .flatMap(n => n.handlers)
       .filter(h => !h.async);
   const use = N.filter(
@@ -13,12 +13,7 @@ const health = (ex = new Set()) => {
     ),
     n1 = l => l.length,
     txt = sk.filter(n => n.type !== 'command'),
-    busy = Math.max(
-      0,
-      ...['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent'].map(
-        t => hk.filter(h => matches(h.matcher, t)).length,
-      ),
-    );
+    busy = Math.max(0, ...WATCHED[G.app].map(t => hk.filter(h => matches(h.matcher, t)).length));
   const L = [
     [
       'fix',

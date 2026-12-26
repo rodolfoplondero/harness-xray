@@ -18,7 +18,7 @@ const AREA_ICON = {
 const onBoard = () => $('main').dataset.view === 'cartoes';
 let alerts = [];
 const alertsOf = list => {
-  const idle = n => G.used && !n.off && !n.uses && /^(skill|command|agent|mcp)$/.test(n.type);
+  const idle = n => G.used && n.main && !n.off && !n.uses && /^(skill|command|agent|mcp)$/.test(n.type);
   return [
     ['Quebradas', 'O scan achou um problema na declaração.', list.filter(n => n.issues.length)],
     [

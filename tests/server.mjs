@@ -12,7 +12,7 @@ const json = JSON.stringify;
 
 ok('Host externo recebe 403', (await status('GET', '/harness.json', { Host: 'evil.example' })) === 403);
 ok('ler arquivo sem token recebe 403', (await status('GET', file(skill), local)) === 403);
-for (const path of ['/save', '/delete', '/move', '/restore', '/plugins', '/profiles']) {
+for (const path of ['/save', '/delete', '/move', '/restore', '/plugins', '/profiles', '/seen', '/repo']) {
   ok(`POST ${path} sem token recebe 403`, (await status('POST', path, local, '{}')) === 403);
   const foreign = { ...auth, Origin: 'https://evil.example' };
   ok(`POST ${path} de outra origem recebe 403`, (await status('POST', path, foreign, '{}')) === 403);
@@ -27,6 +27,11 @@ ok(
   'versão velha recebe 409',
   (await status('POST', '/save', auth, json({ path: skill, sha: 'x', text: 'a' }))) === 409,
 );
+for (const repo of ['../x', 'https://exemplo.dev/a/b', '--serve/x', 'a/b;id'])
+  ok(
+    `repositório inválido recebe 400: ${repo}`,
+    (await status('POST', '/repo', auth, json({ repo }))) === 400,
+  );
 ok('corpo inválido recebe 400', (await status('POST', '/save', auth, '[1]')) === 400);
 ok('sem CORS', !/access-control/i.test(readFileSync(DIST + 'scan_harness.py', 'utf8')));
 
@@ -112,7 +117,7 @@ const links = runInNewContext(
     ';({ quotes, proof })',
 );
 const doc = { type: 'skill', name: 'plan', front: '', description: '' };
-const asks = (body, type, name) => links.quotes({ ...doc, body }, { type, name });
+const asks = (body, type, name) => links.quotes({ ...doc, body }, { type, name, plain: name });
 const [step] = asks('# Plan\n\n## Finish\n\n1. Read it.\n2. Use ops:ship-it now.\n', 'skill', 'ops:ship-it');
 ok(
   'trecho: item inteiro, com o título acima',
@@ -130,7 +135,7 @@ const guard = {
   name: 'PreToolUse',
   body: '### ops, matcher: Read|Edit (timeout 5s)\n```\ncheck.sh\n```\n\n### ops, matcher: Bash\n```\nbash.sh\n```',
 };
-const fires = links.proof({ kind: 'triggers', a: guard, b: { type: 'tool', name: 'Edit' } });
+const fires = links.proof({ kind: 'triggers', a: guard, b: { type: 'tool', plain: 'Edit' } });
 ok(
   'trecho: hook mostra só o comando daquela tool',
   fires.length === 1 && fires[0].text === 'check.sh',

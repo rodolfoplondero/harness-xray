@@ -34,7 +34,7 @@ const act1 = u => {
       ? { k: 'off', label: 'Desativar plugin', cmd: `claude plugin disable ${u.key}` }
       : { k: 'how', label: 'Como remover' };
   if (u.type === 'mcp')
-    return u.paths.length && !owner(u)
+    return u.paths.length && !owner(u) && u.apps.includes('claude')
       ? { k: 'cmd', cmd: `claude mcp remove ${u.called}` }
       : { k: 'how', label: 'Como remover' };
   return isFile(u, u.paths[0] || '') && !owner(u)
@@ -109,7 +109,7 @@ const weeks = () =>
 const units = () =>
   [
     ...new Set(
-      G.nodes
+      G.main
         .filter(n => !n.off && n.type !== 'core')
         .map(unit)
         .filter(u => u && !(u.type === 'plugin' && loosePlug(u))),
@@ -183,7 +183,7 @@ const plan = () => {
       const m = members(u);
       out.push({ u, title, why, tk: weigh(m), up: health(m).score - h0.score });
     };
-  for (const n of G.nodes)
+  for (const n of G.main)
     if (n.hid && unit(n) === n)
       add(n, `Excluir ${n.name}`, 'Outra peça de mesmo nome já vale no lugar dela.');
   for (const g of G.dup.same) {
@@ -223,14 +223,14 @@ const plan = () => {
         l: [a, b],
         cmp: [a, b],
       });
-  const iss = G.nodes.filter(n => !n.off && n.issues.length && !got.has(unit(n)));
+  const iss = G.main.filter(n => !n.off && n.issues.length && !got.has(unit(n)));
   for (const n of iss)
     fix.unshift({
       t: `${n.name}: ${pl(n.issues.length, 'declaração quebrada', 'declarações quebradas')}`,
       w: n.issues.join('; '),
       l: [n],
     });
-  const txt = G.nodes.filter(
+  const txt = G.main.filter(
       n => !n.off && /skill|agent/.test(n.type) && !/subagente|sumido/.test(n.note) && !got.has(unit(n)),
     ),
     mute = txt.filter(n => n.description.length < 40),

@@ -6,7 +6,7 @@ const fields = front => {
   for (const line of front.split('\n')) {
     const pair = line.match(/^([\w-]+):\s*(.*)$/);
     if (pair) all[(key = pair[1])] = pair[2].replace(/^[|>][+-]?$|^["']|["']$/g, '');
-    else if (key && line.trim())
+    else if (key && line.trim() && line !== '---')
       all[key] += (/^\s*- /.test(line) ? ', ' : ' ') + line.trim().replace(/^- /, '');
   }
   for (const k in all) all[k] = all[k].replace(/^, |^ /, '');
