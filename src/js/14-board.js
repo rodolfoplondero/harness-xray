@@ -115,7 +115,7 @@ const wires = () => {
       }
       // o modelo chama a área, ou a área age sobre o modelo
       const inward = !LOBES[q.k].types.some(type => CALLED.test(type));
-      return `<g style="--a:var(--${q.k})"><path d="${d}"/><path class="go${inward ? ' in' : ''}" d="${d}"/><circle cx="${port[0]}" cy="${port[1]}" r="4.5"/></g>`;
+      return `<g style="--a:var(--${q.k})"><path d="${d}"/>${['go halo', 'go'].map(x => `<path class="${x}${inward ? ' in' : ''}" d="${d}"/>`).join('')}<circle cx="${port[0]}" cy="${port[1]}" r="4.5"/></g>`;
     })
     .join('');
 };

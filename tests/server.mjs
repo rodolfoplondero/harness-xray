@@ -57,13 +57,37 @@ const icons = runInNewContext(
 );
 const named = (type, name) => icons.iconOf({ type, name });
 ok('ícone: Gmail', named('mcp', 'Gmail') === 'mail');
-ok('ícone: revisor', named('agent', 'superpowers:task-reviewer') === 'eye');
-ok('ícone: "driven" não é Drive', named('agent', 'subagent-driven-development/x') === 'code');
+ok('ícone: revisor mostra o assunto', named('agent', 'superpowers:task-reviewer') === 'check');
+ok('ícone: skill de revisão', named('skill', 'code-review') === 'eye');
+ok('ícone: "driven" não é Drive', named('skill', 'subagent-driven-development') === 'code');
 ok('ícone: sem regra, vale o tipo', named('agent', 'zzz') === 'agent' && named('plugin', 'zzz') === 'plugin');
 ok(
   'ícone: toda regra tem desenho',
   icons.NAMED.every(([, name]) => icons.ICON[name]),
 );
+// ficha: cada frase da descrição vai para a parte certa
+const { roles, silent } = runInNewContext(
+  readFileSync(new URL('../src/js/04-sheet.js', import.meta.url), 'utf8') + ';({ roles, silent })',
+);
+const described = (description, more) => ({
+  type: 'skill',
+  description,
+  front: '',
+  note: '',
+  vis: '',
+  ...more,
+});
+const coach = roles(described('Coaches a team, e.g. Ops. Use when a plan is late. Do NOT use for audits.'));
+ok('ficha: o que faz', coach.does.join() === 'Coaches a team, e.g. Ops.', coach);
+ok('ficha: quando entra', coach.when.join() === 'Use when a plan is late.', coach);
+ok('ficha: quando não entra', coach.not.join() === 'Do NOT use for audits.', coach);
+ok(
+  'ficha: when_to_use conta',
+  !silent(described('Coaches a team.', { front: '---\nwhen_to_use: When a plan is late\n---' })),
+);
+ok('ficha: aponta quem não diz quando', silent(described('Coaches a team.')));
+ok('ficha: não cobra peça só sua', !silent(described('Coaches a team.', { manual: true })));
+
 // troncos: um por par de áreas, com contagem e sentido
 const bundle = runInNewContext(
   readFileSync(new URL('../src/js/02-pulse.js', import.meta.url), 'utf8') +

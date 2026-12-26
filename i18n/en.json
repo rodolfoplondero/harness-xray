@@ -783,5 +783,22 @@
  "Para revisar": "To review",
  "Ligada a": "Linked to",
  "Nenhuma peça no scan.": "No pieces in the scan.",
- "de 100 em saúde": "out of 100 in health"
+ "de 100 em saúde": "out of 100 in health",
+ "Não declara.": "Not stated.",
+ "O que faz": "What it does",
+ "Quando entra": "When it steps in",
+ "Quando você chama, por /comando.": "When you call it, by /command.",
+ "O modelo decide pela descrição. Sem isto, ele pode não chamar a peça.": "The model decides by the description. Without this, it may never call the piece.",
+ "Quando não entra": "When it stays out",
+ "Sem limite, ela pode entrar em pedidos de outra peça.": "Without a limit, it may step into requests meant for another piece.",
+ "Só pode usar": "May only use",
+ "Usa sem pedir permissão": "Uses without asking permission",
+ "Não pode usar": "May not use",
+ "Usa": "Uses",
+ "Subagente de": "Subagent of",
+ "O acessório mostra o assunto, a cor mostra a família, e os óculos marcam quem revisa.": "The accessory shows the subject, the color shows the family, and glasses mark the reviewers.",
+ "Agentes": "Agents",
+ "peça não diz quando entrar": "piece doesn't say when to step in",
+ "peças não dizem quando entrar": "pieces don't say when to step in",
+ "A descrição conta o que a peça faz, mas não quando usar. É uma estimativa por palavras-chave.": "The description says what the piece does, but not when to use it. This is a keyword-based estimate."
 }

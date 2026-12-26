@@ -517,14 +517,18 @@ button:hover {
 }
 #wires .go {
   stroke: var(--hot);
-  stroke-width: 3;
+  stroke-width: 4;
   stroke-linecap: round;
-  stroke-dasharray: 3 42;
+  stroke-dasharray: 0.1 54.9;
   opacity: 0;
   animation: go 6s linear;
 }
 #wires .in {
   animation-direction: reverse;
+}
+#wires .halo {
+  stroke-width: 12;
+  stroke-opacity: 0.22;
 }
 @keyframes go {
   from {
@@ -535,6 +539,108 @@ button:hover {
     stroke-dashoffset: -990;
     opacity: 0.8;
   }
+}
+.hd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--a);
+}
+.det .hd h2 {
+  margin: 0;
+  font-size: 24px;
+}
+.hd .meta {
+  color: inherit;
+}
+.hd > span {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+}
+.hd > span .ic {
+  margin: 0;
+  width: 30px;
+  height: 30px;
+}
+.sheet {
+  margin: 8px 0;
+}
+.sheet > div {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.sheet > div:first-child {
+  border: 0;
+  font-size: 19px;
+  line-height: 1.4;
+}
+.sheet dt {
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--soft);
+}
+.sheet dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.no {
+  color: var(--hot);
+}
+.bot {
+  flex: none;
+  width: 72px;
+  height: 70px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bot .scr {
+  fill: var(--ink);
+}
+.bot .eye {
+  stroke: var(--bg);
+  stroke-width: 2.4;
+}
+.gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.gal button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 8px;
+  line-height: 1.25;
+}
+.gal b {
+  margin: 6px 0 2px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.gal span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 .tiles {
   position: relative;
@@ -1530,6 +1636,9 @@ const ICON = {
   phone: 'M7 3H17V21H7ZM11 18H13',
   plugin: 'M4 8L12 3L20 8V16L12 21L4 16ZM4 8L12 12L20 8M12 12V21',
   search: 'M4 10A6 6 0 1 0 16 10A6 6 0 1 0 4 10M15 15L21 21',
+  loop: 'M20 12A8 8 0 1 1 17 6M17 2V6H13',
+  scale: 'M12 3V20M7 20H17M4 7H20M4 7L1 14H7ZM20 7L17 14H23Z',
+  star: 'M12 2L15 9L22 9.5L16.5 14L18.5 21L12 17L5.5 21L7.5 14L2 9.5L9 9Z',
   skill: 'M12 3L14 10L21 12L14 14L12 21L10 14L3 12L10 10Z',
   slides: 'M3 5H21V16H3ZM12 16V21M8 21H16',
   sound: 'M4 10V14M8 6V18M12 3V21M16 7V17M20 10V14',
@@ -1539,7 +1648,11 @@ const ICON = {
 };
 // o nome decide o ícone: vale a primeira regra que casar; sem regra, vale o ícone do tipo
 const NAMED = [
-  [/review|critique|audit|grader|comparator/, 'eye'],
+  [/^re-/, 'loop'],
+  [/review|critique|audit/, 'eye'],
+  [/grader|score|rating/, 'star'],
+  [/comparator|compare/, 'scale'],
+  [/\bplan/, 'flag'],
   [/mail|outlook/, 'mail'],
   [/calendar|agenda/, 'calendar'],
   [/sheet|excel|xlsx|csv|airtable/, 'table'],
@@ -1559,7 +1672,6 @@ const NAMED = [
   [/artifact/, 'layers'],
   [/tick|todo|task|linear|jira|asana|productiv/, 'check'],
   [/learn|context7|research/, 'book'],
-  [/plan/, 'flag'],
   [/search|explore|debug/, 'search'],
   [/human|people|profile/, 'person'],
   [/writ|style|copy|prose|text/, 'text'],
@@ -1571,9 +1683,15 @@ const NAMED = [
 const BADGE = /^(plugin|agent|mcp)$/; // peças que se reconhecem pelo ícone, mesmo com o mapa inteiro na tela
 const iconOf = n => {
   if (n.type === 'core') return '';
-  const name = n.name.split(':').pop().toLowerCase(),
+  // agentes: vale o último trecho do nome, e o assunto em vez do olho, que no robô vira óculos
+  const agent = n.type === 'agent',
+    name = n.name
+      .split(agent ? /[:/]/ : ':')
+      .pop()
+      .toLowerCase(),
     named =
-      /^(plugin|agent|mcp|skill|command|workflow)$/.test(n.type) && NAMED.find(([rule]) => rule.test(name));
+      /^(plugin|agent|mcp|skill|command|workflow)$/.test(n.type) &&
+      NAMED.find(([rule, icon]) => rule.test(name) && !(agent && icon === 'eye'));
   return named
     ? named[1]
     : ICON[n.type]
@@ -1635,7 +1753,7 @@ const clean = raw => {
       risks: arr(n.risks)
         .filter(x => x && x.text)
         .map(x => ({
-          level: /^(high|medium|low)$/.test(x.level) ? x.level : 'baixo',
+          level: /^(high|medium|low)$/.test(x.level) ? x.level : 'low',
           text: String(x.text),
           path: String(x.path ?? ''),
         })),
@@ -1977,7 +2095,7 @@ const drawPulses = (now, px) => {
   const seconds = (now - began) / 1000,
     fade = PULSE.glow * Math.min(1, seconds / 0.6, (ends - now) / 1200),
     dot = (on ? 1.8 : 1.2) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
-    heads = new Path2D();
+    points = [];
   for (let s = 0; s < PULSE.steps; s++) {
     const band = new Path2D();
     for (const p of pulses) {
@@ -1989,8 +2107,7 @@ const drawPulses = (now, px) => {
       band.moveTo(...along(p, start));
       band.lineTo(...head);
       if (!s) {
-        heads.moveTo(head[0] + dot, head[1]);
-        heads.arc(...head, dot, 0, 7);
+        points.push(head);
       }
     }
     c.globalAlpha = fade * (1 - s / PULSE.steps) ** 1.5;
@@ -1998,9 +2115,21 @@ const drawPulses = (now, px) => {
     c.lineWidth = px * (3.2 - 0.3 * s);
     c.stroke(band);
   }
-  c.globalAlpha = fade;
-  c.fillStyle = '#fff';
-  c.fill(heads);
+  // halo em volta da cabeça de cada pulso, menor quando há muitos
+  const discs = (r, color, alpha) => {
+    const p = new Path2D();
+    for (const [x, y] of points) {
+      p.moveTo(x + r, y);
+      p.arc(x, y, r, 0, 7);
+    }
+    c.globalAlpha = fade * alpha;
+    c.fillStyle = color;
+    c.fill(p);
+  };
+  const halo = (pulses.length > 150 ? 0.6 : 1) * px;
+  discs(8 * halo, C.hot, 0.16);
+  discs(4.8 * halo, C.hot, 0.32);
+  discs(dot, '#fff', 1);
   return true;
 };
 
@@ -2220,11 +2349,34 @@ const curve = (p, e) => {
 let dpr = 1;
 // raio desenhado: quem tem ícone próprio nunca fica pequeno demais para reconhecer
 const radius = (n, px) => Math.max(n.r, BADGE.test(n.type) ? 7.5 * px : 0) * (n === sel ? 1.35 : 1);
+const faces = {};
+const drawRobot = (n, f) => {
+  const part = k => (faces[k] ??= new Path2D(FACE[k]));
+  c.translate(n.x - 32 * f, n.y - 32 * f);
+  c.scale(f, f);
+  c.lineWidth = 2.4;
+  c.strokeStyle = C.bg;
+  c.stroke(part('ears'));
+  c.fillStyle = C[hueOf(n)];
+  c.fill(part('head'));
+  c.stroke(part('head'));
+  c.fillStyle = C.ink;
+  c.fill(part('screen'));
+  c.stroke(part(reviews(n) ? 'glasses' : 'eyes'));
+  c.translate(21.5, 1);
+  c.scale(0.875, 0.875);
+  c.stroke((faces[`top ${n.icon}`] ??= new Path2D(topOf(n))));
+};
 const drawIcon = (n, px) => {
   const r = radius(n, px);
   if (!n.icon || r < 7 * px) return;
   const f = r / 17.5;
   c.save();
+  if (n.type === 'agent' && !n.off && r > 17 * px) {
+    drawRobot(n, r / 42); // de perto, há espaço para o robô inteiro
+    c.restore();
+    return;
+  }
   c.translate(n.x - 12 * f, n.y - 12 * f);
   c.scale(f, f);
   c.strokeStyle = n.off && n !== sel ? C[n.lobe + 'N'] : C.bg;
@@ -2525,6 +2677,104 @@ const view = k => {
   else if (k === 'mapa') document.querySelector('.vw').scrollIntoView();
 };
 
+/* ---- Ficha: o que a peça faz, quando entra e quando não entra, com o texto do próprio arquivo ---- */
+// campos simples do frontmatter; listas em YAML viram texto separado por vírgula
+const fields = front => {
+  const all = {};
+  let key = '';
+  for (const line of front.split('\n')) {
+    const pair = line.match(/^([\w-]+):\s*(.*)$/);
+    if (pair) all[(key = pair[1])] = pair[2].replace(/^[|>][+-]?$|^["']|["']$/g, '');
+    else if (key && line.trim())
+      all[key] += (/^\s*- /.test(line) ? ', ' : ' ') + line.trim().replace(/^- /, '');
+  }
+  for (const k in all) all[k] = all[k].replace(/^, |^ /, '');
+  return all;
+};
+const LIMIT =
+  /^(do not|don['’]t|never|not (for|if|when|a)\b|skip\b|avoid\b|however\b.*\b(instead|do not|don['’]t)|não\b|nunca\b)/i;
+const ENTRY =
+  /^(when|whenever|quando|sempre que|triggers?\b|acion)|\b(also |always |must )?use (only|this|it|when|whenever|for|if|after|before|proactively|any time)\b|\buse (quando|para|sempre|ao)\b|\b(trigger (with|on|when|especially)|read this (skill )?(before|first)|before (any|the first)|when (the user|they|you|asked|building|creating|working)|antes de)\b/i;
+// cada frase da descrição vai para uma das três partes; a separação é por palavras-chave
+const roles = n => {
+  const out = { does: [], when: [], not: [] },
+    text =
+      n.note === 'subagente' ? '' : [n.description, fields(n.front).when_to_use].filter(Boolean).join('\n');
+  if (!text) out.does.push(n.description);
+  for (const raw of text.split(/(?<=[.!?])(?<!\b(?:e\.g|i\.e|vs|etc|ex)\.)\s+(?=[A-ZÀ-Ý"“(])|\n+/)) {
+    const s = raw.trim();
+    if (s) out[LIMIT.test(s) ? 'not' : ENTRY.test(s) ? 'when' : 'does'].push(s);
+  }
+  return out;
+};
+const SHEET = /^(skill|agent|command)$/;
+const NOTED = /^(app|subagente|sumido|remoto)$/; // o texto destas é do scanner, não de um arquivo: nada a cobrar
+const judged = n => SHEET.test(n.type) && n.description && !NOTED.test(n.note);
+const silent = n =>
+  judged(n) && n.type !== 'command' && n.vis !== 'user-invocable-only' && !n.manual && !roles(n).when.length;
+const sheet = n => {
+  const p = roles(n),
+    f = fields(n.front),
+    row = (title, html) => (html ? `<div><dt>${title}</dt><dd>${html}</dd></div>` : ''),
+    none = why => `<b class="no">Not stated.</b> ${why}`,
+    text = list => list.map(esc).join(' '),
+    by = n.manual || n.vis === 'user-invocable-only' || n.type === 'command',
+    uses = n.links.filter(e => e.kind === 'references' && e.a === n).map(e => e.b);
+  return `<dl class="sheet">${row("What it does", text(p.does))}${row(
+    "When it steps in",
+    text(p.when) ||
+      (judged(n) &&
+        (by
+          ? "When you call it, by /command."
+          : none("The model decides by the description. Without this, it may never call the piece."))),
+  )}${row("When it stays out", text(p.not) || (judged(n) && !by && none("Without a limit, it may step into requests meant for another piece.")))}${
+    n.type === 'agent'
+      ? row("May only use", esc(f.tools || ''))
+      : row("Uses without asking permission", esc(f['allowed-tools'] || ''))
+  }${row("May not use", esc(f.disallowedTools || f['disallowed-tools'] || ''))}${row("Model", esc(f.model || ''))}${row(
+    "Uses",
+    uses.length &&
+      `<div class="chips">${uses
+        .slice(0, 8)
+        .map(x => btn(x))
+        .join('')}</div>`,
+  )}</dl>`;
+};
+
+/* ---- Galeria: um robô por agente. O acessório diz o assunto, a cor diz a família e os óculos marcam quem revisa ---- */
+const reviews = n => /review|critique|audit/.test(n.name.split(/[:/]/).pop());
+const hueOf = n => {
+  if (reviews(n)) return 'occipital';
+  const hues = Object.keys(LOBES).filter(k => k !== 'occipital'),
+    family = n.name.replace(/\/[^/]*$/, '');
+  return hues[[...family].reduce((h, x) => (h * 31 + x.charCodeAt()) % 997, 7) % hues.length];
+};
+const FACE = {
+  ears: 'M8 33V45M56 33V45M4 39H8M56 39H60',
+  head: 'M21 25H43A11 11 0 0 1 54 36V48A11 11 0 0 1 43 59H21A11 11 0 0 1 10 48V36A11 11 0 0 1 21 25Z',
+  screen: 'M23 33H41A6 6 0 0 1 47 39V44A6 6 0 0 1 41 50H23A6 6 0 0 1 17 44V39A6 6 0 0 1 23 33Z',
+  eyes: 'M26 39V44M38 39V44',
+  glasses:
+    'M20.9 41.5A4.6 4.6 0 1 0 30.1 41.5A4.6 4.6 0 1 0 20.9 41.5M33.9 41.5A4.6 4.6 0 1 0 43.1 41.5A4.6 4.6 0 1 0 33.9 41.5M30.1 41.5H33.9',
+};
+const topOf = n => (n.icon === 'agent' ? 'M12 12V22M9 9A3 3 0 1 0 15 9A3 3 0 1 0 9 9' : ICON[n.icon]);
+const robot = n =>
+  `<svg class="bot" viewBox="0 0 64 62" aria-hidden="true"><path d="${topOf(n)}" transform="translate(21.5 1) scale(.875)"/><path d="${FACE.ears}"/><path d="${FACE.head}" fill="var(--${hueOf(n)})"/><path class="scr" d="${FACE.screen}"/><path class="eye" d="${reviews(n) ? FACE.glasses : FACE.eyes}"/></svg>`;
+const gallery = list =>
+  `<div class="gal">${list
+    .map(n => {
+      const from = n.note === 'subagente' && n.name.replace(/\/[^/]*$/, ''),
+        line = from
+          ? `Subagent of ${esc(from.split(':').pop())}`
+          : esc(roles(n).does[0] || n.description || '');
+      return `<button data-id="${esc(n.id)}">${robot(n)}<b>${esc(n.label.replace(/-prompt$/, ''))}</b><span>${line}</span></button>`;
+    })
+    .join('')}</div>`;
+const agentTab = () => {
+  const list = G.nodes.filter(n => n.type === 'agent').sort((a, b) => b.uses - a.uses);
+  return `<div class="det"><h2 class="sec">${pl(list.length, "agent", "agents")}</h2><p class="meta">The accessory shows the subject, the color shows the family, and glasses mark the reviewers.</p>${gallery(list)}</div>`;
+};
+
 /* ---- Painel leitor ---- */
 const inline = s =>
   s
@@ -2707,16 +2957,16 @@ const panel = () => {
           `<div class="path"><code title="${esc(p)}">${esc(tiny(p)).replace(/\//g, '/<wbr>')}</code>${isFile(sel, p) ? `<button data-file="${esc(p)}">Read</button>` : ''}${G.home && G.editor && /^[~/]|^[A-Za-z]:/.test(p) && !sel.note ? `<a href="${esc(editor(p))}">Editor</a>` : ''}<button data-p="${i}" aria-label="Copy full path">Copy</button></div>`,
       )
       .join('');
-    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? "Back" : "Close"}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? "Read and edit" : sel.body || sel.front ? "Read in full" : "Open"}</button>` : ''}${narrow.matches || onBoard() ? "<button class=\"gomap\" data-map>Map</button>" : ''}</div><h2>${icon(sel)}${esc(sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>
+    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? "Back" : "Close"}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? "Read and edit" : sel.body || sel.front ? "Read in full" : "Open"}</button>` : ''}${narrow.matches || onBoard() ? "<button class=\"gomap\" data-map>Map</button>" : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problem:</b> ${esc(x)}</p>`).join('')}
-  ${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risk</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
+  ${SHEET.test(sel.type) ? sheet(sel) : ''}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risk</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
   ${sel.type !== 'core' && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? "Remove from simulation" : unit(sel) === sel ? "Simulate removal" : `Simulate without ${esc(unit(sel).name)}`}</button></div>` : ''}
   ${sel.paths.length > 2 ? `<details><summary>Files (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? "Files" : sel.type === 'plugin' ? "Folder" : "File"}</h3>${files}`}
   ${sel.files.length ? `<details><summary>Other files (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
   ${NOTE[sel.note] && sel.note !== 'arquivo' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memoria' && !sel.body ? " The text didn't come with this scan." : ''}</p>` : ''}
   ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? "The model sees only this skill's name." : "Only you call this skill, with /command."}</p>` : ''}
   ${sel.type !== 'core' && how(sel) ? `<details class="how"><summary>How to change or remove it</summary><p>${how(sel)}</p></details>` : ''}
-  ${sel.description ? `<h3>Description</h3><p>${esc(sel.description)}</p>` : ''}
+  ${!SHEET.test(sel.type) && sel.description ? `<h3>Description</h3><p>${esc(sel.description)}</p>` : ''}
   ${
     total
       ? `<details><summary>Connections${kind ? `: only “${KIND[kind]}”` : ''} (${total})</summary>${Object.entries(
@@ -2736,11 +2986,17 @@ const panel = () => {
   } else if (hits || lobeSel) {
     const l = hits ? [...hits] : G.nodes.filter(n => n.lobe === lobeSel);
     l.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
-    s.innerHTML = `<div class="det"><button id="back">All areas</button><h2>${hits ? `${l.length} ${l.length === 1 ? "result" : "results"}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}<div class="chips">${l.map(n => btn(n, n.uses ? ` ×${n.uses}` : '')).join('') || "Nothing found. Try part of the name."}</div></div>`;
+    s.innerHTML = `<div class="det"><button id="back">All areas</button><h2>${hits ? `${l.length} ${l.length === 1 ? "result" : "results"}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
+      l
+        .filter(n => hits || n.type !== 'agent')
+        .map(n => btn(n, n.uses ? ` ×${n.uses}` : ''))
+        .join('') || (hits ? "Nothing found. Try part of the name." : '')
+    }</div></div>`;
   } else if (look)
     s.innerHTML = `<div class="det"><button id="back">Back</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Show on map</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
   else if (tab === 'resumo') s.innerHTML = tabs() + summary();
   else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
+  else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
   else if (tab === 'dup') s.innerHTML = tabs() + dupTab();
   else if (tab === 'risco') s.innerHTML = tabs() + riskTab();
   else if (tab === 'plano') s.innerHTML = tabs() + planTab();
@@ -2774,6 +3030,7 @@ const UNDER = {
   sim: 'plano',
   risco: 'diag',
   plug: 'lobos',
+  agt: 'lobos',
   dup: 'diag',
   nome: 'diag',
 }; // listas que moram dentro de outra aba
@@ -2792,10 +3049,11 @@ const tabs = () => {
     ]
       .map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${up === k}">${l}</button>`)
       .join('')}</div>` +
-    (up === 'lobos' && G.nodes.some(n => n.type === 'plugin')
+    (up === 'lobos' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
       ? seg([
           ['lobos', "By area"],
           ['plug', "By plugin"],
+          ['agt', "Agents"],
           ['perfil', "Profiles"],
         ])
       : up === 'plano'
@@ -4000,6 +4258,14 @@ const summary = () => {
           "Every piece has a description",
           "The model can decide when to use each skill and agent.",
         );
+  const vague = sk.filter(n => silent(n) && n.description.length >= 40);
+  if (vague.length)
+    add(
+      bad,
+      pl(vague.length, "piece doesn't say when to step in", "pieces don't say when to step in"),
+      "The description says what the piece does, but not when to use it. This is a keyword-based estimate.",
+      { list: vague },
+    );
   const loud = sk.filter(n => LOUD.test(n.description));
   if (loud.length)
     add(
@@ -4242,7 +4508,7 @@ const wires = () => {
       }
       // o modelo chama a área, ou a área age sobre o modelo
       const inward = !LOBES[q.k].types.some(type => CALLED.test(type));
-      return `<g style="--a:var(--${q.k})"><path d="${d}"/><path class="go${inward ? ' in' : ''}" d="${d}"/><circle cx="${port[0]}" cy="${port[1]}" r="4.5"/></g>`;
+      return `<g style="--a:var(--${q.k})"><path d="${d}"/>${['go halo', 'go'].map(x => `<path class="${x}${inward ? ' in' : ''}" d="${d}"/>`).join('')}<circle cx="${port[0]}" cy="${port[1]}" r="4.5"/></g>`;
     })
     .join('');
 };

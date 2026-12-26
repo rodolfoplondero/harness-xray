@@ -48,7 +48,7 @@ const clean = raw => {
       risks: arr(n.risks)
         .filter(x => x && x.text)
         .map(x => ({
-          level: /^(high|medium|low)$/.test(x.level) ? x.level : 'baixo',
+          level: /^(high|medium|low)$/.test(x.level) ? x.level : 'low',
           text: String(x.text),
           path: String(x.path ?? ''),
         })),

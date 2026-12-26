@@ -165,12 +165,21 @@ const fps = await p.evaluate(
   [cx, cy],
 );
 console.log('fps zoom (CPU, sem GPU)', fps);
+await p.keyboard.press('Escape');
+await p.click('[data-tab=lobos]');
+await p.click('[data-tab=agt]');
+await shot(p, 's-agentes');
+ok('galeria: um robô por agente', (await p.locator('.gal .bot').count()) > 1);
+await p.locator('.gal button').first().click();
+ok('ficha abre pela galeria', (await p.textContent('.sheet')).includes('O que faz'));
+await shot(p, 's-ficha');
+await p.keyboard.press('Escape');
 await p.click('[data-v=cartoes]');
 await sleep(300);
 await shot(p, 's-cartoes');
 ok('cartões: um por área', (await p.locator('.tile').count()) === 9);
 ok('cartões: um fio por área', (await p.locator('#wires circle').count()) === 9);
-ok('cartões: todo fio pulsa', (await p.locator('#wires .go').count()) === 9);
+ok('cartões: todo fio pulsa', (await p.locator('#wires .halo').count()) === 9);
 ok('cartões no lugar do mapa', !(await p.isVisible('#cv')));
 const name = (await p.locator('.br span').first().textContent()).trim();
 await p.locator('.br').first().click();
@@ -239,10 +248,10 @@ await m.tap('[data-tab=lobos]');
 await m.tap('#side [data-lobe=occipital]');
 await shot(m, 'm-ag');
 for (const [b, x] of [
-  ['outra-skill/juiz', /PROMPTDOJUIZ/],
-  [/^Plan$/, /embutido/],
+  ['juiz', /PROMPTDOJUIZ/],
+  [/^Plan/, /embutido/],
 ]) {
-  await m.locator('#side .chips button').filter({ hasText: b }).first().tap();
+  await m.locator('#side :is(.chips, .gal) button').filter({ hasText: b }).first().tap();
   await m.tap('[data-open]');
   await sleep(150);
   await shot(m, `m-ag-${String(b).length}`);

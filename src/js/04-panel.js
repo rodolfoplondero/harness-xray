@@ -180,16 +180,16 @@ const panel = () => {
           `<div class="path"><code title="${esc(p)}">${esc(tiny(p)).replace(/\//g, '/<wbr>')}</code>${isFile(sel, p) ? `<button data-file="${esc(p)}">Ler</button>` : ''}${G.home && G.editor && /^[~/]|^[A-Za-z]:/.test(p) && !sel.note ? `<a href="${esc(editor(p))}">Editor</a>` : ''}<button data-p="${i}" aria-label="Copiar caminho completo">Copiar</button></div>`,
       )
       .join('');
-    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div><h2>${icon(sel)}${esc(sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>
+    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problema:</b> ${esc(x)}</p>`).join('')}
-  ${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
+  ${SHEET.test(sel.type) ? sheet(sel) : ''}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
   ${sel.type !== 'core' && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
   ${sel.paths.length > 2 ? `<details><summary>Arquivos (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Arquivos' : sel.type === 'plugin' ? 'Pasta' : 'Arquivo'}</h3>${files}`}
   ${sel.files.length ? `<details><summary>Outros arquivos (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
   ${NOTE[sel.note] && sel.note !== 'arquivo' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memoria' && !sel.body ? ' O texto não veio neste scan.' : ''}</p>` : ''}
   ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? 'O modelo vê só o nome desta skill.' : 'Só você chama esta skill, por /comando.'}</p>` : ''}
   ${sel.type !== 'core' && how(sel) ? `<details class="how"><summary>Como modificar ou remover</summary><p>${how(sel)}</p></details>` : ''}
-  ${sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}
+  ${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}
   ${
     total
       ? `<details><summary>Conexões${kind ? `: só “${KIND[kind]}”` : ''} (${total})</summary>${Object.entries(
@@ -209,11 +209,17 @@ const panel = () => {
   } else if (hits || lobeSel) {
     const l = hits ? [...hits] : G.nodes.filter(n => n.lobe === lobeSel);
     l.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
-    s.innerHTML = `<div class="det"><button id="back">Todas as áreas</button><h2>${hits ? `${l.length} ${l.length === 1 ? 'resultado' : 'resultados'}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}<div class="chips">${l.map(n => btn(n, n.uses ? ` ×${n.uses}` : '')).join('') || 'Nada encontrado. Tente parte do nome.'}</div></div>`;
+    s.innerHTML = `<div class="det"><button id="back">Todas as áreas</button><h2>${hits ? `${l.length} ${l.length === 1 ? 'resultado' : 'resultados'}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
+      l
+        .filter(n => hits || n.type !== 'agent')
+        .map(n => btn(n, n.uses ? ` ×${n.uses}` : ''))
+        .join('') || (hits ? 'Nada encontrado. Tente parte do nome.' : '')
+    }</div></div>`;
   } else if (look)
     s.innerHTML = `<div class="det"><button id="back">Voltar</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Ver no mapa</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
   else if (tab === 'resumo') s.innerHTML = tabs() + summary();
   else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
+  else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
   else if (tab === 'dup') s.innerHTML = tabs() + dupTab();
   else if (tab === 'risco') s.innerHTML = tabs() + riskTab();
   else if (tab === 'plano') s.innerHTML = tabs() + planTab();
@@ -247,6 +253,7 @@ const UNDER = {
   sim: 'plano',
   risco: 'diag',
   plug: 'lobos',
+  agt: 'lobos',
   dup: 'diag',
   nome: 'diag',
 }; // listas que moram dentro de outra aba
@@ -265,10 +272,11 @@ const tabs = () => {
     ]
       .map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${up === k}">${l}</button>`)
       .join('')}</div>` +
-    (up === 'lobos' && G.nodes.some(n => n.type === 'plugin')
+    (up === 'lobos' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
       ? seg([
           ['lobos', 'Por área'],
           ['plug', 'Por plugin'],
+          ['agt', 'Agentes'],
           ['perfil', 'Perfis'],
         ])
       : up === 'plano'

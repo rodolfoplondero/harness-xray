@@ -29,6 +29,9 @@ const ICON = {
   phone: 'M7 3H17V21H7ZM11 18H13',
   plugin: 'M4 8L12 3L20 8V16L12 21L4 16ZM4 8L12 12L20 8M12 12V21',
   search: 'M4 10A6 6 0 1 0 16 10A6 6 0 1 0 4 10M15 15L21 21',
+  loop: 'M20 12A8 8 0 1 1 17 6M17 2V6H13',
+  scale: 'M12 3V20M7 20H17M4 7H20M4 7L1 14H7ZM20 7L17 14H23Z',
+  star: 'M12 2L15 9L22 9.5L16.5 14L18.5 21L12 17L5.5 21L7.5 14L2 9.5L9 9Z',
   skill: 'M12 3L14 10L21 12L14 14L12 21L10 14L3 12L10 10Z',
   slides: 'M3 5H21V16H3ZM12 16V21M8 21H16',
   sound: 'M4 10V14M8 6V18M12 3V21M16 7V17M20 10V14',
@@ -38,7 +41,11 @@ const ICON = {
 };
 // o nome decide o ícone: vale a primeira regra que casar; sem regra, vale o ícone do tipo
 const NAMED = [
-  [/review|critique|audit|grader|comparator/, 'eye'],
+  [/^re-/, 'loop'],
+  [/review|critique|audit/, 'eye'],
+  [/grader|score|rating/, 'star'],
+  [/comparator|compare/, 'scale'],
+  [/\bplan/, 'flag'],
   [/mail|outlook/, 'mail'],
   [/calendar|agenda/, 'calendar'],
   [/sheet|excel|xlsx|csv|airtable/, 'table'],
@@ -58,7 +65,6 @@ const NAMED = [
   [/artifact/, 'layers'],
   [/tick|todo|task|linear|jira|asana|productiv/, 'check'],
   [/learn|context7|research/, 'book'],
-  [/plan/, 'flag'],
   [/search|explore|debug/, 'search'],
   [/human|people|profile/, 'person'],
   [/writ|style|copy|prose|text/, 'text'],
@@ -70,9 +76,15 @@ const NAMED = [
 const BADGE = /^(plugin|agent|mcp)$/; // peças que se reconhecem pelo ícone, mesmo com o mapa inteiro na tela
 const iconOf = n => {
   if (n.type === 'core') return '';
-  const name = n.name.split(':').pop().toLowerCase(),
+  // agentes: vale o último trecho do nome, e o assunto em vez do olho, que no robô vira óculos
+  const agent = n.type === 'agent',
+    name = n.name
+      .split(agent ? /[:/]/ : ':')
+      .pop()
+      .toLowerCase(),
     named =
-      /^(plugin|agent|mcp|skill|command|workflow)$/.test(n.type) && NAMED.find(([rule]) => rule.test(name));
+      /^(plugin|agent|mcp|skill|command|workflow)$/.test(n.type) &&
+      NAMED.find(([rule, icon]) => rule.test(name) && !(agent && icon === 'eye'));
   return named
     ? named[1]
     : ICON[n.type]

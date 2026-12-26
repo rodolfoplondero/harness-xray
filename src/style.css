@@ -508,14 +508,18 @@ button:hover {
 }
 #wires .go {
   stroke: var(--hot);
-  stroke-width: 3;
+  stroke-width: 4;
   stroke-linecap: round;
-  stroke-dasharray: 3 42;
+  stroke-dasharray: 0.1 54.9;
   opacity: 0;
   animation: go 6s linear;
 }
 #wires .in {
   animation-direction: reverse;
+}
+#wires .halo {
+  stroke-width: 12;
+  stroke-opacity: 0.22;
 }
 @keyframes go {
   from {
@@ -526,6 +530,108 @@ button:hover {
     stroke-dashoffset: -990;
     opacity: 0.8;
   }
+}
+.hd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--a);
+}
+.det .hd h2 {
+  margin: 0;
+  font-size: 24px;
+}
+.hd .meta {
+  color: inherit;
+}
+.hd > span {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+}
+.hd > span .ic {
+  margin: 0;
+  width: 30px;
+  height: 30px;
+}
+.sheet {
+  margin: 8px 0;
+}
+.sheet > div {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.sheet > div:first-child {
+  border: 0;
+  font-size: 19px;
+  line-height: 1.4;
+}
+.sheet dt {
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--soft);
+}
+.sheet dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.no {
+  color: var(--hot);
+}
+.bot {
+  flex: none;
+  width: 72px;
+  height: 70px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bot .scr {
+  fill: var(--ink);
+}
+.bot .eye {
+  stroke: var(--bg);
+  stroke-width: 2.4;
+}
+.gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.gal button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 8px;
+  line-height: 1.25;
+}
+.gal b {
+  margin: 6px 0 2px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.gal span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 .tiles {
   position: relative;

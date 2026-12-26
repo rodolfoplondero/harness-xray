@@ -75,6 +75,7 @@
  "f\"{read_json(manifest).get('name') or manifest.parent.parent.name}@synced\"",
  "f\"{read_json(root / '.claude-plugin/plugin.json').get('name') or root.name}@synced\"",
  "fix bug",
+ "go halo",
  "job jobs",
  "keyboard shortcut keybindings",
  "mobile phone android iphone",

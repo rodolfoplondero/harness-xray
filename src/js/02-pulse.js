@@ -47,7 +47,7 @@ const drawPulses = (now, px) => {
   const seconds = (now - began) / 1000,
     fade = PULSE.glow * Math.min(1, seconds / 0.6, (ends - now) / 1200),
     dot = (on ? 1.8 : 1.2) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
-    heads = new Path2D();
+    points = [];
   for (let s = 0; s < PULSE.steps; s++) {
     const band = new Path2D();
     for (const p of pulses) {
@@ -59,8 +59,7 @@ const drawPulses = (now, px) => {
       band.moveTo(...along(p, start));
       band.lineTo(...head);
       if (!s) {
-        heads.moveTo(head[0] + dot, head[1]);
-        heads.arc(...head, dot, 0, 7);
+        points.push(head);
       }
     }
     c.globalAlpha = fade * (1 - s / PULSE.steps) ** 1.5;
@@ -68,8 +67,20 @@ const drawPulses = (now, px) => {
     c.lineWidth = px * (3.2 - 0.3 * s);
     c.stroke(band);
   }
-  c.globalAlpha = fade;
-  c.fillStyle = '#fff';
-  c.fill(heads);
+  // halo em volta da cabeça de cada pulso, menor quando há muitos
+  const discs = (r, color, alpha) => {
+    const p = new Path2D();
+    for (const [x, y] of points) {
+      p.moveTo(x + r, y);
+      p.arc(x, y, r, 0, 7);
+    }
+    c.globalAlpha = fade * alpha;
+    c.fillStyle = color;
+    c.fill(p);
+  };
+  const halo = (pulses.length > 150 ? 0.6 : 1) * px;
+  discs(8 * halo, C.hot, 0.16);
+  discs(4.8 * halo, C.hot, 0.32);
+  discs(dot, '#fff', 1);
   return true;
 };

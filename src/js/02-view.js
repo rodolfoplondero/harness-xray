@@ -174,11 +174,34 @@ const curve = (p, e) => {
 let dpr = 1;
 // raio desenhado: quem tem ícone próprio nunca fica pequeno demais para reconhecer
 const radius = (n, px) => Math.max(n.r, BADGE.test(n.type) ? 7.5 * px : 0) * (n === sel ? 1.35 : 1);
+const faces = {};
+const drawRobot = (n, f) => {
+  const part = k => (faces[k] ??= new Path2D(FACE[k]));
+  c.translate(n.x - 32 * f, n.y - 32 * f);
+  c.scale(f, f);
+  c.lineWidth = 2.4;
+  c.strokeStyle = C.bg;
+  c.stroke(part('ears'));
+  c.fillStyle = C[hueOf(n)];
+  c.fill(part('head'));
+  c.stroke(part('head'));
+  c.fillStyle = C.ink;
+  c.fill(part('screen'));
+  c.stroke(part(reviews(n) ? 'glasses' : 'eyes'));
+  c.translate(21.5, 1);
+  c.scale(0.875, 0.875);
+  c.stroke((faces[`top ${n.icon}`] ??= new Path2D(topOf(n))));
+};
 const drawIcon = (n, px) => {
   const r = radius(n, px);
   if (!n.icon || r < 7 * px) return;
   const f = r / 17.5;
   c.save();
+  if (n.type === 'agent' && !n.off && r > 17 * px) {
+    drawRobot(n, r / 42); // de perto, há espaço para o robô inteiro
+    c.restore();
+    return;
+  }
   c.translate(n.x - 12 * f, n.y - 12 * f);
   c.scale(f, f);
   c.strokeStyle = n.off && n !== sel ? C[n.lobe + 'N'] : C.bg;

@@ -90,6 +90,14 @@ const summary = () => {
           'Todas as peças têm descrição',
           'O modelo consegue decidir quando usar cada skill e agente.',
         );
+  const vague = sk.filter(n => silent(n) && n.description.length >= 40);
+  if (vague.length)
+    add(
+      bad,
+      pl(vague.length, 'peça não diz quando entrar', 'peças não dizem quando entrar'),
+      'A descrição conta o que a peça faz, mas não quando usar. É uma estimativa por palavras-chave.',
+      { list: vague },
+    );
   const loud = sk.filter(n => LOUD.test(n.description));
   if (loud.length)
     add(
