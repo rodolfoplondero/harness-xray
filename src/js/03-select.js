@@ -11,9 +11,9 @@ let lit0 = '';
 // na seleção, pulsam as conexões dela; ao abrir o mapa, os troncos, por pouco tempo
 const flow = () =>
   lit0
-    ? fire(called(G.edges.filter(lit)), PULSE.pick)
+    ? fire(courses(G.edges.filter(lit)), PULSE.pick)
     : fire(
-        trunks.filter(t => t.way).map(t => ({ e: t, back: t.way < 0 })),
+        trunks.map(t => ({ e: t, back: t.way < 0 })),
         PULSE.open,
       );
 const focus = () => {

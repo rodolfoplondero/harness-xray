@@ -510,9 +510,12 @@ button:hover {
   stroke: var(--hot);
   stroke-width: 3;
   stroke-linecap: round;
-  stroke-dasharray: 3 107;
+  stroke-dasharray: 3 42;
   opacity: 0;
   animation: go 6s linear;
+}
+#wires .in {
+  animation-direction: reverse;
 }
 @keyframes go {
   from {

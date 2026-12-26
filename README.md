@@ -27,7 +27,7 @@ python3 plugin/en/scan_harness.py --serve --usage --project ~/dev/my-app
 
 ## What it does
 
-- **Map**: at rest, one trunk joins each pair of areas, thicker when it carries more connections. Zoom in or pick a piece to see its own lines. When you pick one, trains of light pulses run from each piece to the ones it calls. Every plugin, agent and MCP has an icon, chosen by its name.
+- **Map**: at rest, one trunk joins each pair of areas, thicker when it carries more connections. Zoom in or pick a piece to see its own lines. When you pick one, trains of light pulses run from each piece to the ones it calls or acts on. Every plugin, agent and MCP has an icon, chosen by its name.
 - **Cards**: the same harness as a floor plan, with one card per area: total, most used pieces, what to review and which areas it links to.
 - **Health score**: 0 to 100, with the points each problem costs. The criteria are this tool's own, so use the score to compare your harness with itself.
 - **Duplicates and conflicts**: repeated texts and similar descriptions from different sources, and pieces with the same name, with the one Claude Code really uses.

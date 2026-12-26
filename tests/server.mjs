@@ -36,24 +36,21 @@ const refused = await readonly.request('POST', '/delete', readonly.auth, json({ 
 ok('somente leitura não exclui', refused[0] === 403 && existsSync(home + '/.claude/skills/minha-skill'));
 const plugins = await readonly.request('POST', '/plugins', readonly.auth, json({ set: { 'inst@m': false } }));
 ok('somente leitura não desliga plugin', plugins[0] === 403);
-// os pulsos vão de quem chama para quem é chamado
-const calls = runInNewContext(
-  readFileSync(new URL('../src/js/02-pulse.js', import.meta.url), 'utf8') + ';calls',
+// toda conexão tem um sentido: de quem chama para quem é chamado, ou de quem age para quem recebe
+const course = runInNewContext(
+  readFileSync(new URL('../src/js/02-pulse.js', import.meta.url), 'utf8') + ';course',
 );
 const path = (kind, a, b) =>
-  calls({ kind, a: { type: a }, b: { type: b } })
-    ?.map(n => n.type)
+  course({ kind, a: { type: a }, b: { type: b } })
+    .map(n => n.type)
     .join(' > ');
 ok('pulso: skill chama MCP', path('references', 'skill', 'mcp') === 'skill > mcp');
 ok('pulso: modelo chama tool', path('core', 'core', 'tool') === 'core > tool');
 ok('pulso: tool chama hook', path('triggers', 'hook', 'tool') === 'tool > hook');
-const silent = [path('usage', 'tool', 'tool'), path('governs', 'permission', 'tool')];
-silent.push(path('declares', 'config', 'hook'), path('core', 'core', 'memory'));
-ok(
-  'sem pulso onde não há chamada',
-  silent.every(x => x === undefined),
-  silent,
-);
+ok('pulso: memória chega ao modelo', path('core', 'core', 'memory') === 'memory > core');
+ok('pulso: permissão regula tool', path('governs', 'permission', 'tool') === 'permission > tool');
+ok('pulso: configuração declara hook', path('declares', 'config', 'hook') === 'config > hook');
+
 // ícones: o nome decide; sem regra, vale o tipo
 const icons = runInNewContext(
   readFileSync(new URL('../src/js/01-icons.js', import.meta.url), 'utf8') + ';({ ICON, NAMED, iconOf })',

@@ -11,9 +11,9 @@ const bundle = edges => {
     if (!pairs.has(key))
       pairs.set(key, { a: portOf(a), b: portOf(b), n: 0, way: 0, lobes: [a.lobe, b.lobe] });
     const t = pairs.get(key),
-      from = calls(e)?.[0];
+      from = course(e)[0];
     t.n++;
-    if (from) t.way += from === a ? 1 : -1; // o sentido do pulso é o da maioria das chamadas
+    t.way += from === a ? 1 : -1; // o sentido do pulso é o da maioria das conexões
   }
   return [...pairs.values()];
 };

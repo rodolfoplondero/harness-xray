@@ -1,32 +1,30 @@
-/* ---- Pulsos: luz que corre de quem chama para quem é chamado, e para sozinha ---- */
-const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 40, open: 4, pick: 7, glow: 0.8 };
+/* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
+const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 600, open: 4, pick: 7, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;
 const inert = () => calm.matches || inList() || onBoard();
 const CALLED = /^(skill|command|agent|workflow|plugin|mcp|tool)$/;
-// de quem chama para quem é chamado; null quando a conexão não é uma chamada
-const calls = e =>
-  ({
-    core: CALLED.test(e.b.type) && [e.a, e.b], // o modelo aciona; memória e configurações só são lidas
-    contains: [e.a, e.b], // o pedido chega à peça pelo plugin
-    references: [e.a, e.b],
-    triggers: [e.b, e.a], // a tool roda e chama o hook que a vigia
-  })[e.kind] || null; // "seguido por", "declara" e "regula" não são chamadas
-// as peças mais chamadas primeiro, até o limite
-const called = edges =>
-  edges
-    .filter(calls)
-    .sort((x, y) => calls(y)[1].uses - calls(x)[1].uses)
+// sentido do pulso: de quem chama para quem é chamado; sem chamada, de quem age para quem recebe
+const course = ({ kind, a, b }) => {
+  if (kind === 'triggers') return [b, a]; // a tool roda e chama o hook que a vigia
+  if (kind === 'core' && !CALLED.test(b.type)) return [b, a]; // memória, configurações e hooks agem sobre o modelo
+  return [a, b];
+};
+// todas as conexões pulsam; só em mapas enormes ficam as peças mais chamadas
+const courses = edges =>
+  [...edges]
+    .sort((x, y) => course(y)[1].uses - course(x)[1].uses)
     .slice(0, PULSE.most)
-    .map(e => ({ e, back: calls(e)[0] !== e.a }));
+    .map(e => ({ e, back: course(e)[0] !== e.a }));
 const fire = (list, seconds) => {
   pulses = [];
   if (inert()) return;
-  // vários pulsos por conexão, a distâncias iguais
+  // vários pulsos por conexão, a distâncias iguais; com muitas conexões, um em cada
+  const train = list.length > 80 ? 1 : PULSE.train;
   pulses = list.flatMap(p => {
     const phase = Math.random();
-    return Array.from({ length: PULSE.train }, (_, i) => ({ ...p, at: phase + i / PULSE.train }));
+    return Array.from({ length: train }, (_, i) => ({ ...p, at: phase + i / train }));
   });
   if (!pulses.length) return;
   began = last = performance.now();
@@ -48,6 +46,7 @@ const drawPulses = (now, px) => {
   }
   const seconds = (now - began) / 1000,
     fade = PULSE.glow * Math.min(1, seconds / 0.6, (ends - now) / 1200),
+    dot = (on ? 1.8 : 1.2) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
     heads = new Path2D();
   for (let s = 0; s < PULSE.steps; s++) {
     const band = new Path2D();
@@ -60,8 +59,8 @@ const drawPulses = (now, px) => {
       band.moveTo(...along(p, start));
       band.lineTo(...head);
       if (!s) {
-        heads.moveTo(head[0] + 1.2 * px, head[1]);
-        heads.arc(...head, 1.2 * px, 0, 7);
+        heads.moveTo(head[0] + dot, head[1]);
+        heads.arc(...head, dot, 0, 7);
       }
     }
     c.globalAlpha = fade * (1 - s / PULSE.steps) ** 1.5;

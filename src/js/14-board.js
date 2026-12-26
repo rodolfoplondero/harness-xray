@@ -113,9 +113,9 @@ const wires = () => {
         port = [side === 'left' ? q.right : q.left, y];
         d = `M${hub[side]} ${hub.top + 24 + lane * 18}H${hub[side] + way * (12 + lane * 6)}V${y}H${port[0]}`;
       }
-      // só pulsa o fio de área que o modelo chama
-      const flows = LOBES[q.k].types.some(type => CALLED.test(type));
-      return `<g style="--a:var(--${q.k})"><path d="${d}"/>${flows ? `<path class="go" d="${d}"/>` : ''}<circle cx="${port[0]}" cy="${port[1]}" r="4.5"/></g>`;
+      // o modelo chama a área, ou a área age sobre o modelo
+      const inward = !LOBES[q.k].types.some(type => CALLED.test(type));
+      return `<g style="--a:var(--${q.k})"><path d="${d}"/><path class="go${inward ? ' in' : ''}" d="${d}"/><circle cx="${port[0]}" cy="${port[1]}" r="4.5"/></g>`;
     })
     .join('');
 };
