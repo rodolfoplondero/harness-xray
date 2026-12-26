@@ -67,4 +67,25 @@ ok(
   'ícone: toda regra tem desenho',
   icons.NAMED.every(([, name]) => icons.ICON[name]),
 );
+// troncos: um por par de áreas, com contagem e sentido
+const bundle = runInNewContext(
+  readFileSync(new URL('../src/js/02-pulse.js', import.meta.url), 'utf8') +
+    readFileSync(new URL('../src/js/02-trunks.js', import.meta.url), 'utf8') +
+    ';bundle',
+  { LOBES: { frontal: { port: 'F' }, parietal: { port: 'P' } } },
+);
+const planner = { type: 'skill', lobe: 'frontal' },
+  connector = { type: 'mcp', lobe: 'parietal' };
+const uses = (a, b) => ({ a, b, kind: 'references', weight: 1 });
+const [trunk, ...others] = bundle([
+  uses(planner, connector),
+  uses(planner, connector),
+  uses(connector, planner),
+  uses(planner, planner),
+]);
+ok('tronco: junta os dois sentidos e ignora a própria área', trunk.n === 3 && !others.length, [
+  trunk,
+  others,
+]);
+ok('tronco: pulsa no sentido da maioria', trunk.a === 'F' && trunk.way === 1, trunk);
 finish();

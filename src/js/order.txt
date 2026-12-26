@@ -2,6 +2,7 @@
 01-icons.js
 01-graph.js
 02-pulse.js
+02-trunks.js
 02-view.js
 03-select.js
 04-panel.js

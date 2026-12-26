@@ -203,6 +203,8 @@ const draw = (ease, now) => {
     c.lineWidth = 4;
     c.stroke(PATH[l][1]);
   }
+  drawTrunks(px);
+  const detail = closeUp();
   // arestas em poucos traços: um por estilo
   const weak = new Path2D(),
     mid = new Path2D(),
@@ -211,14 +213,15 @@ const draw = (ease, now) => {
   for (const e of G.edges) {
     if (!shown(e)) continue;
     if (on && lit(e)) curve(hot, e);
+    else if (!detail) continue;
     else if (e.kind === 'usage') use.push(e);
     else curve(e.kind === 'core' || e.kind === 'contains' ? weak : mid, e);
   }
   c.strokeStyle = C.ink;
   c.lineWidth = px;
-  c.globalAlpha = 0.13 - 0.1 * dim;
+  c.globalAlpha = (0.13 - 0.1 * dim) * detail;
   c.stroke(weak);
-  c.globalAlpha = 0.36 - 0.31 * dim;
+  c.globalAlpha = (0.36 - 0.31 * dim) * detail;
   c.stroke(mid);
   for (const e of use) {
     const p = new Path2D();

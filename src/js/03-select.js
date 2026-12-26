@@ -8,9 +8,14 @@ const lit = e =>
       !hits &&
       (lobeSel ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel) : !!kind));
 let lit0 = '';
-// na seleção, pulsam as conexões dela; ao abrir o mapa, todas, por pouco tempo
+// na seleção, pulsam as conexões dela; ao abrir o mapa, os troncos, por pouco tempo
 const flow = () =>
-  fire(G.edges.filter(lit0 ? lit : shown), lit0 ? PULSE.pick : PULSE.open, lit0 ? PULSE.most : 16);
+  lit0
+    ? fire(called(G.edges.filter(lit)), PULSE.pick)
+    : fire(
+        trunks.filter(t => t.way).map(t => ({ e: t, back: t.way < 0 })),
+        PULSE.open,
+      );
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
   hits = q ? new Set(G.nodes.filter(n => n.hay.includes(q))) : null;
