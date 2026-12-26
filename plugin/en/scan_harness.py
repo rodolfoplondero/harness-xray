@@ -55,8 +55,13 @@ HOME = [None]  # pasta do Claude Code neste scan
 
 
 def tilde(path):
-    path, home = str(Path(path).absolute()), str(Path.home())
-    return "~" + path[len(home) :] if path == home or path.startswith(home + os.sep) else path
+    path, home = Path(path).absolute().as_posix(), Path.home().as_posix()
+    return "~" + path[len(home) :] if path == home or path.startswith(home + "/") else path
+
+
+def slashes(cmd):
+    """On Windows, a command may carry paths with backslashes."""
+    return cmd.replace("\\", "/") if os.name == "nt" else cmd
 
 
 def add(type_, name, description="", path=None, **extra):
@@ -85,7 +90,13 @@ RULES = {
 }
 
 
-WHERE = {"user": "user", "project": "project", "local": "local", "account": "account"}
+WHERE = {
+    "user": "user",
+    "project": "project",
+    "local": "local",
+    "account": "account",
+    "managed": "organization",
+}
 
 
 def claim(type_, name, scope, path):
@@ -510,7 +521,7 @@ HOOKS = {
 
 
 EXT = r"\.(?:py|sh|js|mjs|cjs|ts|rb|cmd)"
-HOME_ROOT = r"(?:/|~/|\$HOME/|\$\{HOME\}/)"
+HOME_ROOT = r"(?:/|[A-Za-z]:/|~/|\$HOME/|\$\{HOME\}/)"
 
 
 def hook_scripts(cmd, root, project):
@@ -518,6 +529,7 @@ def hook_scripts(cmd, root, project):
     for var, value in (("CLAUDE_PLUGIN_ROOT", root), ("CLAUDE_PROJECT_DIR", project)):
         if value:
             cmd = cmd.replace("${%s}" % var, str(value)).replace("$" + var, str(value))
+    cmd = slashes(cmd)
     for m in re.finditer(
         rf'"({HOME_ROOT}[^"]+?{EXT})"|(?:^|[\s"\'=])({HOME_ROOT}[^\s"\';]+{EXT})(?![\w.])', cmd
     ):
@@ -545,7 +557,7 @@ def scan_hooks(hooks, source, plugin=None, root=None, project=None):
             for h in group.get("hooks") or []:
                 if not isinstance(h, dict):
                     continue
-                cmd = str(h.get("command") or h.get("prompt") or h.get("url") or "")
+                cmd = slashes(str(h.get("command") or h.get("prompt") or h.get("url") or ""))
                 owner = re.search(r"plugins/synced/[^/]+/([^/]+)/", cmd)
                 name = owner[1] if owner else plugin.split(":", 1)[1] if plugin else "settings.json"
                 if owner:
@@ -1056,9 +1068,11 @@ def scan(home, project, uso=False, conteudo=True):
     state_path = Path("~/.claude.json").expanduser() if home == default_home else home / ".claude.json"
     state = read_json(state_path)
     watched.discard(state_path)  # o Claude Code regrava este arquivo o tempo todo
+    projects = state.get("projects") or {}
+    in_project = projects.get(str(project)) or projects.get(project.as_posix()) or {}
     mine, here = (
         state.get("mcpServers") or {},
-        ((state.get("projects") or {}).get(str(project)) or {}).get("mcpServers") or {},
+        in_project.get("mcpServers") or {},
     )
     if state:
         own_state = add(
@@ -1083,14 +1097,11 @@ def scan(home, project, uso=False, conteudo=True):
                     path,
                     servers,
                 ),
-                scope="project" if path.name == ".mcp.json" else "organization",
+                scope="project" if path.name == ".mcp.json" else "managed",
             )
     if state:
         scan_mcp(mine, state_path, own=own_state, scope="user")
-    off_mcp |= {
-        str(x)
-        for x in ((state.get("projects") or {}).get(str(project)) or {}).get("disabledMcpServers") or ()
-    }
+    off_mcp |= {str(x) for x in in_project.get("disabledMcpServers") or ()}
     for n in nodes.values():
         if n["type"] == "mcp" and n["name"] in off_mcp or n["type"] == "hook" and no_hooks:
             n["disabled"] = True

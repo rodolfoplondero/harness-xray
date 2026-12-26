@@ -764,5 +764,7 @@
  "python3 scan_harness.py --serve --uso --projeto .": "python3 scan_harness.py --serve --usage --project .",
  "projeto": "project",
  "conta": "account",
- "usuário": "user"
+ "usuário": "user",
+ "organização": "organization",
+ "\"\"\"No Windows, um comando pode trazer caminhos com barra invertida.\"\"\"": "\"\"\"On Windows, a command may carry paths with backslashes.\"\"\""
 }

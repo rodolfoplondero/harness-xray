@@ -1102,7 +1102,13 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, x => '&#' + x.charCodeAt() 
 const calm = matchMedia('(prefers-reduced-motion:reduce)'),
   narrow = matchMedia('(max-width:860px)');
 
-const SCOPE = { user: "user", project: "project", local: 'local', account: "account" };
+const SCOPE = {
+  user: "user",
+  project: "project",
+  local: 'local',
+  account: "account",
+  managed: "organization",
+};
 const LOBES = {
   frontal: {
     name: "Frontal lobe",
