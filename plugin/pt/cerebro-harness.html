@@ -2566,10 +2566,19 @@ const common = (a, b) => {
   for (const x of a) if (b.has(x)) n++;
   return n;
 };
+// o plugin de onde a peça vem; a que não é de plugin responde por si mesma
+const origin = n => {
+  while (n.type !== 'plugin' && owner(n)) n = owner(n);
+  return n;
+};
+// repetição dentro de um mesmo plugin é escolha de quem o fez, e só sairia com ele inteiro
+const apart = l => origin(l[0]).type !== 'plugin' || new Set(l.map(origin)).size > 1;
 const dups = () => {
   // idênticos por hash; parecidos por sequências de 4 palavras em comum; descrições por vocabulário
   const txt = G.nodes.filter(n => !n.off && /skill|agent|command|memory/.test(n.type)),
-    same = by(txt, n => n.hash),
+    twin = by(txt, n => n.hash),
+    same = twin.filter(apart),
+    copies = new Map(twin.flatMap(l => l.map(n => [n, l]))),
     seen = new Set(),
     one = txt.filter(n => !n.hash || (!seen.has(n.hash) && seen.add(n.hash))),
     near = [],
@@ -2580,6 +2589,11 @@ const dups = () => {
       .filter(n => n.type !== 'memory' && n.note !== 'subagente')
       .map(n => [n, new Set(n.description.toLowerCase().match(/\p{L}{4,}/gu) || [])])
       .filter(x => x[1].size >= 5);
+  // de cada texto entra uma cópia só: se ela é do mesmo plugin, procura outra que não seja
+  const cross = (a, b) => {
+    for (const x of copies.get(a) || [a])
+      for (const y of copies.get(b) || [b]) if (apart([x, y])) return [x, y];
+  };
   const each = (L, f) => {
     for (let i = 0; i < L.length; i++)
       for (let j = i + 1; j < L.length; j++)
@@ -2587,21 +2601,22 @@ const dups = () => {
   };
   each(B, (a, b, n, x, y) => {
     const p = n / Math.min(x, y);
-    if (p >= 0.4) {
-      near.push([a, b, p]);
-      pair.add(a.id + '\n' + b.id);
-    }
+    if (p < 0.4) return;
+    pair.add(a.id + '\n' + b.id);
+    const l = cross(a, b);
+    if (l) near.push([...l, p]);
   });
   each(D, (a, b, n, x, y) => {
     const p = n / (x + y - n);
-    if (p >= 0.5 && !pair.has(a.id + '\n' + b.id)) desc.push([a, b, p]);
+    const l = p >= 0.5 && !pair.has(a.id + '\n' + b.id) && cross(a, b);
+    if (l) desc.push([...l, p]);
   });
   near.sort((a, b) => b[2] - a[2]);
   desc.sort((a, b) => b[2] - a[2]);
   const name = by(
     txt.filter(n => !/command|memory/.test(n.type)),
     n => n.type + n.name.split(':').pop().toLowerCase(),
-  ).filter(l => new Set(l.map(n => n.hash || n.id)).size > 1);
+  ).filter(l => new Set(l.map(n => n.hash || n.id)).size > 1 && apart(l));
   const srv = new Map();
   for (const n of G.nodes) if (!n.off) for (const m of n.mcps) (srv.get(m) || srv.set(m, []).get(m)).push(n);
   const last = n => n.name.split(':').pop(),
@@ -2610,10 +2625,10 @@ const dups = () => {
       ...near.map(([a, b, p]) => ({ k: 'near', p, l: [a, b] })),
       ...desc.map(([a, b, p]) => ({ k: 'desc', p, l: [a, b] })),
       ...name.map(l => ({ k: 'name', t: last(l[0]), l })),
-      ...[...srv].filter(x => x[1].length > 1).map(([t, l]) => ({ k: 'mcp', t, l })),
+      ...[...srv].filter(x => x[1].length > 1 && apart(x[1])).map(([t, l]) => ({ k: 'mcp', t, l })),
       ...G.same
         .map(g => g.filter(p => G.owner.has(p)))
-        .filter(g => g.length > 1)
+        .filter(g => g.length > 1 && apart(g.map(p => G.owner.get(p))))
         .map(g => ({
           k: 'file',
           t: g[0].split('/').pop(),
@@ -2703,7 +2718,7 @@ const dupTab = () => {
   <div class="da">${/file|mcp/.test(x.k) ? '' : `<button data-cmp="${esc(x.l[0].id)}" data-with="${esc(x.l[1].id)}">Comparar</button>`}<button data-mark="${i}">Ver no mapa</button></div></li>`;
   };
   return `<div class="det"><h2 class="sec">${pl(G.dup.n, 'duplicidade', 'duplicidades')}</h2><div class="fl" role="group" aria-label="Tipo de duplicidade">${[['', 'Todas', G.dup.n], ...ks.map(k => [k, DUP[k][1], G.dup.list.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
- <p class="meta">${dupKind ? DUP[dupKind][2] : 'Toque em um nome para abrir o arquivo.'}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">e mais ${nf(list.length - 200)}</p>` : ''}</div>`;
+ <p class="meta">${dupKind ? DUP[dupKind][2] : 'Toque em um nome para abrir o arquivo. Repetições dentro de um mesmo plugin não entram.'}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">e mais ${nf(list.length - 200)}</p>` : ''}</div>`;
 };
 
 /* ---- Saúde ---- */

@@ -29,7 +29,7 @@ python3 plugin/en/scan_harness.py --serve --usage --project ~/dev/my-app
 
 - **Map**: pick a piece and pulses of light run along its real connections, from what calls to what is called.
 - **Health score**: 0 to 100, with the points each problem costs. The criteria are this tool's own, so use the score to compare your harness with itself.
-- **Duplicates and conflicts**: repeated texts, similar descriptions, and pieces with the same name, with the one Claude Code really uses.
+- **Duplicates and conflicts**: repeated texts and similar descriptions from different sources, and pieces with the same name, with the one Claude Code really uses.
 - **Cost and use**: fixed tokens per session against the calls in your transcripts.
 - **Simulation**: mark pieces and see tokens, score and what mentions them before you remove anything.
 - **Clean-up plan**: what to remove, ordered by gain. You apply it item by item and can undo each one.

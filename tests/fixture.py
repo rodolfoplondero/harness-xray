@@ -83,6 +83,8 @@ i = C / "plugins/cache/m/inst/1.0"
 w(i / ".claude-plugin/plugin.json", {"name": "inst"})
 w(i / "skills/copia/SKILL.md", S("copia", "r", SAME))
 w(i / "skills/quick/SKILL.md", S("quick", "q", "q"))
+for twin in ("gemea-a", "gemea-b"):  # iguais dentro do mesmo plugin: não contam como duplicata
+    w(i / f"skills/{twin}/SKILL.md", S(twin, "texto repetido dentro de um mesmo plugin", "CORPOGEMEO"))
 w(
     i / "hooks/hooks.json",
     {

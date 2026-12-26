@@ -257,7 +257,7 @@
  "tokens a menos sem a cópia": "fewer tokens without the copy",
  "duplicidade": "duplicate",
  "duplicidades": "duplicates",
- "Toque em um nome para abrir o arquivo.": "Tap a name to open the file.",
+ "Toque em um nome para abrir o arquivo. Repetições dentro de um mesmo plugin não entram.": "Tap a name to open the file. Repeats inside one plugin are left out.",
  "Tipo de duplicidade": "Kind of duplicate",
  "Declarações íntegras": "Sound declarations",
  "4 pontos por declaração quebrada": "4 points per broken declaration",

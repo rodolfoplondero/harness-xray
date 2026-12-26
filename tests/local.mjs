@@ -98,6 +98,7 @@ ok('sem uso pede --uso só quando falta', true);
 await p.click('[data-tab=diag] >> nth=0');
 await p.click('[data-tab=dup]');
 ok('identico na aba', /Texto idêntico/.test(await p.textContent('#side')));
+ok('repetição no mesmo plugin fica de fora', !/gemea/.test(await p.textContent('#side')));
 await p.click('[data-cmp]');
 ok('comparar identicos', /idênticos/.test(await p.textContent('#db')));
 await p.click('[data-do=cut] >> nth=1');
