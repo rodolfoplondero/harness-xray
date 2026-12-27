@@ -23,7 +23,8 @@ jobs:
         include:
           - { os: ubuntu-24.04, python: '3.9' }
           - { os: ubuntu-latest, python: '3.13' }
-          - { os: macos-latest, python: '3.13' }
+          # Intel: GitHub is short of arm64 Macs and cancels jobs that wait 15 minutes; the scanner is plain Python
+          - { os: macos-26-intel, python: '3.13' }
           - { os: windows-latest, python: '3.13' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
