@@ -14,7 +14,7 @@ const U = 'http://example.test:4801/';
   const p = await open(U, { colorScheme: 'dark' });
   ok('radar while creating the map', await p.isVisible('#radar'));
   await p.waitForSelector('#radar', { state: 'hidden' });
-  ok('session loaded', /[67]\d pieces/.test(await p.textContent('#sub')), await p.textContent('#sub'));
+  ok('session loaded', /[78]\d pieces/.test(await p.textContent('#sub')), await p.textContent('#sub'));
   await shot(p, 's-dark');
   await p.context().close();
 }

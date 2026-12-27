@@ -96,6 +96,15 @@ ok(
     and N["hook:Stop"]["count"] == 2,
     N["plugin:off"],
 )
+ok(
+    "hooks and MCPs of a disabled plugin show up apart",
+    N["hook:off:Stop"].get("disabled")
+    and N["mcp:plugin_off_nap"].get("disabled")
+    and not N["hook:Stop"].get("disabled")
+    and not any(e["source"] == "hook:off:PreToolUse" for e in g["edges"])
+    and not any("mcp:plugin_off_nap" in c["nodes"] for c in g["conflicts"]),
+    N["hook:off:Stop"],
+)
 ok("command git:commit", "command:git:commit" in N)
 ok("agent", "agent:rev" in N)
 ok("invalid json warning", "invalid JSON" in err)

@@ -62,6 +62,7 @@ Um agente novo é um item na tabela `AGENTS` de `src/scan_harness.py`, sem outro
 - **Mapa**: em repouso, mostra só as peças. Aproxime ou escolha uma para ver as linhas dela. Na escolha, ondas de pulsos de luz correm de quem chama ou age para quem recebe, e cada onda sai e chega ao mesmo tempo. Cada plugin, agente e MCP tem um ícone, escolhido pelo nome.
 - **Formato do mapa**: cérebro ou roda, com uma fatia por área, do tamanho da quantidade de peças. A página lembra a sua escolha.
 - **Escopo**: mostre tudo, só o que é seu ou só o que é do projeto, no mapa, nos cartões e na lista. Um ponto marca as peças do projeto. As que vêm de plugin, da conta, da organização ou do próprio app só aparecem em Tudo.
+- **Peças desativadas**: continuam no mapa e nos cartões, em cinza e sem linhas, e não entram no custo nem na nota. A ficha diz como ativar de novo.
 - **Todos os agentes em um mapa só**: filtre por app. A nota, os custos e os achados são sempre de um app só. Um arquivo que vários apps leem aparece uma vez.
 - **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
 - **Ficha**: o que cada skill ou agente faz, quando entra e quando não entra, com o texto do próprio arquivo. O que falta aparece como "Não declara". A separação é por palavras-chave.

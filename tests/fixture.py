@@ -110,7 +110,16 @@ w(
 )
 w(H / "hooks/ok.sh", "")
 w(off / "skills/sleeper/SKILL.md", S("sleeper", "sleeping", "z"))
-w(off / "hooks/hooks.json", {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "x"}]}]}})
+w(
+    off / "hooks/hooks.json",
+    {
+        "hooks": {
+            "Stop": [{"hooks": [{"type": "command", "command": "x"}]}],
+            "PreToolUse": [{"matcher": "WebFetch", "hooks": [{"type": "command", "command": "y"}]}],
+        }
+    },
+)
+w(off / ".mcp.json", {"nap": {"url": "https://mcpurl.example/x"}})
 w(
     C / "settings.json",
     {

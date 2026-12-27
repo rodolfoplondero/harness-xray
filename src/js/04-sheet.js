@@ -72,7 +72,7 @@ const FACE = {
 };
 const topOf = n => (n.icon === 'agent' ? 'M12 12V22M9 9A3 3 0 1 0 15 9A3 3 0 1 0 9 9' : ICON[n.icon]);
 const robot = n =>
-  `<svg class="bot" viewBox="0 0 64 62" aria-hidden="true"><path d="${topOf(n)}" transform="translate(21.5 1) scale(.875)"/><path d="${FACE.ears}"/><path d="${FACE.head}" fill="var(--${hueOf(n)})"/><path class="scr" d="${FACE.screen}"/><path class="eye" d="${reviews(n) ? FACE.glasses : FACE.eyes}"/></svg>`;
+  `<svg class="bot" viewBox="0 0 64 62" aria-hidden="true"><path d="${topOf(n)}" transform="translate(21.5 1) scale(.875)"/><path d="${FACE.ears}"/><path d="${FACE.head}" fill="var(--${n.off ? 'off' : hueOf(n)})"/><path class="scr" d="${FACE.screen}"/><path class="eye" d="${reviews(n) ? FACE.glasses : FACE.eyes}"/></svg>`;
 const gallery = list =>
   `<div class="gal">${list
     .map(n => {

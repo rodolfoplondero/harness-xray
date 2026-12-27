@@ -701,12 +701,14 @@ def hook_scripts(cmd, root, project):
 COMMANDS = ("command", "bash", "exec", "powershell", "prompt", "url")
 
 
-def scan_hooks(hooks, source, plugin=None, root=None, project=None):
+def scan_hooks(hooks, source, plugin=None, root=None, project=None, off=False):
     """Returns the folders of synced plugins mentioned in the commands."""
+    # hooks that are off get nodes of their own: the node of an event only adds up what runs
     owners = set()
     for event, groups in hooks.items() if isinstance(hooks, dict) else ():
         known = SAME_EVENT.get(event, event[:1].upper() + event[1:])
-        id_ = add("hook", event, HOOKS.get(known, ""), source)
+        node = f"{title(plugin)}:{event}" if off else event
+        id_ = add("hook", node, HOOKS.get(known, ""), source, called=event if off else None)
         if plugin:
             link(plugin, id_, "contains")
         for group in groups if isinstance(groups, list) else []:
@@ -740,7 +742,7 @@ def scan_hooks(hooks, source, plugin=None, root=None, project=None):
                 )
                 for script, absolute in hook_scripts(cmd, root, project):
                     if script.is_file():
-                        add("hook", event, path=script)
+                        add("hook", node, path=script)
                         mark(id_, read(script))
                         scan_script(
                             id_, script, (root, project, Path(source).parent if not plugin else None, HOME[0])
@@ -776,7 +778,7 @@ def scan_hooks(hooks, source, plugin=None, root=None, project=None):
                     tool = {"Edit": "apply_patch", "Write": "apply_patch", "Agent": "spawn_agent"}.get(
                         tool, tool
                     )
-                if tool in TOOLS.get(APP[0], ()):
+                if not off and tool in TOOLS.get(APP[0], ()):
                     link(id_, add("tool", tool), "triggers")
     return owners
 
@@ -886,11 +888,6 @@ def scan_plugin(root, fallback=None, hooked=(), key="", off=False, entry=None):
             ),
             "contains",
         )
-    if off:  # disabled: the pieces are on disk but do not load. Its hooks and MCPs do not run, so they do not count
-        for n in (nodes[i] for i in set(nodes) - before):
-            n["disabled"] = True
-            n.pop("tokens", None)
-        return id_
     openai = (manifest.get("extensions") or {}).get("com.openai") if APP[0] == "codex" else None
     extra = manifest.get("hooks") or (openai.get("hooks") if isinstance(openai, dict) else None)
     main = root / "hooks/hooks.json"
@@ -898,19 +895,19 @@ def scan_plugin(root, fallback=None, hooked=(), key="", off=False, entry=None):
         main = root / "hooks.json"
     # in Codex, what the manifest declares replaces the default file; in Claude Code, it adds to it
     hooks = None if APP[0] == "codex" and extra else read_json(main).get("hooks")
-    if root.name in hooked:  # already counted in settings.json
+    if root.name in hooked and not off:  # already counted in settings.json
         for event in hooks or {}:
             if f"hook:{event}" in nodes:
                 add("hook", event, path=root / "hooks/hooks.json")
                 link(id_, f"hook:{event}", "contains")
     else:
-        scan_hooks(hooks, main, id_, root)
+        scan_hooks(hooks, main, id_, root, off=off)
         for item in extra if isinstance(extra, list) else [extra]:
             if isinstance(item, dict):
-                scan_hooks(item.get("hooks", item), own, id_, root)
+                scan_hooks(item.get("hooks", item), own, id_, root, off=off)
             for path in listed(root, item):
                 if path.is_file() and path != main:
-                    scan_hooks(read_json(path).get("hooks"), path, id_, root)
+                    scan_hooks(read_json(path).get("hooks"), path, id_, root, off=off)
     for name in (".mcp.json", "mcp.json") if APP[0] else (".mcp.json",):
         mcp = read_json(root / name)
         scan_mcp(mcp.get("mcpServers", mcp), root / name, id_)
@@ -930,6 +927,11 @@ def scan_plugin(root, fallback=None, hooked=(), key="", off=False, entry=None):
         ):
             if scan_note(f"{title(id_)}:{f.name}", "Instructions that come with the plugin", f, always(f)):
                 link(id_, f"memory:{named(f'{title(id_)}:{f.name}')}", "contains")
+    if off:  # on disk, but not loaded. An MCP may already be here because a permission names it
+        held = {t for (s, t, k) in edges if s == id_ and k == "contains" and nodes[t]["type"] == "mcp"}
+        for n in (nodes[i] for i in held | set(nodes) - before):
+            n["disabled"] = True
+            n.pop("tokens", None)
     return id_
 
 

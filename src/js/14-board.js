@@ -31,10 +31,11 @@ const alertsOf = list => {
   ].filter(([, , l]) => l.length);
 };
 const rows = list => {
-  const used = list.some(n => n.uses),
-    value = n => (used ? n.uses : n.links.filter(e => e.kind !== 'core' && e.weight > 0).length),
+  const used = list.some(n => n.uses && !n.off),
+    value = n =>
+      used ? n.uses : n.links.filter(e => e.kind !== 'core' && e.weight > 0 && connects(e)).length,
     top = list
-      .filter(value)
+      .filter(n => !n.off && value(n))
       .sort((a, b) => value(b) - value(a))
       .slice(0, 4);
   if (!top.length) return '';
@@ -45,13 +46,20 @@ const rows = list => {
     )
     .join('')}`;
 };
+// what is disabled closes the card, in gray and without a bar
+const resting = list => {
+  const off = list.filter(n => n.off).slice(0, 3);
+  return off.length
+    ? `<h3>${T('Disabled', 'pieces')}</h3>${off.map(n => `<button class="br off" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.label)}</span></button>`).join('')}`
+    : '';
+};
 // the other areas linked to these pieces, from the most linked to the least
 const nearby = list => {
   const count = {};
   for (const n of list)
     for (const e of n.links) {
       const { lobe } = e.a === n ? e.b : e.a;
-      if (e.weight > 0 && lobe && lobe !== n.lobe) count[lobe] = (count[lobe] || 0) + 1;
+      if (e.weight > 0 && connects(e) && lobe && lobe !== n.lobe) count[lobe] = (count[lobe] || 0) + 1;
     }
   return Object.entries(count).sort((a, b) => b[1] - a[1]);
 };
@@ -69,7 +77,7 @@ const tile = k => {
   <button class="th" data-lobe="${k}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[AREA_ICON[k]]}"/></svg><span>${LOBES[k].what}</span><b>${nf(list.length)}</b></button>
   <div class="tb">${
     list.length
-      ? `${tokens ? `<p>~${nf(tokens)} fixed tokens</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${joined.length ? `<p>Linked to ${joined.join(', ')}</p>` : ''}`
+      ? `${tokens ? `<p>~${nf(tokens)} fixed tokens</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${resting(list)}${joined.length ? `<p>Linked to ${joined.join(', ')}</p>` : ''}`
       : `<p>${reach ? 'No piece in this scope.' : 'No pieces in the scan.'}</p>`
   }</div></section>`;
 };

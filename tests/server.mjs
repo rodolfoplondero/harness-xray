@@ -114,9 +114,11 @@ ok('sheet: asks nothing of a piece only you call', !silent(described('Coaches a 
 
 // cards: neighboring areas, from the most linked to the least
 const nearby = runInNewContext(
-  readFileSync(new URL('../src/js/14-board.js', import.meta.url), 'utf8').match(
-    /const nearby = [^]*?\n};/,
-  )[0] + 'nearby',
+  readFileSync(new URL('../src/js/01-graph.js', import.meta.url), 'utf8').match(/const connects = .*/)[0] +
+    readFileSync(new URL('../src/js/14-board.js', import.meta.url), 'utf8').match(
+      /const nearby = [^]*?\n};/,
+    )[0] +
+    'nearby',
 );
 const [planner, connector, helper] = ['frontal', 'parietal', 'occipital'].map(lobe => ({ lobe, links: [] }));
 const join = (a, b) => [a, b].forEach(n => n.links.push({ a, b, weight: 1 }));
@@ -124,8 +126,9 @@ join(planner, helper);
 join(planner, connector);
 join(connector, planner);
 join(planner, { lobe: 'frontal', links: [] });
+join(planner, { lobe: 'brainstem', links: [], off: true });
 ok(
-  'cards: neighbors in both directions, without the area itself',
+  'cards: neighbors in both directions, without the area itself or what is disabled',
   JSON.stringify(nearby([planner])) === '[["parietal",2],["occipital",1]]',
   nearby([planner]),
 );

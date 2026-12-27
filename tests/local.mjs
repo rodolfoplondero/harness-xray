@@ -410,6 +410,32 @@ await p.locator('#side .chips button').first().click();
 ok('disabled one is marked', /disabled/.test(await p.textContent('#side .hd')));
 await p.locator('.how summary').click();
 ok('how to turn it back on', /claude plugin enable off@m/.test(await p.textContent('.how')));
+ok('disabled one interacts with nothing but its plugin', (await p.locator('.ixs button').count()) === 1);
+// the lines of the selected piece pulse: without lines, the map stands still
+const pulsing = async name => {
+  await p.fill('#q', name);
+  await p.locator('#side .chips button').first().click();
+  await sleep(2500);
+  const image = () => p.evaluate(() => document.getElementById('cv').toDataURL());
+  const before = await image();
+  await sleep(300);
+  return before !== (await image());
+};
+{
+  const seen = [await pulsing('main-skill'), await pulsing('sleeper')];
+  ok('disabled one has no lines on the map', seen[0] && !seen[1], seen);
+}
+await p.click('[data-v=cards]');
+{
+  const gray = p.locator('.br.off').filter({ hasText: /^off$/ });
+  ok(
+    'cards: disabled one in gray, without a bar',
+    (await gray.count()) === 1 && !(await gray.locator('i').count()),
+  );
+  await gray.click();
+  ok('cards: disabled one opens its sheet', /Plugin, disabled/.test(await p.textContent('#side')));
+}
+await p.click('[data-v=map]');
 await p.fill('#q', 'opus');
 await p.locator('#side .chips button').filter({ hasText: 'settings.json' }).first().click();
 ok(

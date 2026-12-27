@@ -88,7 +88,7 @@ const how = n => {
   const synced = p => p.key.endsWith('@synced') || p.paths.some(x => x.includes('/synced/'));
   if (n.hid && !plug)
     return "Another piece with the same name wins over this one. Rename one of them, or move or delete the one you don't use, in local mode (<code>--serve</code>).";
-  if (plug && n.type !== 'hook' && n.type !== 'mcp') {
+  if (plug && (plug.off || (n.type !== 'hook' && n.type !== 'mcp'))) {
     const key =
       plug.key || (synced(plug) && plug.type === 'plugin' ? plug.name.replace(/ .*/, '') + '@synced' : '');
     if (/anthropic-skills/.test(plug.name))
@@ -145,7 +145,7 @@ const panel = () => {
   if (sel) {
     const all =
       sel.type === 'core'
-        ? Object.entries(Object.groupBy(sel.links.filter(shown), e => TYPE[(e.a === sel ? e.b : e.a).type]))
+        ? Object.entries(Object.groupBy(sel.links.filter(inKind), e => TYPE[(e.a === sel ? e.b : e.a).type]))
         : [];
     const meta = [
       TYPE[sel.type],
