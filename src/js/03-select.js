@@ -2,6 +2,8 @@
 // conexões em destaque na seleção atual
 const lit = e =>
   shown(e) &&
+  visible(e.a) &&
+  visible(e.b) &&
   (sel
     ? e.a === sel || e.b === sel
     : !mark &&
@@ -12,15 +14,21 @@ let lit0 = '';
 const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.pick);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
-  hits = q ? new Set(G.nodes.filter(n => n.hay.includes(q))) : null;
+  hits = q ? new Set(G.nodes.filter(n => inReach(n) && n.hay.includes(q))) : null;
   on = sel
-    ? new Set([sel, ...sel.links.filter(shown).flatMap(e => [e.a, e.b])])
+    ? new Set([
+        sel,
+        ...sel.links
+          .filter(shown)
+          .flatMap(e => [e.a, e.b])
+          .filter(n => sel.type !== 'core' || inReach(n)),
+      ])
     : hits ||
       mark ||
       (lobeSel
-        ? new Set(G.nodes.filter(n => n.lobe === lobeSel))
+        ? new Set(G.nodes.filter(n => inReach(n) && n.lobe === lobeSel))
         : kind
-          ? new Set(G.edges.filter(shown).flatMap(e => [e.a, e.b]))
+          ? new Set(G.edges.filter(e => shown(e) && inReach(e.a) && inReach(e.b)).flatMap(e => [e.a, e.b]))
           : null);
   const key = sel?.id ?? (hits || mark ? '' : lobeSel || kind);
   if (key !== lit0) {

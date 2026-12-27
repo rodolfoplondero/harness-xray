@@ -32,6 +32,7 @@ python3 plugin/en/scan_harness.py --repo owner/name -o repo.json   # map a repos
 
 - **Map**: at rest it shows only the pieces. Zoom in or pick one to see its lines. When you pick one, waves of light pulses run from each piece to the ones it calls or acts on, and each wave leaves and arrives together. Every plugin, agent and MCP has an icon, chosen by its name.
 - **Map shape**: a brain or a wheel, with one slice per area, sized by how many pieces it holds. The page remembers your choice.
+- **Scope**: show everything, only your own pieces or only the project's, on the map, the cards and the list. A dot marks project pieces. Pieces from plugins, your account, your organization or the app itself show only under All.
 - **Codex and GitHub Copilot**: when they are on your machine or in the project, their pieces join the map. Filter by app; the score, costs and findings are always for one app. Files that several apps read show up once.
 - **Cards**: the same harness as a floor plan, with one card per area: total, most used pieces, what to review and which areas it links to.
 - **Role sheet**: what each skill or agent does, when it steps in and when it stays out, taken from its own file. Anything the file leaves out shows as "Not stated". The split is keyword-based.

@@ -266,5 +266,5 @@ const summary = () => {
     : G.used
       ? `<h2>Skills mais usadas</h2><p class="meta">Nenhuma skill foi chamada ${span}.</p>`
       : '';
-  return `<div class="det sum">${appNote()}${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || '<p class="meta">Nenhum encontrado.</p>'}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || '<p class="meta">Nenhum que o scan consiga comprovar.</p>'}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
+  return `<div class="det sum">${appNote()}${reachNote()}${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || '<p class="meta">Nenhum encontrado.</p>'}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || '<p class="meta">Nenhum que o scan consiga comprovar.</p>'}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
 };

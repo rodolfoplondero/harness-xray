@@ -8,7 +8,7 @@ let tab = 'resumo',
   base = null,
   live = false,
   raw0 = null;
-let G = { nodes: [], edges: [], by: [] },
+let G = { nodes: [], edges: [], by: [], count: {} },
   byId = new Map(),
   W = 1,
   H = 1,
@@ -190,6 +190,7 @@ const build = (raw, keep) => {
   const g = narrowTo(clean(raw)),
     old = keep ? byId : null,
     was = sel?.id;
+  setReach(g, raw);
   G = g;
   raw0 = raw;
   sel = hits = mark = look = null;
@@ -206,6 +207,7 @@ const build = (raw, keep) => {
     called: 'Modelo',
     plain: 'Modelo',
     apps: G.apps,
+    from: [],
     description: 'Decide a cada turno qual skill, tool, conector ou agente acionar.',
     body: '',
     front: '',

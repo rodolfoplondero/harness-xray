@@ -166,5 +166,5 @@ const diag = () => {
       `<div class="fd"><h3>Peças mais caras</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
   const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : '');
-  return `<div class="det">${appNote()}${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
+  return `<div class="det">${appNote()}${reachNote()}${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
 };

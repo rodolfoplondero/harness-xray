@@ -151,7 +151,8 @@ const panel = () => {
       TYPE[sel.type],
       sel.hid ? 'escondida por outra de mesmo nome' : sel.off && 'desativada',
       sel.type !== 'core' && G.apps.length > 1 && sel.apps.map(k => APP[k]).join(' e '),
-      sel.scope && `escopo: ${SCOPE[sel.scope] ?? sel.scope}`,
+      (sel.scope || sel.from?.length) &&
+        `escopo: ${sel.scope ? (SCOPE[sel.scope] ?? sel.scope) : sel.from.map(k => SCOPE[k]).join(' e ')}`,
       sel.uses && pl(sel.uses, 'chamada', 'chamadas'),
       sel.count && `${sel.count} ${sel.type === 'hook' ? 'handlers' : 'itens'}`,
       sel.tokens && `~${sel.tokens.toLocaleString('pt-BR')} tokens fixos`,
@@ -177,7 +178,7 @@ const panel = () => {
   ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
   ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'arquivo' ? `<p class="meta">${NOTE.arquivo}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
-    const l = hits ? [...hits] : G.nodes.filter(n => n.lobe === lobeSel);
+    const l = hits ? [...hits] : G.nodes.filter(n => inReach(n) && n.lobe === lobeSel);
     l.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
     s.innerHTML = `<div class="det"><button id="back">Todas as áreas</button><h2>${hits ? `${l.length} ${l.length === 1 ? 'resultado' : 'resultados'}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
       l
@@ -207,7 +208,7 @@ const panel = () => {
   else if (tab === 'diag') s.innerHTML = tabs() + diag();
   else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
-    const q = k => G.nodes.filter(n => n.lobe === k).length,
+    const q = k => G.nodes.filter(n => inReach(n) && n.lobe === k).length,
       m = Math.max(1, ...Object.keys(LOBES).map(q));
     s.innerHTML =
       tabs() +
@@ -276,7 +277,8 @@ const tabs = () => {
                 ['prompt', 'Pedido'],
                 ['repo', 'Repositório'],
               ])
-            : '')
+            : '') +
+    (up === 'lobos' ? reachTabs() : '')
   );
 };
 const nf = x => x.toLocaleString('pt-BR'),
@@ -284,7 +286,7 @@ const nf = x => x.toLocaleString('pt-BR'),
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k));
   $('bar').innerHTML =
-    `${appBar()}<small>Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
+    `${appBar()}${reachBar()}<small class="kx">Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
     (G.dated
       ? `<span class="gap"></span><small>Uso</small><select id="per" aria-label="Período de uso">${[
           [7, '7 dias'],
@@ -301,6 +303,7 @@ const bar = () => {
       ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>quebrada</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicada ou parecida</small>' : ''}`
       : '') +
     (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>desativada</small>' : '') +
+    (G.mixed ? '<small><i class="key pj"></i>do projeto</small>' : '') +
     (live && !G.repo ? '<span class="gap"></span><button data-fresh>Reescanear</button>' : '');
 };
 $('bar').onclick = e => {
@@ -308,6 +311,7 @@ $('bar').onclick = e => {
   if (!b) return;
   if ('fresh' in b.dataset) return pull('harness.json?fresh');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
+  if ('reach' in b.dataset) return pickReach(b.dataset.reach);
   kind = b.dataset.k;
   if (!sel) {
     mark = null;

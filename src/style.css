@@ -507,8 +507,8 @@ button:hover {
   display: block;
 }
 [data-view='cartoes'] .stage,
-[data-view='cartoes'] .bar:not(:has(select, [data-fresh])),
-[data-view='cartoes'] .bar :is([data-k], small:first-child, .key, small:has(.key)) {
+[data-view='cartoes'] .bar:not(:has(select, [data-fresh], [data-app], [data-reach])),
+[data-view='cartoes'] .bar :is([data-k], .kx, small:has(.key:not(.pj))) {
   display: none;
 }
 #wires {
@@ -1385,6 +1385,25 @@ button[aria-pressed='true'][data-cut] {
 }
 .key.off {
   border-color: var(--soft);
+}
+.key.pj {
+  border: 0;
+  width: 10px;
+  height: 10px;
+  background: var(--ink);
+  vertical-align: 1px;
+}
+.bar button:disabled,
+.fl button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ic {
+  overflow: visible;
+}
+.pj {
+  fill: currentColor;
+  stroke: none;
 }
 .cmd {
   display: flex;

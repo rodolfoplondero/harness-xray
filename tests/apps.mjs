@@ -130,4 +130,44 @@ ok('sem erro', !p.err.length, p.err);
   await shot(phone, 'a-celular');
   ok('celular sem erro', !phone.err.length, phone.err);
 }
+{
+  // o que é do projeto separado do que é do usuário
+  const page = await open('http://127.0.0.1:4794/');
+  const read = () => page.textContent('#tiles');
+  await page.click('[data-v=cartoes]');
+  const [every, user, project] = (await page.locator('#bar [data-reach]').allTextContents()).map(
+    x => +x.replace(/\D/g, ''),
+  );
+  ok('escopo: três filtros com contagem', every > user + project && user && project, [every, user, project]);
+  ok('escopo: a legenda explica a marca', await page.isVisible('#bar .key.pj'));
+  await page.click('#bar [data-reach=project]');
+  ok(
+    'escopo: cartões só do projeto',
+    new RegExp(`${project} peças do projeto`).test(await read()),
+    await read(),
+  );
+  const rows = page.locator('#tiles .br');
+  ok(
+    'escopo: toda linha é do projeto',
+    (await rows.count()) && (await rows.count()) === (await page.locator('#tiles .br .pj').count()),
+  );
+  await page.click('[data-tab=lobos]');
+  const counts = await page.locator('.lrow b:last-child').allTextContents();
+  ok('escopo: lista de peças filtrada', counts.reduce((t, x) => t + (+x || 0), 0) === project, counts);
+  await page.fill('#q', 'config.toml');
+  ok(
+    'escopo: busca só no projeto',
+    /projeto/.test(await page.textContent('#side')) &&
+      !/\(usuário\)/.test(await page.textContent('#side .chips')),
+    await page.textContent('#side'),
+  );
+  await page.locator('#side .chips button').first().click();
+  ok('escopo: ficha diz de quem é', /escopo: projeto/.test(await page.textContent('#side .meta')));
+  await page.fill('#q', '');
+  await page.click('#bar [data-reach=user]');
+  ok('escopo: nada do projeto no usuário', !(await page.locator('#tiles .br .pj').count()));
+  await page.click('#bar [data-reach=""]');
+  ok('escopo: tudo volta', new RegExp(`${every} peças<`).test(await page.innerHTML('#tiles')));
+  ok('escopo: sem erro', !page.err.length, page.err);
+}
 finish();

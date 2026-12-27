@@ -1023,5 +1023,12 @@
   ", no computador onde estão os arquivos. O agente corrige o que é simples e pede um ok só para excluir, desativar ou renomear.": ", on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.",
   "Copiar prompt": "Copy prompt",
   "Esvaziar": "Empty",
-  "Prompt": "Prompt"
+  "Prompt": "Prompt",
+  "Usuário": "User",
+  "Projeto": "Project",
+  "Escopo": "Scope",
+  "O filtro de escopo vale para o mapa, os cartões e a lista de peças. A nota e os achados são do harness inteiro.": "The scope filter applies to the map, the cards and the list of pieces. The score and the findings cover the whole harness.",
+  "do projeto": "from the project",
+  "do usuário": "from the user",
+  "Nenhuma peça neste escopo.": "No piece in this scope."
 }

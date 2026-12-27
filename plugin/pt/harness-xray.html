@@ -516,8 +516,8 @@ button:hover {
   display: block;
 }
 [data-view='cartoes'] .stage,
-[data-view='cartoes'] .bar:not(:has(select, [data-fresh])),
-[data-view='cartoes'] .bar :is([data-k], small:first-child, .key, small:has(.key)) {
+[data-view='cartoes'] .bar:not(:has(select, [data-fresh], [data-app], [data-reach])),
+[data-view='cartoes'] .bar :is([data-k], .kx, small:has(.key:not(.pj))) {
   display: none;
 }
 #wires {
@@ -1395,6 +1395,25 @@ button[aria-pressed='true'][data-cut] {
 .key.off {
   border-color: var(--soft);
 }
+.key.pj {
+  border: 0;
+  width: 10px;
+  height: 10px;
+  background: var(--ink);
+  vertical-align: 1px;
+}
+.bar button:disabled,
+.fl button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ic {
+  overflow: visible;
+}
+.pj {
+  fill: currentColor;
+  stroke: none;
+}
 .cmd {
   display: flex;
   align-items: center;
@@ -1842,7 +1861,9 @@ const iconOf = n => {
 const drawn = {};
 const glyph = name => (drawn[name] ??= new Path2D(ICON[name]));
 const icon = n =>
-  n.icon ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n.icon]}"/></svg>` : '';
+  n.icon
+    ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n.icon]}"/>${ours(n) ? '<circle class="pj" cx="21" cy="3" r="3.5"/>' : ''}</svg>`
+    : '';
 
 /* ---- Formato do mapa: o cérebro ou uma roda, com uma fatia por área ---- */
 const SHAPE_KEY = 'harness-shape-v1',
@@ -1975,6 +1996,69 @@ const elsewhere = n => {
   return EDITS;
 };
 
+/* ---- Escopo: o que é do usuário e o que é do projeto. Peças de plugin, da conta, da organização e do app não são de nenhum dos dois ---- */
+const REACH = { '': 'Tudo', user: 'Usuário', project: 'Projeto' };
+let reach = ''; // filtro escolhido; vazio mostra tudo
+const HOMES = /^~[\\/]\.(claude|claude\.json|codex|copilot|agents)([\\/]|$)/;
+const under = (path, folder) =>
+  !!folder && (path === folder || path.startsWith(folder + '/') || path.startsWith(folder + '\\'));
+// hooks, permissões, configurações e memórias não trazem escopo: vale a pasta de onde vêm
+const ownerOf = (path, { home, project }) => {
+  if (/[\\/](synced|plugins[\\/](cache|marketplaces)|installed-plugins)[\\/]/.test(path)) return ''; // vem da conta ou de um plugin
+  if (HOMES.test(path) || under(path, home)) return /[\\/]projects[\\/]/.test(path) ? 'project' : 'user'; // a memória automática é deste projeto
+  if (under(path, project)) return 'project';
+  const folder = path.replace(/[\\/][^\\/]*$/, '');
+  return folder && under(project, folder) ? 'project' : ''; // CLAUDE.md de uma pasta acima do projeto
+};
+const setReach = (g, raw) => {
+  const at = { home: String(raw.scope?.home ?? ''), project: String(raw.scope?.project ?? '') },
+    plugins = new Set(g.nodes.filter(n => n.type === 'plugin').map(n => n.id)),
+    packed = new Set(g.edges.filter(e => e.kind === 'contains' && plugins.has(e.source)).map(e => e.target));
+  for (const n of g.nodes) {
+    // o hook cita também os scripts que chama: quem o declara é o arquivo de configuração
+    const declared = n.type === 'hook' ? n.paths.filter(p => /\.(json|toml)$/.test(p)) : [];
+    n.from =
+      plugins.has(n.id) || (packed.has(n.id) && n.type !== 'hook') || n.type === 'tool' || n.note === 'app'
+        ? []
+        : n.scope
+          ? [{ local: 'project' }[n.scope] ?? n.scope]
+          : (declared.length ? declared : n.paths).map(p => ownerOf(p, at));
+    n.from = Object.keys(REACH).filter(k => k && n.from.includes(k));
+  }
+  g.count = Object.fromEntries(
+    Object.keys(REACH).map(k => [k, g.nodes.filter(n => !k || n.from.includes(k)).length]),
+  );
+  g.mixed = !g.repo && g.count.project > 0;
+  if (g.repo || !g.count[reach]) reach = '';
+};
+const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
+const ours = n => G.mixed && n.from.includes('project');
+// quem o filtro esconde ainda aparece quando a escolha feita aponta para ele
+const visible = n => inReach(n) || !!on?.has(n);
+const reachKeys = () =>
+  Object.entries(REACH)
+    .map(
+      ([k, l]) =>
+        `<button data-reach="${k}" aria-pressed="${reach === k}"${G.count[k] ? '' : ' disabled'}>${l} ${nf(G.count[k])}</button>`,
+    )
+    .join('');
+const reachBar = () => (G.repo ? '' : `<small>Escopo</small>${reachKeys()}<span class="gap"></span>`);
+// na lista do celular a barra não aparece, então o filtro vai junto das peças
+const reachTabs = () =>
+  G.repo ? '' : `<div class="fl ap" role="group" aria-label="Escopo">${reachKeys()}</div>`;
+const pickReach = k => {
+  reach = k;
+  lit0 = '';
+  bar();
+  board();
+  focus();
+  panel();
+};
+const reachNote = () =>
+  reach
+    ? '<p class="meta">O filtro de escopo vale para o mapa, os cartões e a lista de peças. A nota e os achados são do harness inteiro.</p>'
+    : '';
+
 /* ---- Grafo + layout ---- */
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 let tab = 'resumo',
@@ -1985,7 +2069,7 @@ let tab = 'resumo',
   base = null,
   live = false,
   raw0 = null;
-let G = { nodes: [], edges: [], by: [] },
+let G = { nodes: [], edges: [], by: [], count: {} },
   byId = new Map(),
   W = 1,
   H = 1,
@@ -2167,6 +2251,7 @@ const build = (raw, keep) => {
   const g = narrowTo(clean(raw)),
     old = keep ? byId : null,
     was = sel?.id;
+  setReach(g, raw);
   G = g;
   raw0 = raw;
   sel = hits = mark = look = null;
@@ -2183,6 +2268,7 @@ const build = (raw, keep) => {
     called: 'Modelo',
     plain: 'Modelo',
     apps: G.apps,
+    from: [],
     description: 'Decide a cada turno qual skill, tool, conector ou agente acionar.',
     body: '',
     front: '',
@@ -2598,7 +2684,7 @@ const tick = now => {
     live = true;
   } else dim = goal;
   for (const n of G.nodes) {
-    const g = !on || on.has(n) ? 1 : 0.15;
+    const g = !visible(n) ? 0 : !on || on.has(n) ? 1 : 0.15;
     if (!near(n.dim, g, 0.01)) {
       n.dim += (g - n.dim) * e;
       live = true;
@@ -2687,7 +2773,7 @@ const draw = (ease, now) => {
     hot = new Path2D(),
     use = [];
   for (const e of G.edges) {
-    if (!shown(e)) continue;
+    if (!shown(e) || !visible(e.a) || !visible(e.b)) continue;
     if (on && lit(e)) curve(hot, e);
     else if (!detail) continue;
     else if (e.kind === 'usage') use.push(e);
@@ -2715,6 +2801,7 @@ const draw = (ease, now) => {
   c.strokeStyle = C.bg;
   c.lineWidth = 1.5 * px;
   for (const n of G.by) {
+    if (!n.dim) continue;
     c.globalAlpha = n.dim;
     c.fillStyle = n === sel || n.type === 'core' ? C.hot : C[n.lobe + 'N'];
     c.beginPath();
@@ -2728,13 +2815,22 @@ const draw = (ease, now) => {
       c.fill();
     }
     drawIcon(n, px);
+    if (ours(n)) {
+      const r = radius(n, px),
+        far = 0.72 * (r + 2.5 * px);
+      c.fillStyle = C.ink;
+      c.beginPath();
+      c.arc(n.x + far, n.y - far, Math.max(3 * px, r * 0.28), 0, 7);
+      c.fill();
+      c.stroke();
+    }
   }
   // anel cheio: declaração quebrada; tracejado: texto duplicado ou parecido
   c.strokeStyle = C.hot;
   c.lineWidth = 2 * px;
   for (const n of G.by) {
     const bad = n.issues.length;
-    if (!bad && !G.dup.ring.has(n)) continue;
+    if (!n.dim || (!bad && !G.dup.ring.has(n))) continue;
     const q = radius(n, px) + 2.6 * px;
     c.globalAlpha = n.dim;
     c.setLineDash(bad ? [] : [3.2 * px, 2.6 * px]);
@@ -2853,7 +2949,7 @@ const labels = (k, ease) => {
   }
   // nome nenhum cobre o ícone de outra peça
   for (const n of G.nodes) {
-    if (!BADGE.test(n.type) || (on && !on.has(n))) continue;
+    if (!BADGE.test(n.type) || !visible(n) || (on && !on.has(n))) continue;
     const r = radius(n, 1 / k) * k * 0.8,
       x = n.x * k + v.x,
       y = n.y * k + v.y;
@@ -2871,14 +2967,16 @@ const labels = (k, ease) => {
             : n.uses
               ? 10 + n.uses / G.top[n.type]
               : n.links.length / 9) + (n.la > 0.3 ? 0.4 : 0); // quem já está visível tem preferência: evita piscar
+  const crowd = G.count[reach];
   for (const n of [...G.nodes].sort((a, b) => pr(b) - pr(a))) {
-    let ok = !on || on.has(n);
+    let ok = visible(n) && (!on || on.has(n));
     if (
       ok &&
       !on &&
       v.k < 1.4 &&
       !n.uses &&
-      ((n.type === 'skill' && G.nodes.length > 60) || (small && n.type !== 'plugin' && n.type !== 'core'))
+      ((n.type === 'skill' && crowd > 60) ||
+        (small && crowd > 25 && n.type !== 'plugin' && n.type !== 'core'))
     )
       ok = false;
     const f = n === sel || n.type === 'plugin' || n.type === 'core' ? bold : norm,
@@ -2910,6 +3008,8 @@ const labels = (k, ease) => {
 // conexões em destaque na seleção atual
 const lit = e =>
   shown(e) &&
+  visible(e.a) &&
+  visible(e.b) &&
   (sel
     ? e.a === sel || e.b === sel
     : !mark &&
@@ -2920,15 +3020,21 @@ let lit0 = '';
 const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.pick);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
-  hits = q ? new Set(G.nodes.filter(n => n.hay.includes(q))) : null;
+  hits = q ? new Set(G.nodes.filter(n => inReach(n) && n.hay.includes(q))) : null;
   on = sel
-    ? new Set([sel, ...sel.links.filter(shown).flatMap(e => [e.a, e.b])])
+    ? new Set([
+        sel,
+        ...sel.links
+          .filter(shown)
+          .flatMap(e => [e.a, e.b])
+          .filter(n => sel.type !== 'core' || inReach(n)),
+      ])
     : hits ||
       mark ||
       (lobeSel
-        ? new Set(G.nodes.filter(n => n.lobe === lobeSel))
+        ? new Set(G.nodes.filter(n => inReach(n) && n.lobe === lobeSel))
         : kind
-          ? new Set(G.edges.filter(shown).flatMap(e => [e.a, e.b]))
+          ? new Set(G.edges.filter(e => shown(e) && inReach(e.a) && inReach(e.b)).flatMap(e => [e.a, e.b]))
           : null);
   const key = sel?.id ?? (hits || mark ? '' : lobeSel || kind);
   if (key !== lit0) {
@@ -3102,7 +3208,7 @@ const gallery = list =>
     })
     .join('')}</div>`;
 const agentTab = () => {
-  const list = G.nodes.filter(n => n.type === 'agent').sort((a, b) => b.uses - a.uses);
+  const list = G.nodes.filter(n => inReach(n) && n.type === 'agent').sort((a, b) => b.uses - a.uses);
   return `<div class="det"><h2 class="sec">${pl(list.length, 'agente', 'agentes')}</h2><p class="meta">O acessório mostra o assunto, a cor mostra a família, e os óculos marcam quem revisa.</p>${gallery(list)}</div>`;
 };
 
@@ -3431,7 +3537,8 @@ const panel = () => {
       TYPE[sel.type],
       sel.hid ? 'escondida por outra de mesmo nome' : sel.off && 'desativada',
       sel.type !== 'core' && G.apps.length > 1 && sel.apps.map(k => APP[k]).join(' e '),
-      sel.scope && `escopo: ${SCOPE[sel.scope] ?? sel.scope}`,
+      (sel.scope || sel.from?.length) &&
+        `escopo: ${sel.scope ? (SCOPE[sel.scope] ?? sel.scope) : sel.from.map(k => SCOPE[k]).join(' e ')}`,
       sel.uses && pl(sel.uses, 'chamada', 'chamadas'),
       sel.count && `${sel.count} ${sel.type === 'hook' ? 'handlers' : 'itens'}`,
       sel.tokens && `~${sel.tokens.toLocaleString('pt-BR')} tokens fixos`,
@@ -3457,7 +3564,7 @@ const panel = () => {
   ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
   ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'arquivo' ? `<p class="meta">${NOTE.arquivo}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
-    const l = hits ? [...hits] : G.nodes.filter(n => n.lobe === lobeSel);
+    const l = hits ? [...hits] : G.nodes.filter(n => inReach(n) && n.lobe === lobeSel);
     l.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
     s.innerHTML = `<div class="det"><button id="back">Todas as áreas</button><h2>${hits ? `${l.length} ${l.length === 1 ? 'resultado' : 'resultados'}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
       l
@@ -3487,7 +3594,7 @@ const panel = () => {
   else if (tab === 'diag') s.innerHTML = tabs() + diag();
   else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
-    const q = k => G.nodes.filter(n => n.lobe === k).length,
+    const q = k => G.nodes.filter(n => inReach(n) && n.lobe === k).length,
       m = Math.max(1, ...Object.keys(LOBES).map(q));
     s.innerHTML =
       tabs() +
@@ -3556,7 +3663,8 @@ const tabs = () => {
                 ['prompt', 'Pedido'],
                 ['repo', 'Repositório'],
               ])
-            : '')
+            : '') +
+    (up === 'lobos' ? reachTabs() : '')
   );
 };
 const nf = x => x.toLocaleString('pt-BR'),
@@ -3564,7 +3672,7 @@ const nf = x => x.toLocaleString('pt-BR'),
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k));
   $('bar').innerHTML =
-    `${appBar()}<small>Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
+    `${appBar()}${reachBar()}<small class="kx">Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
     (G.dated
       ? `<span class="gap"></span><small>Uso</small><select id="per" aria-label="Período de uso">${[
           [7, '7 dias'],
@@ -3581,6 +3689,7 @@ const bar = () => {
       ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>quebrada</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicada ou parecida</small>' : ''}`
       : '') +
     (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>desativada</small>' : '') +
+    (G.mixed ? '<small><i class="key pj"></i>do projeto</small>' : '') +
     (live && !G.repo ? '<span class="gap"></span><button data-fresh>Reescanear</button>' : '');
 };
 $('bar').onclick = e => {
@@ -3588,6 +3697,7 @@ $('bar').onclick = e => {
   if (!b) return;
   if ('fresh' in b.dataset) return pull('harness.json?fresh');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
+  if ('reach' in b.dataset) return pickReach(b.dataset.reach);
   kind = b.dataset.k;
   if (!sel) {
     mark = null;
@@ -3774,7 +3884,7 @@ const diag = () => {
       `<div class="fd"><h3>Peças mais caras</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
   const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : '');
-  return `<div class="det">${appNote()}${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
+  return `<div class="det">${appNote()}${reachNote()}${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
 };
 
 /* ---- Duplicatas ---- */
@@ -5404,7 +5514,7 @@ const summary = () => {
     : G.used
       ? `<h2>Skills mais usadas</h2><p class="meta">Nenhuma skill foi chamada ${span}.</p>`
       : '';
-  return `<div class="det sum">${appNote()}${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || '<p class="meta">Nenhum encontrado.</p>'}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || '<p class="meta">Nenhum que o scan consiga comprovar.</p>'}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
+  return `<div class="det sum">${appNote()}${reachNote()}${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || '<p class="meta">Nenhum encontrado.</p>'}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || '<p class="meta">Nenhum que o scan consiga comprovar.</p>'}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
 };
 
 /* ---- Cartões: a mesma leitura do mapa em uma planta, com um cartão por área ligado ao centro ---- */
@@ -5465,7 +5575,7 @@ const nearby = list => {
   return Object.entries(count).sort((a, b) => b[1] - a[1]);
 };
 const tile = k => {
-  const list = G.nodes.filter(n => n.lobe === k),
+  const list = G.nodes.filter(n => inReach(n) && n.lobe === k),
     tokens = list.reduce((t, n) => t + (n.off ? 0 : n.tokens), 0),
     joined = nearby(list)
       .slice(0, 3)
@@ -5479,7 +5589,7 @@ const tile = k => {
   <div class="tb">${
     list.length
       ? `${tokens ? `<p>~${nf(tokens)} tokens fixos</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${joined.length ? `<p>Ligada a ${joined.join(', ')}</p>` : ''}`
-      : '<p>Nenhuma peça no scan.</p>'
+      : `<p>${reach ? 'Nenhuma peça neste escopo.' : 'Nenhuma peça no scan.'}</p>`
   }</div></section>`;
 };
 const board = () => {
@@ -5487,7 +5597,7 @@ const board = () => {
   if (!onBoard()) return;
   alerts = [];
   const h = health(),
-    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.nodes.length - 1, 'peça', 'peças')}</small><!--review--></button>`;
+    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.count[reach], 'peça', 'peças')}${{ user: ' do usuário', project: ' do projeto' }[reach] ?? ''}</small><!--review--></button>`;
   const page = COLUMNS.map(
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
   ).join('');
@@ -6235,6 +6345,7 @@ $('side').onclick = e => {
   }
   if ('map' in b.dataset) return view('mapa');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
+  if ('reach' in b.dataset) return pickReach(b.dataset.reach);
   if ('repo' in b.dataset) return visit(b);
   if ('mine' in b.dataset) return live ? pull('harness.json', true) : build(mine0);
   if ('seen' in b.dataset)
@@ -6388,6 +6499,7 @@ const hit = (p, slop) => {
   let b = null,
     d = slop;
   for (const n of G.nodes) {
+    if (!visible(n)) continue;
     const q = Math.hypot(n.x * k + v.x - p[0], n.y * k + v.y - p[1]) - radius(n, 1 / k) * k;
     if (q < d) ((d = q), (b = n));
   }

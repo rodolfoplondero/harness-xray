@@ -56,7 +56,7 @@ const nearby = list => {
   return Object.entries(count).sort((a, b) => b[1] - a[1]);
 };
 const tile = k => {
-  const list = G.nodes.filter(n => n.lobe === k),
+  const list = G.nodes.filter(n => inReach(n) && n.lobe === k),
     tokens = list.reduce((t, n) => t + (n.off ? 0 : n.tokens), 0),
     joined = nearby(list)
       .slice(0, 3)
@@ -70,7 +70,7 @@ const tile = k => {
   <div class="tb">${
     list.length
       ? `${tokens ? `<p>~${nf(tokens)} tokens fixos</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${joined.length ? `<p>Ligada a ${joined.join(', ')}</p>` : ''}`
-      : '<p>Nenhuma peça no scan.</p>'
+      : `<p>${reach ? 'Nenhuma peça neste escopo.' : 'Nenhuma peça no scan.'}</p>`
   }</div></section>`;
 };
 const board = () => {
@@ -78,7 +78,7 @@ const board = () => {
   if (!onBoard()) return;
   alerts = [];
   const h = health(),
-    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.nodes.length - 1, 'peça', 'peças')}</small><!--review--></button>`;
+    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.count[reach], 'peça', 'peças')}${{ user: ' do usuário', project: ' do projeto' }[reach] ?? ''}</small><!--review--></button>`;
   const page = COLUMNS.map(
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
   ).join('');
