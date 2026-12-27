@@ -1,6 +1,6 @@
-/* ---- Comparação ---- */
+/* ---- Comparison ---- */
 const ops = (a, b) => {
-  // diff por LCS, com 2 linhas de contexto; devolve texto quando é grande demais
+  // LCS diff with 2 lines of context; returns text when it is too large
   a = a.split('\n');
   b = b.split('\n');
   let i = 0,
@@ -12,8 +12,7 @@ const ops = (a, b) => {
     B = b.slice(i, y),
     n = A.length,
     m = B.length;
-  if (n * m > 4e6)
-    return `<p class="meta">Mudança grande demais para detalhar: ${nf(n)} linhas viraram ${nf(m)}.</p>`;
+  if (n * m > 4e6) return `<p class="meta">Change too large to detail: ${nf(n)} lines became ${nf(m)}.</p>`;
   const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let p = n - 1; p >= 0; p--)
     for (let q = m - 1; q >= 0; q--)
@@ -44,7 +43,7 @@ const lines = (a, b) => {
     : `<div class="dl">${o.map(([k, t]) => (k === 's' ? '<div class="s">…</div>' : `<div class="${k}">${k === 'a' ? '+' : k === 'd' ? '−' : ' '} ${esc(t) || ' '}</div>`)).join('')}</div>`;
 };
 const beside = (a, b, A, B) => {
-  // a mesma comparação em duas colunas
+  // the same comparison in two columns
   const o = ops(a, b);
   if (typeof o === 'string') return o;
   const out = [];
@@ -68,23 +67,23 @@ const beside = (a, b, A, B) => {
 };
 const when = x => {
   const d = new Date(x);
-  return x && !isNaN(d) ? d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'sem data';
+  return x && !isNaN(d) ? d.toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : 'no date';
 };
 const change = (o, n) => {
   const w = [];
-  if (o.description !== n.description) w.push('descrição');
-  if (o.hash && n.hash ? o.hash !== n.hash : o.body && n.body && o.body !== n.body) w.push('texto');
+  if (o.description !== n.description) w.push('description');
+  if (o.hash && n.hash ? o.hash !== n.hash : o.body && n.body && o.body !== n.body) w.push(T('text'));
   if (JSON.stringify(o.handlers) !== JSON.stringify(n.handlers)) w.push('hooks');
-  else if (o.count !== n.count && n.type !== 'hook') w.push('quantidade');
-  if (o.issues.join() !== n.issues.join()) w.push('problemas');
+  else if (o.count !== n.count && n.type !== 'hook') w.push('count');
+  if (o.issues.join() !== n.issues.join()) w.push('problems');
   return w;
 };
 const diff = () => {
   groups = [];
   const old = base && (app ? { ...base, nodes: base.nodes.filter(n => n.apps.includes(app)) } : base);
-  const pickr = `<div class="acts"><label class="pick">Escolher scan antigo<input type="file" id="bf" accept=".json,application/json"></label><button data-base>Usar o atual como base</button></div>`;
+  const pickr = `<div class="acts"><label class="pick">Choose an older scan<input type="file" id="bf" accept=".json,application/json"></label><button data-base>Use the current one as the base</button></div>`;
   if (!base)
-    return `<div class="det">${newsBlock()}<p>Escolha um harness.json anterior, ou de outra máquina, para ver o que mudou até o mapa atual.</p>${pickr}<p id="bm" class="meta"></p></div>`;
+    return `<div class="det">${newsBlock()}<p>Choose an earlier harness.json, or one from another machine, to see what changed up to the current map.</p>${pickr}<p id="bm" class="meta"></p></div>`;
   const O = new Map(old.nodes.map(n => [n.id, n])),
     N = G.nodes.filter(n => n.type !== 'core'),
     add = N.filter(n => !O.has(n.id)),
@@ -100,20 +99,20 @@ const diff = () => {
   const tk = l => l.reduce((t, n) => t + n.tokens, 0),
     dt = tk(N) - tk(old.nodes),
     mk = groups.push([...add, ...ch.map(x => x[0])]) - 1;
-  return `<div class="det">${newsBlock()}${G.news ? '<h2 class="sec">Comparar dois scans</h2>' : ''}<p class="meta">Base: ${esc(base.title)}, ${when(base.at)}. Atual: ${esc(G.title)}, ${when(G.at)}.</p>${pickr}<p id="bm" class="meta"></p>
- ${add.length + gone.length + ch.length + ea + ed ? `<p><b>${pl(add.length, 'peça nova', 'peças novas')}, ${pl(gone.length, 'removida', 'removidas')}, ${pl(ch.length, 'alterada', 'alteradas')}.</b> Conexões: +${nf(ea)}, −${nf(ed)}. Tokens fixos: ${dt > 0 ? '+' : dt < 0 ? '−' : ''}${nf(Math.abs(dt))}.</p>${add.length + ch.length ? `<button data-mark="${mk}">Ver no mapa</button>` : ''}` : '<p><b>Nenhuma diferença.</b></p>'}
+  return `<div class="det">${newsBlock()}${G.news ? '<h2 class="sec">Compare two scans</h2>' : ''}<p class="meta">Base: ${esc(base.title)}, ${when(base.at)}. Current: ${esc(G.title)}, ${when(G.at)}.</p>${pickr}<p id="bm" class="meta"></p>
+ ${add.length + gone.length + ch.length + ea + ed ? `<p><b>${pl(add.length, 'new piece', 'new pieces')}, ${pl(gone.length, 'removed', T('removed', 'plural'))}, ${pl(ch.length, 'changed', T('changed', 'plural'))}.</b> Connections: +${nf(ea)}, −${nf(ed)}. Fixed tokens: ${dt > 0 ? '+' : dt < 0 ? '−' : ''}${nf(Math.abs(dt))}.</p>${add.length + ch.length ? `<button data-mark="${mk}">Show on map</button>` : ''}` : '<p><b>No differences.</b></p>'}
  ${
    ch.length
-     ? `<h2 class="sec">Alteradas</h2>${ch
+     ? `<h2 class="sec">Changed</h2>${ch
          .slice(0, 60)
          .map(
            ([n, o, w]) =>
-             `<div class="fd"><h3>${esc(n.name)}</h3><p>Mudou: ${w.join(', ')}</p>${chips([n])}${w.includes('descrição') ? `<details><summary>Descrição</summary>${lines(o.description, n.description)}</details>` : ''}${w.includes('texto') || w.includes('hooks') ? (o.body && n.body ? `<details><summary>Texto</summary>${lines(o.body, n.body)}</details>` : '<p>Um dos scans não tem o texto, então só dá para saber que mudou.</p>') : ''}</div>`,
+             `<div class="fd"><h3>${esc(n.name)}</h3><p>Changed: ${w.join(', ')}</p>${chips([n])}${w.includes('description') ? `<details><summary>Description</summary>${lines(o.description, n.description)}</details>` : ''}${w.includes('text') || w.includes('hooks') ? (o.body && n.body ? `<details><summary>Text</summary>${lines(o.body, n.body)}</details>` : "<p>One of the scans doesn't have the text, so all we know is that it changed.</p>") : ''}</div>`,
          )
-         .join('')}${ch.length > 60 ? `<p>e mais ${ch.length - 60}</p>` : ''}`
+         .join('')}${ch.length > 60 ? `<p>and more: ${ch.length - 60}</p>` : ''}`
      : ''
  }
- ${add.length ? `<h2 class="sec">Novas</h2>${chips(add)}` : ''}${gone.length ? `<h2 class="sec">Removidas</h2><ul>${gone.map(n => `<li>${esc(n.name)} (${TYPE[n.type]})</li>`).join('')}</ul>` : ''}</div>`;
+ ${add.length ? `<h2 class="sec">New</h2>${chips(add)}` : ''}${gone.length ? `<h2 class="sec">Removed</h2><ul>${gone.map(n => `<li>${esc(n.name)} (${TYPE[n.type]})</li>`).join('')}</ul>` : ''}</div>`;
 };
 $('side').addEventListener('input', e => {
   if (e.target.id === 'pq') {
@@ -147,7 +146,7 @@ $('side').addEventListener('change', async e => {
     base = clean(JSON.parse(await e.target.files[0].text()));
     panel();
   } catch (x) {
-    $('bm').textContent = 'Não deu para ler: ' + x.message;
+    $('bm').textContent = "Couldn't read: " + x.message;
   }
 });
 
@@ -155,9 +154,9 @@ const copy = async (b, txt) => {
   const old = b.textContent;
   try {
     await navigator.clipboard.writeText(txt);
-    b.textContent = 'Copiado';
+    b.textContent = 'Copied';
   } catch {
-    b.textContent = 'Selecione e copie';
+    b.textContent = 'Select and copy';
   }
   setTimeout(() => (b.textContent = old), 1600);
 };
@@ -173,7 +172,7 @@ $('side').onclick = e => {
     dupKind = b.dataset.dk;
     return panel();
   }
-  if ('map' in b.dataset) return view('mapa');
+  if ('map' in b.dataset) return view('map');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
   if ('repo' in b.dataset) return visit(b);
@@ -216,21 +215,21 @@ $('side').onclick = e => {
       l = G.profiles.filter(x => x !== gone);
     call('profiles', { profiles: l })
       .then(sync)
-      .then(() => toast('Perfil apagado.', () => call('profiles', { profiles: [...l, gone] }).then(sync)))
+      .then(() => toast('Profile deleted.', () => call('profiles', { profiles: [...l, gone] }).then(sync)))
       .catch(e => toast(e.message));
     return;
   }
   if ('psave' in b.dataset) {
     if (!profName.trim()) {
       $('pn').focus();
-      return toast('Dê um nome ao perfil.');
+      return toast('Give the profile a name.');
     }
     const on = [...profSet()];
     call('profiles', {
       profiles: [...G.profiles.filter(p => p.name !== profName.trim()), { name: profName.trim(), on }],
     })
       .then(sync)
-      .then(() => toast('Perfil salvo.'))
+      .then(() => toast('Profile saved.'))
       .catch(e => toast(e.message));
     return;
   }
@@ -241,7 +240,7 @@ $('side').onclick = e => {
       .then(async j => {
         prof = null;
         await sync();
-        done('Perfil aplicado. Vale nas próximas sessões.', j.id);
+        done('Profile applied. It applies from the next session.', j.id);
       })
       .catch(e => {
         toast(e.message);
@@ -278,7 +277,7 @@ $('side').onclick = e => {
   }
   if (b.dataset.mark) {
     mark = new Set(b.dataset.mark === 'look' ? look.list : groups[b.dataset.mark]);
-    if (narrow.matches || onBoard()) view('mapa');
+    if (narrow.matches || onBoard()) view('map');
     focus();
     fit();
     if (narrow.matches) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });

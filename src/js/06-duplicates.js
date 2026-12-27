@@ -1,4 +1,4 @@
-/* ---- Duplicatas ---- */
+/* ---- Duplicates ---- */
 const grams = (s, k) => {
   const w = s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [],
     o = new Set();
@@ -11,15 +11,15 @@ const common = (a, b) => {
   for (const x of a) if (b.has(x)) n++;
   return n;
 };
-// o plugin de onde a peça vem; a que não é de plugin responde por si mesma
+// the plugin a piece comes from; one that is not from a plugin answers for itself
 const origin = n => {
   while (n.type !== 'plugin' && owner(n)) n = owner(n);
   return n;
 };
-// repetição dentro de um mesmo plugin é escolha de quem o fez, e só sairia com ele inteiro
+// repetition inside a single plugin is its author's choice, and would only go away with the whole plugin
 const apart = l => origin(l[0]).type !== 'plugin' || new Set(l.map(origin)).size > 1;
 const dups = () => {
-  // idênticos por hash; parecidos por sequências de 4 palavras em comum; descrições por vocabulário
+  // identical by hash; similar by shared sequences of 4 words; descriptions by vocabulary
   const txt = G.main.filter(n => !n.off && /skill|agent|command|memory/.test(n.type)),
     twin = by(txt, n => n.hash),
     same = twin.filter(apart),
@@ -31,10 +31,10 @@ const dups = () => {
     pair = new Set();
   const B = one.map(n => [n, grams(n.body, 4)]).filter(x => x[1].size >= 40),
     D = one
-      .filter(n => n.type !== 'memory' && n.note !== 'subagente')
+      .filter(n => n.type !== 'memory' && n.note !== 'subagent')
       .map(n => [n, new Set(n.description.toLowerCase().match(/\p{L}{4,}/gu) || [])])
       .filter(x => x[1].size >= 5);
-  // de cada texto entra uma cópia só: se ela é do mesmo plugin, procura outra que não seja
+  // only one copy of each text is used: if it comes from the same plugin, looks for one that does not
   const cross = (a, b) => {
     for (const x of copies.get(a) || [a])
       for (const y of copies.get(b) || [b]) if (apart([x, y])) return [x, y];
@@ -96,13 +96,13 @@ const twins = n => {
     ...G.dup.same
       .filter(g => g.includes(n))
       .flatMap(g => g.filter(x => x !== n))
-      .map(x => [x, 'idêntico']),
+      .map(x => [x, 'identical']),
     ...G.dup.near
       .filter(x => x[0] === n || x[1] === n)
-      .map(x => [x[0] === n ? x[1] : x[0], `${Math.round(x[2] * 100)}% igual`]),
+      .map(x => [x[0] === n ? x[1] : x[0], `${Math.round(x[2] * 100)}% equal`]),
   ];
   return l.length
-    ? `<h3>Duplicidade</h3><div class="chips">${l.map(([o, x]) => `<button data-cmp="${esc(n.id)}" data-with="${esc(o.id)}">${esc(o.name)}, ${x}: comparar</button>`).join('')}</div>`
+    ? `<h3>Duplicates</h3><div class="chips">${l.map(([o, x]) => `<button data-cmp="${esc(n.id)}" data-with="${esc(o.id)}">${esc(o.name)}, ${x}: compare</button>`).join('')}</div>`
     : '';
 };
 const rival = n =>
@@ -110,43 +110,39 @@ const rival = n =>
     .filter(x => x.ids.includes(n.id))
     .map(x => {
       const o = x.ids.filter(i => i !== n.id).map(i => byId.get(i));
-      return `<h3>Conflito de nome</h3><p>${x.win ? `<b>${x.win === n.id ? 'Esta é a que vale.' : 'Esta não é usada.'}</b> ` : ''}${esc(x.rule)}</p>${o.length ? `<div class="chips">${o.map(y => btn(y)).join('')}</div>` : ''}`;
+      return `<h3>Name conflict</h3><p>${x.win ? `<b>${x.win === n.id ? 'This is the one that wins.' : 'This one is not used.'}</b> ` : ''}${esc(x.rule)}</p>${o.length ? `<div class="chips">${o.map(y => btn(y)).join('')}</div>` : ''}`;
     })
     .join('');
 const clashTab = () => {
   if (!G.clash)
-    return '<div class="det"><p>Este scan é de uma versão anterior e não traz os conflitos. Escaneie de novo.</p></div>';
+    return '<div class="det"><p>This scan comes from an earlier version and has no conflicts. Scan again.</p></div>';
   if (!G.clash.length)
-    return `<div class="det"><p><b>Nenhum conflito de nome.</b></p><p class="meta">${session && raw0 === session ? 'Esta sessão não tinha um projeto aberto, então só há peças do usuário.' : 'Nenhuma peça sua esconde outra.'}</p></div>`;
-  return `<div class="det"><h2 class="sec">${pl(G.clash.length, 'conflito de nome', 'conflitos de nome')}</h2><ul class="du">${G.clash
+    return `<div class="det"><p><b>No name conflicts.</b></p><p class="meta">${session && raw0 === session ? 'This session had no project open, so there are only user pieces.' : 'None of your pieces hides another.'}</p></div>`;
+  return `<div class="det"><h2 class="sec">${pl(G.clash.length, 'name conflict', 'name conflicts')}</h2><ul class="du">${G.clash
     .map(
       x =>
         `<li><p><b>${esc(x.name)}</b></p><p><span>${esc(x.rule)}</span></p>${x.ids
           .map(i => {
             const n = byId.get(i);
-            return `<button class="dn" data-id="${esc(i)}">${esc(n.name)} <small>${TYPE[n.type]}${n.scope ? `, ${esc(SCOPE[n.scope] ?? n.scope)}` : ''}${x.win ? (i === x.win ? ', <b>vale</b>' : ', escondida') : ''}</small></button>`;
+            return `<button class="dn" data-id="${esc(i)}">${esc(n.name)} <small>${TYPE[n.type]}${n.scope ? `, ${esc(SCOPE[n.scope] ?? n.scope)}` : ''}${x.win ? (i === x.win ? ', <b>wins</b>' : ', hidden') : ''}</small></button>`;
           })
           .join(
             '',
-          )}${x.ids.length > 1 && !/mcp|endpoint/.test(x.kind) ? `<div class="da"><button data-cmp="${esc(x.ids[0])}" data-with="${esc(x.ids[1])}">Comparar</button></div>` : ''}${todo(having(`clash:${x.name}:${x.ids.join()}`))}</li>`,
+          )}${x.ids.length > 1 && !/mcp|endpoint/.test(x.kind) ? `<div class="da"><button data-cmp="${esc(x.ids[0])}" data-with="${esc(x.ids[1])}">Compare</button></div>` : ''}${todo(having(`clash:${x.name}:${x.ids.join()}`))}</li>`,
     )
     .join('')}</ul></div>`;
 };
 const DUP = {
-  same: ['Texto idêntico', 'Idênticas', 'Cada cópia ocupa contexto com a mesma descrição. Fique com uma.'],
-  near: ['Texto parecido', 'Parecidas', 'Percentual do texto menor que também está no maior.'],
+  same: ['Identical text', 'Identical', 'Each copy takes context with the same description. Keep one.'],
+  near: ['Similar text', 'Similar', 'Share of the shorter text that is also in the longer one.'],
   desc: [
-    'Descrição parecida',
-    'Descrições',
-    'Percentual de palavras em comum. O modelo escolhe a peça pela descrição: se elas se confundem, ele pode errar.',
+    'Similar description',
+    'Descriptions',
+    'Share of words in common. The model picks a piece by its description: if two look alike, it may pick wrong.',
   ],
-  name: ['Mesmo nome', 'Mesmo nome', 'Textos diferentes com o mesmo nome: o modelo pode escolher a errada.'],
-  mcp: ['MCP repetido', 'MCP', 'O mesmo servidor declarado em mais de um plugin.'],
-  file: [
-    'Arquivo idêntico',
-    'Arquivos',
-    'Arquivos de apoio com o mesmo conteúdo. Não ocupam contexto, só disco.',
-  ],
+  name: ['Same name', 'Same name', 'Different texts with the same name: the model may pick the wrong one.'],
+  mcp: ['Repeated MCP', 'MCP', 'The same server declared in more than one plugin.'],
+  file: ['Identical file', 'Files', 'Support files with the same content. They take no context, only disk.'],
 };
 let dupKind = '';
 const dupTab = () => {
@@ -154,14 +150,14 @@ const dupTab = () => {
   const ks = Object.keys(DUP).filter(k => G.dup.list.some(x => x.k === k));
   if (!ks.includes(dupKind)) dupKind = '';
   if (!ks.length)
-    return '<div class="det"><p><b>Nenhuma duplicidade encontrada.</b></p><p class="meta">Só entram na comparação os textos que vieram no scan.</p></div>';
+    return '<div class="det"><p><b>No duplicates found.</b></p><p class="meta">Only texts that came with the scan are compared.</p></div>';
   const list = G.dup.list.filter(x => !dupKind || x.k === dupKind);
   const row = x => {
     const i = groups.push(x.l) - 1;
-    return `<li><p><b>${DUP[x.k][0]}${x.k !== 'same' && x.p ? `, ${Math.round(x.p * 100)}%` : ''}</b>${x.t ? ` <span>${esc(x.t)}</span>` : ''}${x.k === 'same' && x.l[0].tokens ? ` <span>~${nf(x.l[0].tokens)} tokens a menos sem a cópia</span>` : ''}</p>
+    return `<li><p><b>${DUP[x.k][0]}${x.k !== 'same' && x.p ? `, ${Math.round(x.p * 100)}%` : ''}</b>${x.t ? ` <span>${esc(x.t)}</span>` : ''}${x.k === 'same' && x.l[0].tokens ? ` <span>~${nf(x.l[0].tokens)} fewer tokens without the copy</span>` : ''}</p>
   ${x.f ? x.f.map(p => `<button class="dn" data-file="${esc(p)}" data-of="${esc(G.owner.get(p).id)}">${esc(G.owner.get(p).name)}/${esc(rel(G.owner.get(p), p))}</button>`).join('') : x.l.map(n => `<button class="dn" data-doc="${esc(n.id)}">${esc(n.name)}</button>`).join('')}
-  <div class="da">${/file|mcp/.test(x.k) ? '' : `<button data-cmp="${esc(x.l[0].id)}" data-with="${esc(x.l[1].id)}">Comparar</button>`}<button data-mark="${i}">Ver no mapa</button></div>${todo(having(`dup:${x.k}:${x.l.map(n => n.id).join()}`))}</li>`;
+  <div class="da">${/file|mcp/.test(x.k) ? '' : `<button data-cmp="${esc(x.l[0].id)}" data-with="${esc(x.l[1].id)}">Compare</button>`}<button data-mark="${i}">Show on map</button></div>${todo(having(`dup:${x.k}:${x.l.map(n => n.id).join()}`))}</li>`;
   };
-  return `<div class="det"><h2 class="sec">${pl(G.dup.n, 'duplicidade', 'duplicidades')}</h2><div class="fl" role="group" aria-label="Tipo de duplicidade">${[['', 'Todas', G.dup.n], ...ks.map(k => [k, DUP[k][1], G.dup.list.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
- <p class="meta">${dupKind ? DUP[dupKind][2] : 'Toque em um nome para abrir o arquivo. Repetições dentro de um mesmo plugin não entram.'}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">e mais ${nf(list.length - 200)}</p>` : ''}</div>`;
+  return `<div class="det"><h2 class="sec">${pl(G.dup.n, 'duplicate', 'duplicates')}</h2><div class="fl" role="group" aria-label="Kind of duplicate">${[['', 'All', G.dup.n], ...ks.map(k => [k, DUP[k][1], G.dup.list.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
+ <p class="meta">${dupKind ? DUP[dupKind][2] : 'Tap a name to open the file. Repeats inside one plugin are left out.'}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">and more: ${nf(list.length - 200)}</p>` : ''}</div>`;
 };

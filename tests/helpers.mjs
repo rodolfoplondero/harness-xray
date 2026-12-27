@@ -1,4 +1,4 @@
-// Apoio dos testes: HOME falso, servidor do scanner, página hospedada e navegador
+// Test support: fake HOME, scanner server, hosted page and browser
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
@@ -8,16 +8,16 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-export const DIST = root + 'plugin/skills/harness-xray/pt/';
+export const DIST = root + 'plugin/skills/harness-xray/en/';
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 let failures = 0;
 export const ok = (name, passed, detail = '') => {
   if (!passed) failures++;
-  console.log(passed ? 'ok   ' : 'FALHA', name, passed ? '' : JSON.stringify(detail).slice(0, 600));
+  console.log(passed ? 'ok   ' : 'FAIL', name, passed ? '' : JSON.stringify(detail).slice(0, 600));
 };
 export const finish = () => {
-  console.log(failures, 'falhas');
+  console.log(failures, 'failures');
   process.exit(failures ? 1 : 0);
 };
 
@@ -42,7 +42,7 @@ export const scan = (home, output, dist = DIST) =>
     { env: environment(home), stdio: 'pipe' },
   );
 
-// Sobe o scan_harness.py --serve e devolve um cliente HTTP com o token da página
+// Starts scan_harness.py --serve and returns an HTTP client with the page's token
 export const startServer = async (home, port, { dist = DIST, project = 'dev/app', options = [] } = {}) => {
   const args = [
     '--serve',
@@ -94,7 +94,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME || undefined,
   args: ['--host-resolver-rules=MAP example.test 127.0.0.1', ...(process.getuid?.() ? [] : ['--no-sandbox'])],
 });
-// Abre a página e guarda em page.err todo erro e toda requisição que saia da máquina
+// Opens the page and keeps in page.err every error and every request that leaves the machine
 export const open = async (url, options = {}) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 850 }, ...options });
   const page = await context.newPage();
@@ -107,14 +107,14 @@ export const open = async (url, options = {}) => {
   );
   page.on('request', request => {
     if (!/^(data|blob):|\/\/(127\.0\.0\.1|localhost|example\.test)[:/]/.test(request.url()))
-      page.err.push('externo ' + request.url());
+      page.err.push('external ' + request.url());
   });
   await page.goto(url);
   await sleep(900);
   return page;
 };
 
-// Capturas só quando SHOTS aponta uma pasta
+// Screenshots only when SHOTS points to a folder
 export const shot = async (page, name, options = {}) => {
   if (!process.env.SHOTS) return;
   mkdirSync(process.env.SHOTS, { recursive: true });

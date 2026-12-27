@@ -1,13 +1,13 @@
-/* ---- Diagnóstico ---- */
+/* ---- Diagnosis ---- */
 const chips = l =>
   `<div class="chips">${l
     .slice(0, 24)
     .map(n => btn(n))
-    .join('')}</div>${l.length > 24 ? `<p>e mais ${l.length - 24}</p>` : ''}`;
+    .join('')}</div>${l.length > 24 ? `<p>and more: ${l.length - 24}</p>` : ''}`;
 let groups = [];
 const item = (title, text, list, extra = '', fixes = []) => {
   const i = groups.push(list) - 1;
-  return `<div class="fd"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${extra}${list.length ? chips(list) : ''}${list.length > 1 ? `<button data-mark="${i}">Ver no mapa</button>` : ''}${todo(fixes)}</div>`;
+  return `<div class="fd"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${extra}${list.length ? chips(list) : ''}${list.length > 1 ? `<button data-mark="${i}">Show on map</button>` : ''}${todo(fixes)}</div>`;
 };
 const by = (l, f) => {
   const m = new Map();
@@ -25,7 +25,7 @@ const matches = (m, t) => {
     return false;
   }
 };
-// o problema de um grupo de peças
+// the problem of a group of pieces
 const fixOf = (kind, l) =>
   having(kind).filter(x => x.list.length === l.length && l.every(n => x.list.includes(n)));
 const diag = () => {
@@ -40,8 +40,8 @@ const diag = () => {
   for (const l of same)
     fix.push(
       item(
-        `${l[0].label}: texto idêntico em ${l.length} lugares`,
-        'As descrições ocupam contexto em dobro. Mantenha uma e desative a outra.',
+        `${l[0].label}: identical text in ${l.length} places`,
+        'The descriptions take twice the context. Keep one and disable the other.',
         l,
         '',
         fixOf('dup:same', l),
@@ -53,8 +53,8 @@ const diag = () => {
       item(
         `${pl(
           iss.reduce((t, n) => t + n.issues.length, 0),
-          'declaração quebrada',
-          'declarações quebradas',
+          'broken declaration',
+          'broken declarations',
         )}`,
         '',
         iss,
@@ -69,8 +69,8 @@ const diag = () => {
     if (!l.every(n => dup.has(n)))
       rev.push(
         item(
-          `${l[0].label}: mesmo nome, textos diferentes`,
-          'O modelo pode escolher a errada.',
+          `${l[0].label}: same name, different texts`,
+          'The model may pick the wrong one.',
           l,
           '',
           fixOf('dup:name', l),
@@ -82,7 +82,7 @@ const diag = () => {
   if (rep.length)
     rev.push(
       item(
-        `${pl(rep.length, 'servidor MCP declarado', 'servidores MCP declarados')} em mais de um plugin`,
+        `${pl(rep.length, 'MCP server declared', 'MCP servers declared')} in more than one plugin`,
         rep.map(([k, v]) => `${k} (${v.size})`).join(', '),
         [...new Set(rep.flatMap(([, v]) => [...v]))],
         '',
@@ -93,8 +93,8 @@ const diag = () => {
   if (imp.length)
     rev.push(
       item(
-        `${pl(imp.length, 'descrição com ordem', 'descrições com ordens')} em maiúsculas`,
-        'MUST, ALWAYS e afins disputam com as suas instruções. Veja se cada uma deve mesmo ter esse peso.',
+        `${pl(imp.length, 'description with orders', 'descriptions with orders')} in capitals`,
+        'MUST, ALWAYS and the like compete with your instructions. Check whether each one really deserves that weight.',
         imp,
         '',
         having('desc:loud'),
@@ -102,13 +102,13 @@ const diag = () => {
     );
   if (G.used) {
     const idle = N.filter(
-      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagente' && n.note !== 'app' && !n.uses,
+      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app' && !n.uses,
     ).sort((a, b) => b.tokens - a.tokens);
     if (idle.length)
       rev.push(
         item(
-          `${pl(idle.length, 'peça sem uso', 'peças sem uso')} ${period ? `em ${period} dias` : 'no histórico'}`,
-          `Somam ~${nf(idle.reduce((t, n) => t + n.tokens, 0))} tokens fixos. Os transcripts só cobrem o que o Claude Code ainda guarda.`,
+          `${pl(idle.length, 'unused piece', 'unused pieces')} ${period ? `in ${period} days` : 'in the history'}`,
+          `They add up to ~${nf(idle.reduce((t, n) => t + n.tokens, 0))} fixed tokens. Transcripts only cover what Claude Code still keeps.`,
           idle,
           '',
           having('cut:idle'),
@@ -132,10 +132,10 @@ const diag = () => {
     if (rows.length)
       cost.push(
         item(
-          'Hooks por chamada de tool',
-          'Os síncronos seguram a execução; os async rodam em paralelo.',
+          'Hooks per tool call',
+          'Synchronous ones hold up execution; async ones run in parallel.',
           hk.filter(n => /ToolUse$/.test(n.plain)),
-          `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} antes, ${x.b} depois, ${pl(x.sy, 'síncrono', 'síncronos')}</li>`).join('')}</ul>`,
+          `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} before, ${x.b} after, ${pl(x.sy, 'synchronous', T('synchronous', 'plural'))}</li>`).join('')}</ul>`,
           having('hook'),
         ),
       );
@@ -151,7 +151,7 @@ const diag = () => {
     `<button class="cost" data-id="${esc(n.id)}"><span>${esc(n.name)}</span><b>~${nf(v)}</b><i style="width:${(v / m) * 100}%"></i></button>`;
   if (own.length)
     cost.push(
-      `<div class="fd"><h3>Tokens fixos por plugin</h3><p>Descrições que entram em toda sessão.</p>${own
+      `<div class="fd"><h3>Fixed tokens per plugin</h3><p>Descriptions that enter every session.</p>${own
         .slice(0, 10)
         .map(([n, v]) => row(n, v, own[0][1]))
         .join('')}</div>`,
@@ -161,8 +161,8 @@ const diag = () => {
     .slice(0, 6);
   if (top.length)
     cost.push(
-      `<div class="fd"><h3>Peças mais caras</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
+      `<div class="fd"><h3>Most expensive pieces</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
   const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : '');
-  return `<div class="det">${appNote()}${reachNote()}${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
+  return `<div class="det">${appNote()}${reachNote()}${sec('Fix', fix) || '<p>No duplicates or broken declarations.</p>'}${sec('Review', rev)}${sec('Cost', cost)}${G.used ? '' : '<p class="meta">To see unused pieces, scan with --usage.</p>'}</div>`;
 };

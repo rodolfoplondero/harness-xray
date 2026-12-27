@@ -1,17 +1,17 @@
-/* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
+/* ---- Pulses: light that runs along every visible connection, and stops by itself ---- */
 const PULSE = { trip: 2.4, card: 7.2, train: 3, pick: 7.2, tail: 0.07, steps: 6, most: 600, glow: 0.55 };
 let pulses = [],
   began = 0,
   ends = 0;
 const inert = () => calm.matches || inList() || onBoard();
 const CALLED = /^(skill|command|agent|workflow|plugin|mcp|tool)$/;
-// sentido do pulso: de quem chama para quem é chamado; sem chamada, de quem age para quem recebe
+// direction of the pulse: from the caller to the called; with no call, from the one that acts to the one that receives
 const course = ({ kind, a, b }) => {
-  if (kind === 'triggers') return [b, a]; // a tool roda e chama o hook que a vigia
-  if (kind === 'core' && !CALLED.test(b.type)) return [b, a]; // memória, configurações e hooks agem sobre o modelo
+  if (kind === 'triggers') return [b, a]; // the tool runs and calls the hook that watches it
+  if (kind === 'core' && !CALLED.test(b.type)) return [b, a]; // memory, settings and hooks act on the model
   return [a, b];
 };
-// todas as conexões pulsam; só em mapas enormes ficam as peças mais chamadas
+// every connection pulses; only on huge maps the most called pieces are kept
 const courses = edges =>
   [...edges]
     .sort((x, y) => course(y)[1].uses - course(x)[1].uses)
@@ -20,7 +20,7 @@ const courses = edges =>
 const fire = (list, seconds) => {
   pulses = [];
   if (inert()) return;
-  // vários por conexão, em ondas: cada onda sai e chega ao mesmo tempo em todas, perto ou longe
+  // several per connection, in waves: each wave leaves and arrives at the same time on all of them, near or far
   const train = Math.max(1, Math.min(PULSE.train, Math.floor(PULSE.most / list.length)));
   pulses = Array.from({ length: train }, (_, i) => ({ list, wait: i / train }));
   if (!list.length) return;
@@ -34,7 +34,7 @@ const along = ({ e, back }, u) => {
     w = 1 - u;
   return [w * w * e.a.x + 2 * w * u * x + u * u * e.b.x, w * w * e.a.y + 2 * w * u * y + u * u * e.b.y];
 };
-// um traço por faixa da cauda: o custo não cresce com o número de pulsos
+// one stroke per band of the tail: the cost does not grow with the number of pulses
 const drawPulses = (now, px) => {
   if (!pulses.length) return false;
   if (now >= ends || inert()) {
@@ -43,12 +43,12 @@ const drawPulses = (now, px) => {
   }
   const seconds = (now - began) / 1000,
     fade = PULSE.glow * Math.min(1, seconds / 0.2, (ends - now) / 300),
-    dot = (on ? 1.3 : 0.9) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
+    dot = (on ? 1.3 : 0.9) * px, // over a line that is already red, the head has to be larger to show
     points = [];
   const trips = (ends - began) / 1000 / PULSE.trip,
     waves = pulses.flatMap(({ list, wait }) => {
       const turn = seconds / PULSE.trip - wait;
-      // só sai a onda que ainda dá tempo de chegar
+      // a wave only leaves if it still has time to arrive
       return turn < 0 || Math.floor(turn) + wait + 1 > trips
         ? []
         : [{ list, u: (turn % 1) * (1 + PULSE.tail) }];
@@ -71,7 +71,7 @@ const drawPulses = (now, px) => {
     c.lineWidth = px * (2 - 0.2 * s);
     c.stroke(band);
   }
-  // halo em volta da cabeça de cada pulso, menor quando há muitos
+  // halo around the head of each pulse, smaller when there are many
   const discs = (r, color, alpha) => {
     const p = new Path2D();
     for (const [x, y] of points) {

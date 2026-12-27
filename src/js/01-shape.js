@@ -1,4 +1,4 @@
-/* ---- Formato do mapa: o cérebro ou uma roda, com uma fatia por área ---- */
+/* ---- Map shape: the brain or a wheel, with one slice per area ---- */
 const SHAPE_KEY = 'harness-shape-v1',
   BRAIN = {
     core: [...CORE],
@@ -7,15 +7,15 @@ const SHAPE_KEY = 'harness-shape-v1',
   SLICES = [
     'frontal',
     'parietal',
-    'caloso',
+    'callosum',
     'occipital',
-    'cerebelo',
-    'tronco',
+    'cerebellum',
+    'brainstem',
     'temporal',
-    'amigdala',
-    'talamo',
+    'amygdala',
+    'thalamus',
   ];
-const tags = new Map(); // onde está o nome de cada área, no mapa
+const tags = new Map(); // where the name of each area is, on the map
 let shape = 'brain';
 try {
   if (localStorage.getItem(SHAPE_KEY) === 'wheel') shape = 'wheel';
@@ -24,7 +24,7 @@ try {
 const wheel = nodes => {
   const core = [500, 410],
     at = (r, a) => [core[0] + r * Math.cos(a), core[1] + r * Math.sin(a)],
-    // a fatia cresce com a contagem, mas nenhuma some ao lado de uma área enorme
+    // the slice grows with the count, but none disappears next to a huge area
     share = k => Math.max(1, nodes.length * 0.04, nodes.filter(n => lobeOf[n.type] === k).length) ** 0.72,
     total = SLICES.reduce((t, k) => t + share(k), 0),
     areas = {};

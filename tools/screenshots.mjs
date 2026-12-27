@@ -1,4 +1,4 @@
-// Refaz as imagens do README com o harness inventado de tests/demo.py
+// Makes the README images again with the made-up harness of tests/demo.py
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,7 +19,7 @@ for (const [lang, port] of [
   await sleep(2400);
   const save = name => page.screenshot({ path: `${root}docs/${name}-${lang}.png` });
   await save('map');
-  await page.locator('[data-tab=plano]').first().click();
+  await page.locator('[data-tab=plan]').first().click();
   await sleep(200);
   await save('clean-up');
 }

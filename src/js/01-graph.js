@@ -1,6 +1,6 @@
-/* ---- Grafo + layout ---- */
+/* ---- Graph + layout ---- */
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-let tab = 'resumo',
+let tab = 'summary',
   look = null,
   mark = null,
   kind = '',
@@ -21,9 +21,18 @@ const dated = o => {
   if (!o || typeof o !== 'object') return null;
   const l = Object.entries(o).filter(([d]) => /^\d{4}-\d\d-\d\d$/.test(d));
   return l.length ? Object.fromEntries(l) : null;
-}; // a data vira HTML: só passa no formato certo
+}; // the date becomes HTML: only the right format gets through
+// notes of a scan made up to version 1.7
+const OLD_NOTE = {
+  arquivo: 'file',
+  memoria: 'memory',
+  nativa: 'native',
+  remoto: 'remote',
+  subagente: 'subagent',
+  sumido: 'missing',
+};
 const clean = raw => {
-  if (!raw || !Array.isArray(raw.nodes) || !raw.nodes.length) throw Error('Falta a lista "nodes" no JSON.');
+  if (!raw || !Array.isArray(raw.nodes) || !raw.nodes.length) throw Error('The JSON has no "nodes" list.');
   learnApps(raw);
   const seen = new Set(),
     num = v => (Number.isFinite(+v) ? +v : 0),
@@ -36,12 +45,12 @@ const clean = raw => {
     nodes.push({
       id: String(n.id),
       type: t,
-      // instruções que vários apps leem não levam o nome de um só
+      // instructions read by several apps do not carry the name of just one
       name: String((n.type === 'memory' && arr(n.apps).length > 1 && n.called) || (n.name ?? n.id)),
       description: String(n.description ?? ''),
       body: String(n.body ?? ''),
       front: String(n.front ?? ''),
-      note: String(n.note ?? ''),
+      note: OLD_NOTE[n.note] ?? String(n.note ?? ''),
       off: n.disabled === true,
       key: String(n.key ?? ''),
       vis: String(n.visibility ?? ''),
@@ -80,7 +89,7 @@ const clean = raw => {
         })),
     });
   }
-  if (!nodes.length) throw Error('Nenhum nó com tipo conhecido.');
+  if (!nodes.length) throw Error('No node of a known type.');
   const edges = (Array.isArray(raw.edges) ? raw.edges : [])
     .filter(e => e && seen.has(String(e.source)) && seen.has(String(e.target)))
     .map(e => ({
@@ -111,7 +120,7 @@ const clean = raw => {
     same: arr(raw.sameFiles)
       .filter(Array.isArray)
       .map(g => g.map(String)),
-    title: String(raw.title || 'importado'),
+    title: String(raw.title || 'imported'),
     repo:
       raw.repo && typeof raw.repo === 'object'
         ? {
@@ -147,9 +156,9 @@ const clean = raw => {
 };
 
 const spots = (path, n) => {
-  // Lloyd: n pontos bem distribuídos dentro do lobo
+  // Lloyd: n points spread evenly inside the lobe
   const pts = [],
-    tags = [LOBES.talamo, LOBES.caloso].map(l => [...l.at, l.what.length * 5]);
+    tags = [LOBES.thalamus, LOBES.callosum].map(l => [...l.at, l.what.length * 5]);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   for (let x = 40; x < 960; x += 8)
@@ -186,7 +195,7 @@ const short = n => {
   return n.type === 'agent' ? name.split('/').pop() : name;
 };
 const build = (raw, keep) => {
-  if (raw.repo && !keep) tab = 'resumo';
+  if (raw.repo && !keep) tab = 'summary';
   if (raw.repo && raw0 && !raw0.repo) mine0 = raw0;
   if (!raw.repo) mine0 = null;
   const g = narrowTo(clean(raw)),
@@ -205,12 +214,12 @@ const build = (raw, keep) => {
   G.nodes.unshift({
     id: 'core',
     type: 'core',
-    name: 'Modelo',
-    called: 'Modelo',
-    plain: 'Modelo',
+    name: 'Model',
+    called: 'Model',
+    plain: 'Model',
     apps: G.apps,
     from: [],
-    description: 'Decide a cada turno qual skill, tool, conector ou agente acionar.',
+    description: 'Decides on each turn which skill, tool, connector or agent to call.',
     body: '',
     front: '',
     note: '',
@@ -246,7 +255,7 @@ const build = (raw, keep) => {
   }
   layAreas(G.nodes);
   [byId.get('core').hx, byId.get('core').hy] = CORE;
-  for (const k of [...Object.keys(LOBES).filter(k => k !== 'caloso'), 'caloso']) {
+  for (const k of [...Object.keys(LOBES).filter(k => k !== 'callosum'), 'callosum']) {
     const ns = G.nodes.filter(n => lobeOf[n.type] === k);
     if (!ns.length) continue;
     const free = spots(PATH[k][0], ns.length);
@@ -259,8 +268,8 @@ const build = (raw, keep) => {
       });
       return free.splice(m, 1)[0];
     };
-    // as peças de um plugin ocupam uma região contígua em cada área
-    if (k !== 'caloso')
+    // the pieces of a plugin take a contiguous region in each area
+    if (k !== 'callosum')
       for (const kids of G.nodes
         .filter(n => n.type === 'plugin')
         .map(h =>
@@ -284,7 +293,7 @@ const build = (raw, keep) => {
           x.done = 1;
         }
       }
-    // o plugin fica no corpo caloso, na altura média das peças dele
+    // the plugin sits in the corpus callosum, at the average height of its pieces
     else {
       const mid = h => {
           const l = h.near.filter(n => n.hx);
@@ -324,9 +333,9 @@ const build = (raw, keep) => {
   usage(!old);
   const tk = G.main.reduce((t, n) => t + n.tokens, 0);
   $('sub').textContent =
-    `${G.title}: ${G.nodes.length - 1} peças, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains').length} sinapses entre elas` +
+    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains').length} synapses between them` +
     (tk
-      ? `, cerca de ${tk.toLocaleString('pt-BR')} tokens fixos no contexto${G.apps.length > 1 ? ` do ${APP[G.app]}` : ''}`
+      ? `, about ${tk.toLocaleString('en-US')} fixed tokens in the context${G.apps.length > 1 ? ` ${T('for', 'app')} ${APP[G.app]}` : ''}`
       : '');
   if (keep && was) sel = byId.get(was) || null;
   bar();
@@ -336,7 +345,7 @@ const build = (raw, keep) => {
     flow();
     return panel();
   }
-  // atualização ao vivo: mantém a rolagem, o que estava aberto e o campo em edição
+  // live update: keeps the scroll position, what was open and the field being edited
   const side = $('side'),
     y = side.scrollTop,
     open = [...side.querySelectorAll('details[open]>summary')].map(x => x.textContent.replace(/\d+/g, '')),
@@ -358,14 +367,14 @@ const since = () => {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
 };
 const usage = now => {
-  // recalcula uso e tamanho para o período escolhido
+  // recomputes use and size for the chosen period
   const s = since(),
     sum = o => Object.entries(o || {}).reduce((t, [d, n]) => (d >= s ? t + (+n || 0) : t), 0);
   for (const n of G.nodes) n.uses = s ? sum(n.days) : n.all;
   for (const e of G.edges) e.weight = s && e.kind === 'usage' ? sum(e.days) : e.all;
   const top = {};
   for (const n of G.nodes) top[n.type] = Math.max(1, top[n.type] || 0, n.uses);
-  G.top = top; // escala por tipo: senão o Bash achata todas as skills
+  G.top = top; // scale per type: otherwise Bash flattens every skill
   for (const n of G.nodes) {
     const m = top[n.type];
     n.R =

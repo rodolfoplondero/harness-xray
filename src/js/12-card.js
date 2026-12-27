@@ -1,4 +1,4 @@
-/* ---- Cartão ---- */
+/* ---- Card ---- */
 const card = () => {
   const k = document.createElement('canvas'),
     x = k.getContext('2d'),
@@ -39,14 +39,14 @@ const card = () => {
     x.textBaseline = 'alphabetic';
     x.fillText(s, X, y);
   };
-  t(`Meu harness do ${APP[G.app]}`, 92, '800 34px');
+  t(`My harness for ${APP[G.app]}`, 92, '800 34px');
   t(String(h.score), 250, '800 150px', C.hot);
   const w = ((x.font = '800 150px ' + F), x.measureText(String(h.score)).width);
-  t('de 100', 250, '500 34px', C.ink, 76 + w);
+  t('out of 100', 250, '500 34px', C.ink, 76 + w);
   const n = q => G.main.filter(q).length,
     L = [
-      ['skills e comandos', a => /skill|command/.test(a.type)],
-      ['agentes', a => a.type === 'agent'],
+      ['skills and commands', a => /skill|command/.test(a.type)],
+      [T('agents'), a => a.type === 'agent'],
       ['MCPs', a => a.type === 'mcp'],
       ['plugins', a => a.type === 'plugin'],
       ['hooks', a => a.type === 'hook'],
@@ -56,10 +56,10 @@ const card = () => {
     t(c, 322 + i * 44, '800 32px');
     t(s, 322 + i * 44, '500 28px', C.ink, 150);
   });
-  t(`~${nf(h.tk)} tokens fixos por sessão`, 572, '500 28px');
+  t(`~${nf(h.tk)} fixed tokens per session`, 572, '500 28px');
   return k.toDataURL('image/png');
 };
 
 const gauge =
-  h => `<section class="hp"><div class="hn"><b>${h.score}</b><span>de 100<br><strong>${h.score >= 85 ? 'Saúde boa' : h.score >= 65 ? 'Saúde regular' : 'Precisa de atenção'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plano">Ver plano de limpeza</button> <button data-card>Criar cartão</button></div>'}
- <details><summary>Como a nota é calculada</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'sem perda'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Fora da conta, por falta de dado neste scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">Critério desta ferramenta, não uma medida oficial. Serve para comparar o seu harness com ele mesmo.</p></details></section>`;
+  h => `<section class="hp"><div class="hn"><b>${h.score}</b><span>out of 100<br><strong>${h.score >= 85 ? 'Good health' : h.score >= 65 ? 'Fair health' : 'Needs attention'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plan">View clean-up plan</button> <button data-card>Create card</button></div>'}
+ <details><summary>How the score works</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'no loss'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Left out for lack of data in this scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">This tool's own criteria, not an official measure. Use it to compare your harness with itself.</p></details></section>`;

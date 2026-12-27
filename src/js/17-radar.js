@@ -1,10 +1,10 @@
-/* ---- Radar: gira enquanto o mapa é gerado ou atualizado, por uma volta no mínimo ---- */
-const TURN = 1400; // uma volta, em ms; a mesma duração está no CSS
+/* ---- Radar: spins while the map is created or updated, for at least one turn ---- */
+const TURN = 1400; // one turn, in ms; the same duration is in the CSS
 let sweeps = 0;
 const sweep = work => {
   const el = $('radar'),
     since = performance.now(),
-    // no centro do que está à vista: mapa, cartões ou lista, que pode ainda estar vazia
+    // at the center of what is in view: map, cards or list, which may still be empty
     shownNow = [cv, $('board'), $('side')].find(x => x.getBoundingClientRect().width),
     area = shownNow.getBoundingClientRect(),
     top = Math.max(area.top, 0),

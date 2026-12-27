@@ -1,5 +1,5 @@
-/* ---- Ficha: o que a peça faz, quando entra e quando não entra, com o texto do próprio arquivo ---- */
-// campos simples do frontmatter; listas em YAML viram texto separado por vírgula
+/* ---- Sheet: what the piece does, when it applies and when it does not, in the file's own words ---- */
+// simple frontmatter fields; YAML lists become comma-separated text
 const fields = front => {
   const all = {};
   let key = '';
@@ -16,11 +16,11 @@ const LIMIT =
   /^(do not|don['’]t|never|not (for|if|when|a)\b|skip\b|avoid\b|however\b.*\b(instead|do not|don['’]t)|não\b|nunca\b)/i;
 const ENTRY =
   /^(when|whenever|quando|sempre que|triggers?\b|acion)|\b(also |always |must )?use (only|this|it|when|whenever|for|if|after|before|proactively|any time)\b|\buse (quando|para|sempre|ao)\b|\b(trigger (with|on|when|especially)|read this (skill )?(before|first)|before (any|the first)|when (the user|they|you|asked|building|creating|working)|antes de)\b/i;
-// cada frase da descrição vai para uma das três partes; a separação é por palavras-chave
+// each sentence of the description goes to one of the three parts; keywords decide which
 const roles = n => {
   const out = { does: [], when: [], not: [] },
     text =
-      n.note === 'subagente' ? '' : [n.description, fields(n.front).when_to_use].filter(Boolean).join('\n');
+      n.note === 'subagent' ? '' : [n.description, fields(n.front).when_to_use].filter(Boolean).join('\n');
   if (!text) out.does.push(n.description);
   for (const raw of text.split(/(?<=[.!?])(?<!\b(?:e\.g|i\.e|vs|etc|ex)\.)\s+(?=[A-ZÀ-Ý"“(])|\n+/)) {
     const s = raw.trim();
@@ -29,7 +29,7 @@ const roles = n => {
   return out;
 };
 const SHEET = /^(skill|agent|command)$/;
-const NOTED = /^(app|subagente|sumido|remoto)$/; // o texto destas é do scanner, não de um arquivo: nada a cobrar
+const NOTED = /^(app|subagent|missing|remote)$/; // the text of these comes from the scanner, not from a file: nothing to ask for
 const judged = n => SHEET.test(n.type) && n.description && !NOTED.test(n.note);
 const silent = n =>
   judged(n) && n.type !== 'command' && n.vis !== 'user-invocable-only' && !n.manual && !roles(n).when.length;
@@ -37,24 +37,24 @@ const sheet = n => {
   const p = roles(n),
     f = fields(n.front),
     row = (title, html) => (html ? `<div><dt>${title}</dt><dd>${html}</dd></div>` : ''),
-    none = why => `<b class="no">Não declara.</b> ${why}`,
+    none = why => `<b class="no">Not stated.</b> ${why}`,
     text = list => list.map(esc).join(' '),
     by = n.manual || n.vis === 'user-invocable-only' || n.type === 'command';
-  return `<dl class="sheet">${row('O que faz', text(p.does))}${row(
-    'Quando entra',
+  return `<dl class="sheet">${row('What it does', text(p.does))}${row(
+    'When it steps in',
     text(p.when) ||
       (judged(n) &&
         (by
-          ? 'Quando você chama, por /comando.'
-          : none('O modelo decide pela descrição. Sem isto, ele pode não chamar a peça.'))),
-  )}${row('Quando não entra', text(p.not) || (judged(n) && !by && none('Sem limite, ela pode entrar em pedidos de outra peça.')))}${
+          ? 'When you call it, by /command.'
+          : none('The model decides by the description. Without this, it may never call the piece.'))),
+  )}${row('When it stays out', text(p.not) || (judged(n) && !by && none('Without a limit, it may step into requests meant for another piece.')))}${
     n.type === 'agent'
-      ? row('Só pode usar', esc(f.tools || ''))
-      : row('Usa sem pedir permissão', esc(f['allowed-tools'] || ''))
-  }${row('Não pode usar', esc(f.disallowedTools || f['disallowed-tools'] || ''))}${row('Modelo', esc(f.model || ''))}</dl>`;
+      ? row('May only use', esc(f.tools || ''))
+      : row('Uses without asking permission', esc(f['allowed-tools'] || ''))
+  }${row('May not use', esc(f.disallowedTools || f['disallowed-tools'] || ''))}${row('Model', esc(f.model || ''))}</dl>`;
 };
 
-/* ---- Galeria: um robô por agente. O acessório diz o assunto, a cor diz a família e os óculos marcam quem revisa ---- */
+/* ---- Gallery: one robot per agent. The accessory tells the subject, the color tells the family and the glasses mark a reviewer ---- */
 const reviews = n => /review|critique|audit/.test(n.name.split(/[:/]/).pop());
 const hueOf = n => {
   if (reviews(n)) return 'occipital';
@@ -76,14 +76,14 @@ const robot = n =>
 const gallery = list =>
   `<div class="gal">${list
     .map(n => {
-      const from = n.note === 'subagente' && n.name.replace(/\/[^/]*$/, ''),
+      const from = n.note === 'subagent' && n.name.replace(/\/[^/]*$/, ''),
         line = from
-          ? `Subagente de ${esc(from.split(':').pop())}`
+          ? `Subagent of ${esc(from.split(':').pop())}`
           : esc(roles(n).does[0] || n.description || '');
       return `<button data-id="${esc(n.id)}">${robot(n)}<b>${esc(n.label.replace(/-prompt$/, ''))}</b><span>${line}</span></button>`;
     })
     .join('')}</div>`;
 const agentTab = () => {
   const list = G.nodes.filter(n => inReach(n) && n.type === 'agent').sort((a, b) => b.uses - a.uses);
-  return `<div class="det"><h2 class="sec">${pl(list.length, 'agente', 'agentes')}</h2><p class="meta">O acessório mostra o assunto, a cor mostra a família, e os óculos marcam quem revisa.</p>${gallery(list)}</div>`;
+  return `<div class="det"><h2 class="sec">${pl(list.length, 'agent', 'agents')}</h2><p class="meta">The accessory shows the subject, the color shows the family, and glasses mark the reviewers.</p>${gallery(list)}</div>`;
 };

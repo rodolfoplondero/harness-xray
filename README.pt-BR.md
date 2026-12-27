@@ -119,7 +119,7 @@ node tools/screenshots.mjs  # imagens do README
 node tools/gifs.mjs         # animações do README, precisa do ffmpeg
 ```
 
-O código e os comentários são em português. `i18n/en.json` guarda os textos em inglês, e o build falha se faltar algum. Não edite as pastas `en` e `pt` de `plugin/skills/harness-xray` à mão.
+O código e os comentários são em inglês. `i18n/pt.json` guarda os textos em português, e o build falha se faltar algum. Não edite as pastas `en` e `pt` de `plugin/skills/harness-xray` à mão.
 
 O CI roda essas verificações a cada push. O scanner é testado em Linux, macOS e Windows. O job de segurança procura segredos em todo o histórico, roda as regras do bandit, o ESLint e o `npm audit`, e o CodeQL roda enquanto o repositório for público.
 

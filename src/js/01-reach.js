@@ -1,24 +1,24 @@
-/* ---- Escopo: o que é do usuário e o que é do projeto. Peças de plugin, da conta, da organização e do app não são de nenhum dos dois ---- */
-const REACH = { '': 'Tudo', user: 'Usuário', project: 'Projeto' };
-let reach = ''; // filtro escolhido; vazio mostra tudo
-const HOMES = /^~[\\/](\.|Documents[\\/]Cline|Cline[\\/])/; // cada agente guarda o que é seu em uma pasta oculta da home
+/* ---- Scope: what belongs to the user and what belongs to the project. Pieces from a plugin, the account, the organization or the app belong to neither ---- */
+const REACH = { '': T('All', 'scope'), user: 'User', project: 'Project' };
+let reach = ''; // chosen filter; empty shows everything
+const HOMES = /^~[\\/](\.|Documents[\\/]Cline|Cline[\\/])/; // each agent keeps its own things in a hidden folder in the home
 const under = (path, folder) =>
   !!folder && (path === folder || path.startsWith(folder + '/') || path.startsWith(folder + '\\'));
-// hooks, permissões, configurações e memórias não trazem escopo: vale a pasta de onde vêm
+// hooks, permissions, settings and memories carry no scope: the folder they come from decides
 const ownerOf = (path, { home, project }) => {
-  if (/[\\/](synced|plugins[\\/](cache|marketplaces)|installed-plugins)[\\/]/.test(path)) return ''; // vem da conta ou de um plugin
+  if (/[\\/](synced|plugins[\\/](cache|marketplaces)|installed-plugins)[\\/]/.test(path)) return ''; // comes from the account or from a plugin
   if (HOMES.test(project) && !under(path, home) && under(path, project)) return 'project';
-  if (HOMES.test(path) || under(path, home)) return /[\\/]projects[\\/]/.test(path) ? 'project' : 'user'; // a memória automática é deste projeto
+  if (HOMES.test(path) || under(path, home)) return /[\\/]projects[\\/]/.test(path) ? 'project' : 'user'; // auto memory belongs to this project
   if (under(path, project)) return 'project';
   const folder = path.replace(/[\\/][^\\/]*$/, '');
-  return folder && under(project, folder) ? 'project' : ''; // CLAUDE.md de uma pasta acima do projeto
+  return folder && under(project, folder) ? 'project' : ''; // CLAUDE.md in a folder above the project
 };
 const setReach = (g, raw) => {
   const at = { home: String(raw.scope?.home ?? ''), project: String(raw.scope?.project ?? '') },
     plugins = new Set(g.nodes.filter(n => n.type === 'plugin').map(n => n.id)),
     packed = new Set(g.edges.filter(e => e.kind === 'contains' && plugins.has(e.source)).map(e => e.target));
   for (const n of g.nodes) {
-    // o hook cita também os scripts que chama: quem o declara é o arquivo de configuração
+    // the hook also names the scripts it calls: the settings file is what declares it
     const declared = n.type === 'hook' ? n.paths.filter(p => /\.(json|toml)$/.test(p)) : [];
     n.from =
       plugins.has(n.id) || (packed.has(n.id) && n.type !== 'hook') || n.type === 'tool' || n.note === 'app'
@@ -36,7 +36,7 @@ const setReach = (g, raw) => {
 };
 const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
 const ours = n => G.mixed && n.from.includes('project');
-// quem o filtro esconde ainda aparece quando a escolha feita aponta para ele
+// a piece hidden by the filter still shows when the current choice points to it
 const visible = n => inReach(n) || !!on?.has(n);
 const reachKeys = () =>
   Object.entries(REACH)
@@ -45,10 +45,10 @@ const reachKeys = () =>
         `<button data-reach="${k}" aria-pressed="${reach === k}"${G.count[k] ? '' : ' disabled'}>${l} ${nf(G.count[k])}</button>`,
     )
     .join('');
-const reachBar = () => (G.repo ? '' : `<small>Escopo</small>${reachKeys()}<span class="gap"></span>`);
-// na lista do celular a barra não aparece, então o filtro vai junto das peças
+const reachBar = () => (G.repo ? '' : `<small>Scope</small>${reachKeys()}<span class="gap"></span>`);
+// the bar is not shown in the phone list, so the filter goes next to the pieces
 const reachTabs = () =>
-  G.repo ? '' : `<div class="fl ap" role="group" aria-label="Escopo">${reachKeys()}</div>`;
+  G.repo ? '' : `<div class="fl ap" role="group" aria-label="Scope">${reachKeys()}</div>`;
 const pickReach = k => {
   reach = k;
   lit0 = '';
@@ -59,5 +59,5 @@ const pickReach = k => {
 };
 const reachNote = () =>
   reach
-    ? '<p class="meta">O filtro de escopo vale para o mapa, os cartões e a lista de peças. A nota e os achados são do harness inteiro.</p>'
+    ? '<p class="meta">The scope filter applies to the map, the cards and the list of pieces. The score and the findings cover the whole harness.</p>'
     : '';

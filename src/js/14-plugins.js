@@ -3,12 +3,12 @@ const plugTab = () => {
   groups = [];
   const many = {
       skill: 'skills',
-      command: 'comandos',
-      agent: 'agentes',
+      command: 'commands',
+      agent: T('agents'),
       mcp: 'MCPs',
-      hook: 'eventos de hook',
+      hook: 'hook events',
     },
-    one = { skill: 'skill', command: 'comando', agent: 'agente', mcp: 'MCP', hook: 'evento de hook' };
+    one = { skill: 'skill', command: T('command'), agent: T('agent'), mcp: 'MCP', hook: 'hook event' };
   const L = G.nodes
     .filter(n => n.type === 'plugin')
     .map(p => {
@@ -24,18 +24,18 @@ const plugTab = () => {
     })
     .sort((a, b) => a.p.off - b.p.off || b.tk - a.tk || b.kids.length - a.kids.length);
   const m = Math.max(1, ...L.map(x => x.tk));
-  return `<div class="det"><h2 class="sec">${pl(L.length, 'plugin', 'plugins')}</h2><p class="meta">Somam ~${nf(L.reduce((t, x) => t + x.tk, 0))} tokens fixos por sessão. ${L.some(x => x.p.off) ? 'Os desativados aparecem no fim e não somam.' : ''}</p><ul class="du">${L.map(
+  return `<div class="det"><h2 class="sec">${pl(L.length, 'plugin', 'plugins')}</h2><p class="meta">They add up to ~${nf(L.reduce((t, x) => t + x.tk, 0))} fixed tokens per session. ${L.some(x => x.p.off) ? "Disabled ones come last and don't add up." : ''}</p><ul class="du">${L.map(
     ({ p, kids, tk, us }) => {
       const i = groups.push([p, ...kids]) - 1,
         by = {};
       for (const n of kids) by[n.type] = (by[n.type] || 0) + 1;
-      return `<li><button class="cost" data-id="${esc(p.id)}"><span><b>${icon(p)}${esc(p.name)}</b></span><b>${p.off ? 'desativado' : tk ? '~' + nf(tk) : 'sem custo medido'}</b><i style="width:${(tk / m) * 100}%"></i></button><p><span>${
+      return `<li><button class="cost" data-id="${esc(p.id)}"><span><b>${icon(p)}${esc(p.name)}</b></span><b>${p.off ? T('disabled', 'plugin') : tk ? '~' + nf(tk) : 'no measured cost'}</b><i style="width:${(tk / m) * 100}%"></i></button><p><span>${
         Object.keys(many)
           .filter(k => by[k])
           .map(k => `${by[k]} ${by[k] === 1 ? one[k] : many[k]}`)
-          .join(', ') || 'Nenhuma peça no scan'
-      }${G.used ? `, ${pl(us, 'chamada', 'chamadas')}${period ? ` em ${period} dias` : ''}` : ''}${p.issues.length ? `, <b>${pl(p.issues.length, 'problema', 'problemas')}</b>` : ''}</span></p>
-  ${kids.length ? `<details><summary>Ver peças</summary>${kids.map(n => `<button class="dn" data-id="${esc(n.id)}">${icon(n)}${esc(n.name.startsWith(p.name + ':') ? n.name.slice(p.name.length + 1) : n.name)} <small>${TYPE[n.type]}${n.tokens ? `, ~${nf(n.tokens)} tokens` : ''}</small></button>`).join('')}</details>` : ''}<div class="da"><button data-doc="${esc(p.id)}">Ler arquivos</button><button data-mark="${i}">Ver no mapa</button></div></li>`;
+          .join(', ') || 'No pieces in the scan'
+      }${G.used ? `, ${pl(us, 'call', 'calls')}${period ? ` in ${period} days` : ''}` : ''}${p.issues.length ? `, <b>${pl(p.issues.length, 'problem', 'problems')}</b>` : ''}</span></p>
+  ${kids.length ? `<details><summary>View pieces</summary>${kids.map(n => `<button class="dn" data-id="${esc(n.id)}">${icon(n)}${esc(n.name.startsWith(p.name + ':') ? n.name.slice(p.name.length + 1) : n.name)} <small>${TYPE[n.type]}${n.tokens ? `, ~${nf(n.tokens)} tokens` : ''}</small></button>`).join('')}</details>` : ''}<div class="da"><button data-doc="${esc(p.id)}">Read files</button><button data-mark="${i}">Show on map</button></div></li>`;
     },
   ).join('')}</ul></div>`;
 };

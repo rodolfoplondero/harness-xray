@@ -1,4 +1,4 @@
-/* ---- Gestos: arrastar, inércia, pinça, puxar nó ---- */
+/* ---- Gestures: drag, inertia, pinch, pull a node ---- */
 const ptr = new Map();
 let moved = 0,
   trail = [];
@@ -44,7 +44,7 @@ cv.onpointerdown = e => {
   moved = 0;
   trail = [[e.timeStamp, ...p]];
   Object.assign(t, v);
-  // no toque, só puxa nó com zoom; sem zoom os nós são pequenos demais e o gesto é de mover
+  // on touch, a node is only pulled when zoomed in; otherwise nodes are too small and the gesture means move
   const n = e.pointerType === 'mouse' ? hit(p, 4) : t.k > 1.8 ? hit(p, 6) : null;
   if (n && n.type !== 'core') {
     const w = world(p);
