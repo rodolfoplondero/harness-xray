@@ -23,7 +23,7 @@ const riskTab = () => {
           .map(k => {
             const l = R.filter(x => x.level === k);
             return l.length
-              ? `<h2 class="sec">${T[k][0]} (${l.length})</h2><p class="meta">${T[k][1]}</p><ul class="du">${l.map(x => `<li><p>${esc(x.text)}</p>${chips(x.l)}${x.path ? `<div class="da"><button data-file="${esc(x.path)}" data-of="${esc(x.l[0].id)}">Ler o arquivo</button></div>` : ''}</li>`).join('')}</ul>`
+              ? `<h2 class="sec">${T[k][0]} (${l.length})</h2><p class="meta">${T[k][1]}</p><ul class="du">${l.map(x => `<li><p>${esc(x.text)}</p>${chips(x.l)}${x.path ? `<div class="da"><button data-file="${esc(x.path)}" data-of="${esc(x.l[0].id)}">Ler o arquivo</button></div>` : ''}${todo(having(`risk:${x.level}:${x.text}`))}</li>`).join('')}</ul>`
               : '';
           })
           .join('')

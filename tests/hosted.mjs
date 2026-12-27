@@ -256,6 +256,31 @@ ok('ficha abre pela galeria', (await p.textContent('.sheet')).includes('O que fa
 }
 await shot(p, 's-ficha');
 await p.keyboard.press('Escape');
+{
+  // plano de ação: o problema entra pelo botão, vira prompt, resiste à recarga e sai
+  await p.click('[data-tab=resumo]');
+  const add = p.locator('.sum [data-todo]').first();
+  await add.click();
+  ok('plano: o botão mostra que entrou', (await add.getAttribute('aria-pressed')) === 'true');
+  await p.reload();
+  await p.click('[data-tab=resumo]');
+  await p.locator('.sum [data-tab=acao]').first().click();
+  const some = await p.textContent('.ap0');
+  ok('plano: continua depois de recarregar', /^Corrija os problemas/.test(some) && some.includes('## 1. '));
+  await p.click('[data-fill]');
+  const every = await p.textContent('.ap0');
+  ok('plano: aceita todos', every.length > some.length && !(await p.locator('[data-fill]').count()));
+  ok(
+    'plano: sem dado secreto no prompt',
+    !/SEGRED|SENHA|ghp_|undefined|\[object/.test(every),
+    every.match(/.{40}(SEGRED|SENHA|ghp_|undefined|\[object)/),
+  );
+  await shot(p, 's-plano-acao');
+  await p.locator('[data-drop]').first().click();
+  ok('plano: tira um', (await p.locator('[data-fill]').count()) === 1);
+  await p.click('[data-empty]');
+  ok('plano: esvazia', !(await p.locator('.ap0').count()));
+}
 await p.click('[data-v=cartoes]');
 await sleep(300);
 await shot(p, 's-cartoes');
@@ -281,24 +306,6 @@ ok(
   await sleep(130);
   const b = await head();
   ok('cartões: pulsos não param sozinhos', a[0] > 0 && b[0] > 0 && a[1] !== b[1], [a, b]);
-  const starts = await p.evaluate(() => {
-    const hub = document.querySelector('.hub').getBoundingClientRect(),
-      box = document.getElementById('wires').getBoundingClientRect();
-    return document
-      .querySelector('#wires .head')
-      .getAttribute('d')
-      .split('M')
-      .slice(1)
-      .map(d => d.split('L')[0].split(' ').map(Number))
-      .every(
-        ([x, y]) =>
-          x + box.left > hub.left - 2 &&
-          x + box.left < hub.right + 2 &&
-          y + box.top > hub.top - 2 &&
-          y + box.top < hub.bottom + 2,
-      );
-  });
-  ok('cartões: todo pulso sai do centro', starts);
 }
 ok('cartões no lugar do mapa', !(await p.isVisible('#cv')));
 const name = (await p.locator('.br span').first().textContent()).trim();
@@ -360,6 +367,20 @@ await m.tap('[data-v=cartoes]');
 await sleep(300);
 await shot(m, 'm-cartoes');
 ok('390 cartões', (await wide()) === 390, await wide());
+{
+  // cada trilho pulsa em um só sentido: um leva do centro às áreas chamadas, o outro traz de quem age
+  const ways = await m.evaluate(() => {
+    const out = {};
+    for (const d of document.querySelector('#wires .head').getAttribute('d').split('M').slice(1)) {
+      const line = d.split('L').map(p => p.split(' ').map(Number));
+      line.slice(1).forEach(([x, y], i) => {
+        if (x === line[i][0]) (out[Math.round(x)] ??= []).push(y > line[i][1] ? 'desce' : 'sobe');
+      });
+    }
+    return Object.values(out).map(l => [...new Set(l)].join());
+  });
+  ok('cartões: um sentido por trilho', ways.sort().join('|') === 'desce|sobe', ways);
+}
 await m.tap('[data-lobe=frontal]');
 ok('cartões: área abre na página', await m.locator('#side').getByText('Skills e comandos').isVisible());
 ok('cartões: detalhe toma o lugar dos cartões', !(await m.isVisible('#board')));

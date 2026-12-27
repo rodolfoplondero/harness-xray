@@ -23,8 +23,8 @@ const fire = (list, seconds) => {
   // vários pulsos por conexão, a distâncias iguais; com muitas conexões, um em cada
   const train = list.length > 80 ? 1 : PULSE.train;
   pulses = list.flatMap(p => {
-    const phase = Math.random();
-    return Array.from({ length: train }, (_, i) => ({ ...p, at: phase + i / train }));
+    const wait = Math.random() * 0.3; // para que as conexões não pulsem todas juntas
+    return Array.from({ length: train }, (_, i) => ({ ...p, wait: wait + i / train }));
   });
   if (!pulses.length) return;
   began = last = performance.now();
@@ -51,7 +51,9 @@ const drawPulses = (now, px) => {
   for (let s = 0; s < PULSE.steps; s++) {
     const band = new Path2D();
     for (const p of pulses) {
-      const u = ((seconds / PULSE.trip + p.at) % 1) * (1 + PULSE.tail),
+      const turn = seconds / PULSE.trip - p.wait;
+      if (turn < 0) continue; // ainda não saiu de quem chama
+      const u = (turn % 1) * (1 + PULSE.tail),
         end = Math.min(1, u - (s * PULSE.tail) / PULSE.steps),
         start = Math.max(0, u - ((s + 1) * PULSE.tail) / PULSE.steps);
       if (end <= start) continue;

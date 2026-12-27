@@ -140,6 +140,7 @@ const how = n => {
 };
 const panel = () => {
   const s = $('side');
+  todos = [];
   s.classList.toggle('open', !!(sel || hits || lobeSel || look));
   if (sel) {
     const all =
@@ -165,6 +166,7 @@ const panel = () => {
       .join('');
     s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problema:</b> ${esc(x)}</p>`).join('')}
+  ${todo(tasks().filter(x => x.list.includes(sel) && x.id !== 'cost'))}
   ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
   ${sel.type !== 'core' && !G.repo && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
   ${sel.paths.length > 2 ? `<details><summary>Arquivos (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Arquivos' : sel.type === 'plugin' ? 'Pasta' : 'Arquivo'}</h3>${files}`}
@@ -201,6 +203,7 @@ const panel = () => {
   } else if (tab === 'repo') s.innerHTML = tabs() + repoTab();
   else if (tab === 'estr') s.innerHTML = tabs() + structTab();
   else if (tab === 'nome') s.innerHTML = tabs() + clashTab();
+  else if (tab === 'acao') s.innerHTML = tabs() + actionTab();
   else if (tab === 'diag') s.innerHTML = tabs() + diag();
   else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
@@ -227,6 +230,7 @@ const UNDER = {
   dup: 'diag',
   nome: 'diag',
   estr: 'diag',
+  acao: 'diag',
   repo: 'prompt',
 }; // listas que moram dentro de outra aba
 const seg = l =>
@@ -261,6 +265,7 @@ const tabs = () => {
         : up === 'diag'
           ? seg([
               ['diag', 'Achados'],
+              ['acao', planLabel()],
               ['estr', `Estrutura ${faults()}`],
               ['dup', `Duplicatas ${G.dup.n}`],
               ...(G.clash ? [['nome', `Conflitos ${G.clash.length}`]] : []),

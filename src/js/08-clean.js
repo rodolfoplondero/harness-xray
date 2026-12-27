@@ -177,21 +177,22 @@ const plan = () => {
     fix = [],
     got = new Set(),
     h0 = health(),
-    add = (u, title, why) => {
+    add = (k, u, title, why) => {
       if (!u || got.has(u)) return;
       got.add(u);
       const m = members(u);
-      out.push({ u, title, why, tk: weigh(m), up: health(m).score - h0.score });
+      out.push({ k, u, title, why, tk: weigh(m), up: health(m).score - h0.score });
     };
   for (const n of G.main)
     if (n.hid && unit(n) === n)
-      add(n, `Excluir ${n.name}`, 'Outra peça de mesmo nome já vale no lugar dela.');
+      add('hid', n, `Excluir ${n.name}`, 'Outra peça de mesmo nome já vale no lugar dela.');
   for (const g of G.dup.same) {
     const own = g.filter(n => unit(n) === n && n.type !== 'mcp'),
       keep = [...g].sort((a, b) => b.all - a.all || own.includes(a) - own.includes(b))[0],
       drop = own.filter(n => n !== keep);
     if (drop.length)
-      for (const n of drop) add(n, `Excluir ${n.name}`, `O texto é idêntico ao de ${keep.name}, que fica.`);
+      for (const n of drop)
+        add('dup', n, `Excluir ${n.name}`, `O texto é idêntico ao de ${keep.name}, que fica.`);
     else
       fix.push({
         t: `${g[0].label}: cópias idênticas dentro de plugins`,
@@ -210,6 +211,7 @@ const plan = () => {
         !loosePlug(x.u)
       )
         add(
+          'idle',
           x.u,
           `${x.u.type === 'plugin' ? 'Desativar' : 'Remover'} ${x.u.name}`,
           `Nenhuma chamada em ${pl(Math.round(weeks()), 'semana', 'semanas')} de histórico.`,
@@ -256,7 +258,7 @@ const planTab = () => {
   return `<div class="det">${
     out.length
       ? `<h2 class="sec">Remover, do maior ganho para o menor</h2>${outcome(ex)}<p class="meta">Resultado se você fizer ${out.length > 1 ? `os ${out.length}` : 'este'}. ${can() ? 'Cada ação pode ser desfeita.' : 'Para aplicar daqui, abra o mapa no seu computador com --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simular todos</button>' : ''}
- <ul class="du">${out.map(x => `<li><p><b>${esc(x.title)}</b></p><p><span>${esc(x.why)}</span></p><p>${[x.tk && `−${nf(x.tk)} tokens`, x.up > 0 && `+${x.up} na nota`].filter(Boolean).join(', ') || 'Sem ganho de tokens nem de nota, só menos peças'}</p><div class="da">${doBtns(x.u)}</div></li>`).join('')}</ul>`
+ <ul class="du">${out.map(x => `<li><p><b>${esc(x.title)}</b></p><p><span>${esc(x.why)}</span></p><p>${[x.tk && `−${nf(x.tk)} tokens`, x.up > 0 && `+${x.up} na nota`].filter(Boolean).join(', ') || 'Sem ganho de tokens nem de nota, só menos peças'}</p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
       : `<p><b>Nada que eu recomende remover com os dados deste scan.</b></p>`
   }
  ${G.used ? '' : '<p class="meta">Sem contagem de uso, o plano não aponta peças paradas. Escaneie com <code>--uso</code> para completar a lista.</p>'}

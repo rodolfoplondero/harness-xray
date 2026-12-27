@@ -1,6 +1,21 @@
 /* ---- Resumo: pontos fortes e fracos ---- */
 const CTX = 200000;
 let points = [];
+// os problemas do plano de ação que resolvem cada ponto fraco
+const SOLVES = {
+  cost: ['cost'],
+  fix: ['issue'],
+  dup: ['dup:same', 'dup:near'],
+  mute: ['desc:mute'],
+  vague: ['desc:vague'],
+  loud: ['desc:loud'],
+  name: ['clash'],
+  hook: ['hook'],
+  idle: ['cut:idle'],
+  risk: ['risk:high'],
+  struct: ['broken', 'loop', 'locked'],
+  news: ['news'],
+};
 const rank = (n, m) =>
   `<button class="cost" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.name)}</span><b>${G.used && m ? nf(n.uses) : n.tokens ? `~${nf(n.tokens)}` : ''}</b>${G.used && m ? `<i style="width:${(n.uses / m) * 100}%"></i>` : ''}</button>`;
 const summary = () => {
@@ -16,7 +31,8 @@ const summary = () => {
       x < 0.1 ? (x * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : Math.round(x * 100);
   const hp = health(),
     lose = k => hp.rows.find(x => x.k === k)?.lost || 0,
-    add = (l, title, text, go, k) => l.push([title, text, go, l === bad && k ? lose(k) : 0]),
+    add = (l, title, text, go, k) =>
+      l.push([title, text, go, l === bad && k ? lose(k) : 0, l === bad ? k : '']),
     span = period ? `em ${period} dias` : 'no histórico';
   const sk = N.filter(
       n => /skill|agent|command/.test(n.type) && n.note !== 'subagente' && n.note !== 'sumido',
@@ -97,6 +113,7 @@ const summary = () => {
       pl(vague.length, 'peça não diz quando entrar', 'peças não dizem quando entrar'),
       'A descrição conta o que a peça faz, mas não quando usar. É uma estimativa por palavras-chave.',
       { list: vague },
+      'vague',
     );
   const loud = sk.filter(n => LOUD.test(n.description));
   if (loud.length)
@@ -201,7 +218,13 @@ const summary = () => {
     );
   const hi = G.audit ? audits().filter(x => x.level === 'high') : [];
   if (hi.length)
-    add(bad, pl(hi.length, 'sinal de risco alto', 'sinais de risco alto'), hi[0].text, { tab: 'risco' });
+    add(
+      bad,
+      pl(hi.length, 'sinal de risco alto', 'sinais de risco alto'),
+      hi[0].text,
+      { tab: 'risco' },
+      'risk',
+    );
   const st = structure(),
     cracks = st.broken.length + st.loops.length + st.locked.length;
   if (cracks)
@@ -210,6 +233,7 @@ const summary = () => {
       pl(cracks, 'delegação com erro', 'delegações com erro'),
       'Peças que chamam o que não existe, que voltam ao começo ou que ninguém consegue chamar.',
       { tab: 'estr' },
+      'struct',
     );
   bad.sort((a, b) => b[3] - a[3]);
   const odd = alarms().length;
@@ -219,15 +243,18 @@ const summary = () => {
       pl(odd, 'mudança para conferir', 'mudanças para conferir'),
       'Hooks, MCPs ou peças de plugin mudaram fora deste mapa.',
       { tab: 'diff' },
+      'news',
     );
     bad.unshift(bad.pop());
   }
-  const row = ([t, x, go, lost]) => {
+  const row = ([t, x, go, lost, k]) => {
     const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
       h = `<b>${esc(t)}${lost ? ` <em>−${lost}</em>` : ''}</b><span>${esc(x)}</span>`;
-    return go
-      ? `<button class="pt" data-pt="${i}">${h} <u>Ver ${go.tab ? 'a lista' : pl(go.list.length, 'peça', 'peças')}</u></button>`
-      : `<div class="pt">${h}</div>`;
+    return `${
+      go
+        ? `<button class="pt" data-pt="${i}">${h} <u>Ver ${go.tab ? 'a lista' : pl(go.list.length, 'peça', 'peças')}</u></button>`
+        : `<div class="pt">${h}</div>`
+    }${k ? todo(having(...(SOLVES[k] || []))) : ''}`;
   };
   const top = used.length
     ? `<h2>Skills mais usadas</h2><p class="meta">Chamadas ${span}, pelo modelo ou por /comando.</p><div class="rk">${used

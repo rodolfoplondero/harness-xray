@@ -120,6 +120,7 @@ const structTab = () => {
         'A peça manda chamar outra que não existe ou está desligada.',
         [...new Set(s.broken.map(x => x[0]))],
         `<ul>${s.broken.map(x => `<li>${esc(x[2])}</li>`).join('')}</ul>`,
+        having('broken'),
       ),
     );
   if (s.locked.length)
@@ -128,6 +129,8 @@ const structTab = () => {
         `Ninguém consegue chamar (${s.locked.length})`,
         'O modelo não pode chamar a skill, e ela também não aparece para você.',
         s.locked,
+        '',
+        having('locked'),
       ),
     );
   if (s.loops.length)
@@ -137,6 +140,7 @@ const structTab = () => {
         'Uma chama a outra e o caminho volta ao começo. Confira se há uma condição para parar.',
         [...new Set(s.loops.flat())],
         `<ul>${s.loops.map(l => `<li>${[...l, l[0]].map(n => esc(n.label)).join(' → ')}</li>`).join('')}</ul>`,
+        having('loop'),
       ),
     );
   if (s.reviewer.length)
@@ -145,6 +149,8 @@ const structTab = () => {
         `Revisor que pode escrever (${s.reviewer.length})`,
         'Quem só revisa não precisa alterar arquivos. Limite as tools dele à leitura.',
         s.reviewer,
+        '',
+        having('reviewer'),
       ),
     );
   if (s.orphan.length)
@@ -153,6 +159,8 @@ const structTab = () => {
         `Skill órfã (${s.orphan.length})`,
         'Nenhuma peça a cita, não há uso registrado e a descrição não diz quando ela entra.',
         s.orphan,
+        '',
+        having('orphan'),
       ),
     );
   return `<div class="det">${out.join('') || '<p><b>Nenhum erro de estrutura encontrado.</b></p>'}<p class="meta">A análise lê o texto das peças e procura nomes e verbos. É uma heurística: confira antes de mudar. Não entra na nota.</p></div>`;

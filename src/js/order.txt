@@ -18,6 +18,7 @@
 10-prompt.js
 10-repo.js
 11-risk.js
+12-action.js
 12-card.js
 13-summary.js
 14-board.js

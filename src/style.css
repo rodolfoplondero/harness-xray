@@ -746,7 +746,7 @@ button:hover {
   position: relative;
   display: grid;
   gap: 16px;
-  padding-left: 28px;
+  padding-left: 36px;
 }
 .tiles > div {
   display: contents;
@@ -1192,6 +1192,16 @@ dialog::backdrop {
   padding: 0 12px 0 0;
   background: none;
   color: var(--hot);
+}
+.td {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.ap0 {
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .dn small {
   color: var(--soft);

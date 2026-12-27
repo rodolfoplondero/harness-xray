@@ -25,6 +25,7 @@ const portuguese =
 const tabs = [
   'resumo',
   'diag',
+  'acao',
   'dup',
   'nome',
   'risco',
@@ -74,6 +75,17 @@ ok(
   'modal em inglês',
   /Edit/.test(await page.textContent('#dt')) && !portuguese.test(await page.textContent('#df')),
   await page.textContent('#df'),
+);
+await page.click('#dx');
+await page.keyboard.press('Escape');
+await page.click('[data-tab=diag]');
+await page.click('[data-tab=acao]');
+await page.click('[data-fill]');
+const prompt = await page.textContent('.ap0');
+ok(
+  'plano de ação em inglês',
+  /^Fix the problems/.test(prompt) && !/Regras|No fim|Comando:|do plugin|usuário/.test(prompt),
+  prompt.match(/.{30}(Regras|No fim|Comando:|do plugin|usuário).{30}/),
 );
 ok('sem erro no console', !page.err.length, page.err);
 finish();
