@@ -1,5 +1,5 @@
 /* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
-const PULSE = { trip: 2.4, card: 7.2, train: 3, pick: 7.2, tail: 0.07, steps: 6, most: 600, glow: 0.8 };
+const PULSE = { trip: 2.4, card: 7.2, train: 3, pick: 7.2, tail: 0.07, steps: 6, most: 600, glow: 0.55 };
 let pulses = [],
   began = 0,
   ends = 0;
@@ -43,7 +43,7 @@ const drawPulses = (now, px) => {
   }
   const seconds = (now - began) / 1000,
     fade = PULSE.glow * Math.min(1, seconds / 0.2, (ends - now) / 300),
-    dot = (on ? 1.8 : 1.2) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
+    dot = (on ? 1.3 : 0.9) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
     points = [];
   const trips = (ends - began) / 1000 / PULSE.trip,
     waves = pulses.flatMap(({ list, wait }) => {
@@ -68,7 +68,7 @@ const drawPulses = (now, px) => {
     }
     c.globalAlpha = fade * (1 - s / PULSE.steps) ** 1.5;
     c.strokeStyle = C.hot;
-    c.lineWidth = px * (3.2 - 0.3 * s);
+    c.lineWidth = px * (2 - 0.2 * s);
     c.stroke(band);
   }
   // halo em volta da cabeça de cada pulso, menor quando há muitos
@@ -83,8 +83,8 @@ const drawPulses = (now, px) => {
     c.fill(p);
   };
   const halo = (pulses.length > 150 ? 0.6 : 1) * px;
-  discs(8 * halo, C.hot, 0.16);
-  discs(4.8 * halo, C.hot, 0.32);
+  discs(5 * halo, C.hot, 0.12);
+  discs(3 * halo, C.hot, 0.25);
   discs(dot, '#fff', 1);
   return true;
 };
