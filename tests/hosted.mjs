@@ -164,7 +164,10 @@ await p.click('[data-tab=resumo]');
   await sleep(300);
   ok('sem pulsos com movimento reduzido', first === (await image()));
   await still.click('[data-v=cartoes]');
-  ok('cartões: sem pulsos com movimento reduzido', !(await still.locator('#wires .head').isVisible()));
+  ok(
+    'cartões: sem pulsos com movimento reduzido',
+    !(await still.locator('#wires .head').first().isVisible()),
+  );
   await still.context().close();
 }
 await p.mouse.move(5, 5);
@@ -288,8 +291,7 @@ ok('cartões: um por área', (await p.locator('.tile').count()) === 9);
 ok('cartões: um fio por área', (await p.locator('#wires circle').count()) === 9);
 ok(
   'cartões: todo fio pulsa',
-  (await p.locator('#wires .head').getAttribute('d')).split('M').length === 10 &&
-    (await p.locator('#wires.live').count()) === 1,
+  (await p.locator('#wires .head').count()) === 9 && (await p.locator('#wires.live').count()) === 1,
 );
 ok(
   'cartões: avisos antes da lista, com total no centro',
@@ -300,12 +302,26 @@ ok(
   const head = () =>
     p
       .locator('#wires .head')
+      .first()
       .evaluate(el => [getComputedStyle(el).opacity, getComputedStyle(el).strokeDashoffset]);
   await sleep(9000);
   const a = await head();
   await sleep(130);
   const b = await head();
   ok('cartões: pulsos não param sozinhos', a[0] > 0 && b[0] > 0 && a[1] !== b[1], [a, b]);
+  // em qualquer instante, todos andaram a mesma fração do fio
+  const parts = await p.evaluate(() =>
+    [...document.querySelectorAll('#wires .head')].map(el => {
+      const { strokeDasharray, strokeDashoffset } = getComputedStyle(el);
+      const [dash, gap] = strokeDasharray.split(', ').map(parseFloat);
+      return [(dash - parseFloat(strokeDashoffset)) / (dash + gap), (dash + gap) / el.getTotalLength()];
+    }),
+  );
+  ok(
+    'cartões: todos os pulsos saem e chegam juntos',
+    parts.every(([went, whole]) => Math.abs(went - parts[0][0]) < 0.01 && Math.abs(whole - 1) < 0.01),
+    parts,
+  );
 }
 ok('cartões no lugar do mapa', !(await p.isVisible('#cv')));
 const name = (await p.locator('.br span').first().textContent()).trim();
@@ -371,8 +387,12 @@ ok('390 cartões', (await wide()) === 390, await wide());
   // cada trilho pulsa em um só sentido: um leva do centro às áreas chamadas, o outro traz de quem age
   const ways = await m.evaluate(() => {
     const out = {};
-    for (const d of document.querySelector('#wires .head').getAttribute('d').split('M').slice(1)) {
-      const line = d.split('L').map(p => p.split(' ').map(Number));
+    for (const d of document.querySelectorAll('#wires .head')) {
+      const line = d
+        .getAttribute('d')
+        .slice(1)
+        .split('L')
+        .map(p => p.split(' ').map(Number));
       line.slice(1).forEach(([x, y], i) => {
         if (x === line[i][0]) (out[Math.round(x)] ??= []).push(y > line[i][1] ? 'desce' : 'sobe');
       });

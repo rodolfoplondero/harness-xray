@@ -1,5 +1,5 @@
 /* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
-const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 600, pick: 7, glow: 0.8 };
+const PULSE = { trip: 2.4, waves: 3, tail: 0.07, steps: 6, most: 600, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;
@@ -20,12 +20,7 @@ const courses = edges =>
 const fire = (list, seconds) => {
   pulses = [];
   if (inert()) return;
-  // vários pulsos por conexão, a distâncias iguais; com muitas conexões, um em cada
-  const train = list.length > 80 ? 1 : PULSE.train;
-  pulses = list.flatMap(p => {
-    const wait = Math.random() * 0.3; // para que as conexões não pulsem todas juntas
-    return Array.from({ length: train }, (_, i) => ({ ...p, wait: wait + i / train }));
-  });
+  pulses = list; // um por conexão: todos saem e chegam juntos, perto ou longe
   if (!pulses.length) return;
   began = last = performance.now();
   ends = began + seconds * 1000;
@@ -45,16 +40,14 @@ const drawPulses = (now, px) => {
     return true;
   }
   const seconds = (now - began) / 1000,
-    fade = PULSE.glow * Math.min(1, seconds / 0.6, (ends - now) / 1200),
+    fade = PULSE.glow * Math.min(1, seconds / 0.2, (ends - now) / 300),
     dot = (on ? 1.8 : 1.2) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
     points = [];
+  const u = ((seconds / PULSE.trip) % 1) * (1 + PULSE.tail);
   for (let s = 0; s < PULSE.steps; s++) {
     const band = new Path2D();
     for (const p of pulses) {
-      const turn = seconds / PULSE.trip - p.wait;
-      if (turn < 0) continue; // ainda não saiu de quem chama
-      const u = (turn % 1) * (1 + PULSE.tail),
-        end = Math.min(1, u - (s * PULSE.tail) / PULSE.steps),
+      const end = Math.min(1, u - (s * PULSE.tail) / PULSE.steps),
         start = Math.max(0, u - ((s + 1) * PULSE.tail) / PULSE.steps);
       if (end <= start) continue;
       const head = along(p, end);

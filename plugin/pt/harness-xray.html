@@ -535,18 +535,18 @@ button:hover {
 #wires circle {
   fill: var(--bg);
 }
-/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço */
+/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço, --n o do fio */
 #wires .go {
   --l: 0.1px;
   stroke: var(--hot);
   stroke-linecap: round;
-  stroke-dasharray: var(--l) calc(90px - var(--l));
+  stroke-dasharray: var(--l) max(0px, var(--n) - var(--l));
   stroke-dashoffset: var(--l);
   opacity: 0;
   transition: opacity 1.2s;
 }
 #wires.live .go {
-  animation: go 0.75s linear infinite;
+  animation: go linear infinite;
   opacity: var(--o);
   transition-duration: 0.6s;
 }
@@ -580,7 +580,7 @@ button:hover {
 }
 @keyframes go {
   to {
-    stroke-dashoffset: calc(var(--l) - 90px);
+    stroke-dashoffset: calc(var(--l) - var(--n));
   }
 }
 .tiles {
@@ -2358,7 +2358,7 @@ const usage = now => {
 const shown = e => e.weight > 0 && (!kind || e.kind === kind);
 
 /* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
-const PULSE = { trip: 3, train: 3, tail: 0.07, steps: 6, most: 600, pick: 7, glow: 0.8 };
+const PULSE = { trip: 2.4, waves: 3, tail: 0.07, steps: 6, most: 600, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;
@@ -2379,12 +2379,7 @@ const courses = edges =>
 const fire = (list, seconds) => {
   pulses = [];
   if (inert()) return;
-  // vários pulsos por conexão, a distâncias iguais; com muitas conexões, um em cada
-  const train = list.length > 80 ? 1 : PULSE.train;
-  pulses = list.flatMap(p => {
-    const wait = Math.random() * 0.3; // para que as conexões não pulsem todas juntas
-    return Array.from({ length: train }, (_, i) => ({ ...p, wait: wait + i / train }));
-  });
+  pulses = list; // um por conexão: todos saem e chegam juntos, perto ou longe
   if (!pulses.length) return;
   began = last = performance.now();
   ends = began + seconds * 1000;
@@ -2404,16 +2399,14 @@ const drawPulses = (now, px) => {
     return true;
   }
   const seconds = (now - began) / 1000,
-    fade = PULSE.glow * Math.min(1, seconds / 0.6, (ends - now) / 1200),
+    fade = PULSE.glow * Math.min(1, seconds / 0.2, (ends - now) / 300),
     dot = (on ? 1.8 : 1.2) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
     points = [];
+  const u = ((seconds / PULSE.trip) % 1) * (1 + PULSE.tail);
   for (let s = 0; s < PULSE.steps; s++) {
     const band = new Path2D();
     for (const p of pulses) {
-      const turn = seconds / PULSE.trip - p.wait;
-      if (turn < 0) continue; // ainda não saiu de quem chama
-      const u = (turn % 1) * (1 + PULSE.tail),
-        end = Math.min(1, u - (s * PULSE.tail) / PULSE.steps),
+      const end = Math.min(1, u - (s * PULSE.tail) / PULSE.steps),
         start = Math.max(0, u - ((s + 1) * PULSE.tail) / PULSE.steps);
       if (end <= start) continue;
       const head = along(p, end);
@@ -2915,7 +2908,7 @@ const lit = e =>
       (lobeSel ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel) : !!kind));
 let lit0 = '';
 // na seleção, pulsam as conexões dela
-const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.pick);
+const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.trip * PULSE.waves);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
   hits = q ? new Set(G.nodes.filter(n => n.hay.includes(q))) : null;
@@ -5494,7 +5487,6 @@ const board = () => {
   wires();
 };
 // os pulsos dos cartões têm o desenho dos do mapa: três faixas de cauda, dois halos e a cabeça branca
-const BEAT = 90; // distância entre pulsos, a mesma do tracejado em style.css
 const LAYERS = ['halo', 'halo near', 'tail', 'tail mid', 'tail end', 'head'];
 // correm enquanto os cartões estão na tela; o navegador já para tudo com a aba escondida
 new IntersectionObserver(l => $('wires').classList.toggle('live', l.at(-1).isIntersecting)).observe(
@@ -5527,7 +5519,7 @@ const wires = () => {
       const y = q.top + 24;
       // como no mapa: o modelo chama a área, ou a área age sobre o modelo
       const inward = !LOBES[q.k].types.some(type => CALLED.test(type));
-      let line, inside; // do centro ao cartão; inside aponta para dentro dele
+      let line; // do centro ao cartão
       if (rail) {
         const x = q.left - (inward ? 13 : 27),
           from = hub.bottom - (inward ? 24 : 48);
@@ -5537,14 +5529,12 @@ const wires = () => {
           [x, y],
           [q.left, y],
         ];
-        inside = [1, 0];
       } else if (q.left < middle && q.right > middle) {
         const up = q.bottom <= hub.top;
         line = [
           [middle, up ? hub.top : hub.bottom],
           [middle, up ? q.bottom : q.top],
         ];
-        inside = [0, up ? -1 : 1];
       } else {
         const side = q.right < middle ? 'left' : 'right',
           way = side === 'left' ? -1 : 1,
@@ -5557,22 +5547,18 @@ const wires = () => {
           [x, y],
           [side === 'left' ? q.right : q.left, y],
         ];
-        inside = [way, 0];
       }
       const [px, py] = line.at(-1),
         d = trace(line);
-      if (inward) {
-        // sai de trás do cartão, para que todos cheguem ao centro no mesmo compasso
-        const extra = BEAT - (span(line) % BEAT);
-        line.push([px + inside[0] * extra, py + inside[1] * extra]);
-        line.reverse();
-      }
-      lines.push(trace(line));
+      if (inward) line.reverse();
+      lines.push(line);
       return `<g style="--a:var(--${q.k})"><path d="${d}"/><circle cx="${px}" cy="${py}" r="6"/></g>`;
     })
     .join('');
-  // um só traço por camada: onde os fios se juntam, o brilho não se acumula
-  $('wires').innerHTML = base + LAYERS.map(x => `<path class="go ${x}" d="${lines.join('')}"/>`).join('');
+  // o tracejado de cada fio tem o comprimento dele: um pulso por fio, e todos saem e chegam juntos
+  const pulse = (layer, line) =>
+    `<path class="go ${layer}" style="--n:${span(line)}px;animation-duration:${PULSE.trip}s" d="${trace(line)}"/>`;
+  $('wires').innerHTML = base + LAYERS.map(x => lines.map(line => pulse(x, line)).join('')).join('');
 };
 $('board').onclick = e => {
   const b = e.target.closest('button');

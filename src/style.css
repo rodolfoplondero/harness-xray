@@ -526,18 +526,18 @@ button:hover {
 #wires circle {
   fill: var(--bg);
 }
-/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço */
+/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço, --n o do fio */
 #wires .go {
   --l: 0.1px;
   stroke: var(--hot);
   stroke-linecap: round;
-  stroke-dasharray: var(--l) calc(90px - var(--l));
+  stroke-dasharray: var(--l) max(0px, var(--n) - var(--l));
   stroke-dashoffset: var(--l);
   opacity: 0;
   transition: opacity 1.2s;
 }
 #wires.live .go {
-  animation: go 0.75s linear infinite;
+  animation: go linear infinite;
   opacity: var(--o);
   transition-duration: 0.6s;
 }
@@ -571,7 +571,7 @@ button:hover {
 }
 @keyframes go {
   to {
-    stroke-dashoffset: calc(var(--l) - 90px);
+    stroke-dashoffset: calc(var(--l) - var(--n));
   }
 }
 .tiles {

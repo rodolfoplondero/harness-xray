@@ -27,7 +27,7 @@ const STORIES = {
     await run(800);
     for (const name of ['deploy', 'issues', 'Bash']) {
       await choose(page, name);
-      await run(3200);
+      await run(2400);
     }
     await tap(page, '#zr');
     await run(900);
@@ -48,7 +48,7 @@ const STORIES = {
     await tap(page, '[data-shape=wheel]');
     await run(1800);
     await choose(page, 'ops');
-    await run(4000);
+    await run(4800);
     await tap(page, '#zr');
     await tap(page, '[data-shape=brain]');
     await run(1500);
@@ -91,7 +91,7 @@ const story = async (name, lang, port) => {
   await page.context().close();
   encode(folder, `${name}-${lang}`, 1000 / STEP);
 };
-// os cartões repetem a cada 0,75 s: uma volta basta para um laço sem emenda
+// os cartões repetem a cada 2,4 s: uma volta basta para um laço sem emenda
 const cards = async (lang, port) => {
   const page = await open(`http://127.0.0.1:${port}/`, { viewport: { width: 1260, height: 1400 } });
   await page.click('[data-v=cartoes]');
@@ -99,7 +99,7 @@ const cards = async (lang, port) => {
   const area = await page.locator('#board').boundingBox();
   const folder = `${temporary}/cards-${lang}`;
   mkdirSync(folder);
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 48; i++) {
     await page.evaluate(ms => {
       for (const a of document.querySelector('#wires').getAnimations({ subtree: true })) {
         a.pause();

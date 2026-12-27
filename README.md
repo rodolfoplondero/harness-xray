@@ -30,7 +30,7 @@ python3 plugin/en/scan_harness.py --repo owner/name -o repo.json   # map a repos
 
 ## What it does
 
-- **Map**: at rest it shows only the pieces. Zoom in or pick one to see its lines. When you pick one, trains of light pulses run from each piece to the ones it calls or acts on. Every plugin, agent and MCP has an icon, chosen by its name.
+- **Map**: at rest it shows only the pieces. Zoom in or pick one to see its lines. When you pick one, light pulses run from each piece to the ones it calls or acts on, all leaving and arriving together. Every plugin, agent and MCP has an icon, chosen by its name.
 - **Map shape**: a brain or a wheel, with one slice per area, sized by how many pieces it holds. The page remembers your choice.
 - **Codex and GitHub Copilot**: when they are on your machine or in the project, their pieces join the map. Filter by app; the score, costs and findings are always for one app. Files that several apps read show up once.
 - **Cards**: the same harness as a floor plan, with one card per area: total, most used pieces, what to review and which areas it links to.
