@@ -4,7 +4,7 @@
 
 A map of everything in your Claude Code, Codex and GitHub Copilot harness, drawn as a brain or a wheel: skills, commands, plugins, MCP servers, agents, hooks, permissions, settings and memory. It shows what helps, what gets in the way and what each piece costs, and lets you fix it on the spot.
 
-![Map of a sample harness, with each kind of piece in its own area of the brain](docs/map-en.png)
+![Brain map: three pieces are picked in turn, and light pulses run from each caller to what it calls](docs/brain-en.gif)
 
 ## Install
 
@@ -52,9 +52,13 @@ python3 plugin/en/scan_harness.py --repo owner/name -o repo.json   # map a repos
 - **Profiles**: named sets of plugins that you turn on and off at once.
 - **Card**: an image of your brain with the score, without names or texts.
 
-![The same harness as a wheel, with one slice per area](docs/wheel-en.png)
+![Zooming into the map: callers send pulses to the code-review skill](docs/connections-en.gif)
 
-![Cards view, one card per area wired to the center](docs/cards-en.png)
+![The map turns from a brain into a wheel, with one slice per area](docs/wheel-en.gif)
+
+![Cards view: pulses run between each area and the center](docs/cards-en.gif)
+
+![The whole page: map, health score and weak points](docs/map-en.png)
 
 ![Clean-up plan with the expected gain in tokens and score](docs/clean-up-en.png)
 
@@ -80,6 +84,8 @@ npm test          # set CHROME to use an installed Chrome
 npm run budget    # size and time limits, with 800 made-up skills
 python3 tests/test_scan.py
 python3 tests/test_apps.py
+node tools/screenshots.mjs  # README images
+node tools/gifs.mjs         # README animations, needs ffmpeg
 ```
 
 English is the official version of the page, the scanner and this document; Portuguese is a second option. The source and its comments are still in Portuguese. `i18n/en.json` holds the English texts, and the build fails if one is missing. Don't edit `plugin/en` or `plugin/pt` by hand.
