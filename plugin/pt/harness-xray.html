@@ -2358,7 +2358,7 @@ const usage = now => {
 const shown = e => e.weight > 0 && (!kind || e.kind === kind);
 
 /* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
-const PULSE = { trip: 2.4, train: 3, pick: 7.2, tail: 0.07, steps: 6, most: 600, glow: 0.8 };
+const PULSE = { trip: 2.4, card: 7.2, train: 3, pick: 7.2, tail: 0.07, steps: 6, most: 600, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;
@@ -5566,7 +5566,7 @@ const wires = () => {
     .join('');
   // o tracejado de cada fio divide o comprimento dele em partes iguais: todos levam o mesmo número de pulsos, que saem e chegam juntos
   const pulse = (layer, line) =>
-    `<path class="go ${layer}" style="--n:${span(line) / PULSE.train}px;animation-duration:${PULSE.trip / PULSE.train}s" d="${trace(line)}"/>`;
+    `<path class="go ${layer}" style="--n:${span(line) / PULSE.train}px;animation-duration:${PULSE.card / PULSE.train}s" d="${trace(line)}"/>`;
   $('wires').innerHTML = base + LAYERS.map(x => lines.map(line => pulse(x, line)).join('')).join('');
 };
 $('board').onclick = e => {

@@ -157,7 +157,7 @@ const wires = () => {
     .join('');
   // o tracejado de cada fio divide o comprimento dele em partes iguais: todos levam o mesmo número de pulsos, que saem e chegam juntos
   const pulse = (layer, line) =>
-    `<path class="go ${layer}" style="--n:${span(line) / PULSE.train}px;animation-duration:${PULSE.trip / PULSE.train}s" d="${trace(line)}"/>`;
+    `<path class="go ${layer}" style="--n:${span(line) / PULSE.train}px;animation-duration:${PULSE.card / PULSE.train}s" d="${trace(line)}"/>`;
   $('wires').innerHTML = base + LAYERS.map(x => lines.map(line => pulse(x, line)).join('')).join('');
 };
 $('board').onclick = e => {
