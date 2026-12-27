@@ -542,32 +542,32 @@ button:hover {
   transition-duration: 0.6s;
 }
 #wires .halo {
-  --o: 0.13;
-  stroke-width: 16;
+  --o: 0.07;
+  stroke-width: 10;
 }
 #wires .near {
-  --o: 0.26;
-  stroke-width: 9.6;
+  --o: 0.14;
+  stroke-width: 6;
 }
 #wires .tail {
   --l: 26px;
-  --o: 0.25;
-  stroke-width: 2.4;
+  --o: 0.16;
+  stroke-width: 1.6;
 }
 #wires .mid {
   --l: 16px;
-  --o: 0.4;
-  stroke-width: 2.8;
+  --o: 0.26;
+  stroke-width: 1.8;
 }
 #wires .end {
   --l: 7px;
-  --o: 0.7;
-  stroke-width: 3.2;
+  --o: 0.45;
+  stroke-width: 2;
 }
 #wires .head {
-  --o: 0.9;
+  --o: 0.65;
   stroke: #fff;
-  stroke-width: 3.4;
+  stroke-width: 2.2;
 }
 @keyframes go {
   to {
