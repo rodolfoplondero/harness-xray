@@ -5,9 +5,9 @@ const chips = l =>
     .map(n => btn(n))
     .join('')}</div>${l.length > 24 ? `<p>e mais ${l.length - 24}</p>` : ''}`;
 let groups = [];
-const item = (title, text, list, extra = '') => {
+const item = (title, text, list, extra = '', fixes = []) => {
   const i = groups.push(list) - 1;
-  return `<div class="fd"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${extra}${list.length ? chips(list) : ''}${list.length > 1 ? `<button data-mark="${i}">Ver no mapa</button>` : ''}</div>`;
+  return `<div class="fd"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${extra}${list.length ? chips(list) : ''}${list.length > 1 ? `<button data-mark="${i}">Ver no mapa</button>` : ''}${todo(fixes)}</div>`;
 };
 const by = (l, f) => {
   const m = new Map();
@@ -25,6 +25,9 @@ const matches = (m, t) => {
     return false;
   }
 };
+// o problema de um grupo de peças
+const fixOf = (kind, l) =>
+  having(kind).filter(x => x.list.length === l.length && l.every(n => x.list.includes(n)));
 const diag = () => {
   groups = [];
   const N = G.main.filter(n => !n.off),
@@ -40,6 +43,8 @@ const diag = () => {
         `${l[0].label}: texto idêntico em ${l.length} lugares`,
         'As descrições ocupam contexto em dobro. Mantenha uma e desative a outra.',
         l,
+        '',
+        fixOf('dup:same', l),
       ),
     );
   const iss = N.filter(n => n.issues.length);
@@ -54,6 +59,7 @@ const diag = () => {
         '',
         iss,
         `<ul>${iss.flatMap(n => n.issues.map(x => `<li>${esc(n.name)}: ${esc(x)}</li>`)).join('')}</ul>`,
+        having('issue'),
       ),
     );
   for (const l of by(
@@ -61,7 +67,15 @@ const diag = () => {
     n => n.type + n.label.toLowerCase(),
   ))
     if (!l.every(n => dup.has(n)))
-      rev.push(item(`${l[0].label}: mesmo nome, textos diferentes`, 'O modelo pode escolher a errada.', l));
+      rev.push(
+        item(
+          `${l[0].label}: mesmo nome, textos diferentes`,
+          'O modelo pode escolher a errada.',
+          l,
+          '',
+          fixOf('dup:name', l),
+        ),
+      );
   const srv = new Map();
   for (const n of N) for (const m of n.mcps) (srv.get(m) || srv.set(m, new Set()).get(m)).add(n);
   const rep = [...srv].filter(([, v]) => v.size > 1);
@@ -71,6 +85,8 @@ const diag = () => {
         `${pl(rep.length, 'servidor MCP declarado', 'servidores MCP declarados')} em mais de um plugin`,
         rep.map(([k, v]) => `${k} (${v.size})`).join(', '),
         [...new Set(rep.flatMap(([, v]) => [...v]))],
+        '',
+        having('dup:mcp'),
       ),
     );
   const imp = bodies.filter(n => /\b(MUST|ALWAYS|NEVER|MANDATORY|REQUIRED|before ANY)\b/.test(n.description));
@@ -80,6 +96,8 @@ const diag = () => {
         `${pl(imp.length, 'descrição com ordem', 'descrições com ordens')} em maiúsculas`,
         'MUST, ALWAYS e afins disputam com as suas instruções. Veja se cada uma deve mesmo ter esse peso.',
         imp,
+        '',
+        having('desc:loud'),
       ),
     );
   if (G.used) {
@@ -92,6 +110,8 @@ const diag = () => {
           `${pl(idle.length, 'peça sem uso', 'peças sem uso')} ${period ? `em ${period} dias` : 'no histórico'}`,
           `Somam ~${nf(idle.reduce((t, n) => t + n.tokens, 0))} tokens fixos. Os transcripts só cobrem o que o Claude Code ainda guarda.`,
           idle,
+          '',
+          having('cut:idle'),
         ),
       );
   }
@@ -118,6 +138,7 @@ const diag = () => {
           'Os síncronos seguram a execução; os async rodam em paralelo.',
           hk.filter(n => /ToolUse$/.test(n.plain)),
           `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} antes, ${x.b} depois, ${pl(x.sy, 'síncrono', 'síncronos')}</li>`).join('')}</ul>`,
+          having('hook'),
         ),
       );
   }

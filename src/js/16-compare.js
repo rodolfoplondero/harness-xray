@@ -180,6 +180,7 @@ $('side').onclick = e => {
     return call('seen', {})
       .then(sync)
       .catch(e => toast(e.message));
+  if (planClick(b)) return;
   if (b.dataset.cp != null) return copy(b, b.dataset.cp);
   if (b.dataset.cut != null) {
     const i = b.dataset.cut;

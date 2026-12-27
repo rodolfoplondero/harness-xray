@@ -128,7 +128,7 @@ const clashTab = () => {
           })
           .join(
             '',
-          )}${x.ids.length > 1 && !/mcp|endpoint/.test(x.kind) ? `<div class="da"><button data-cmp="${esc(x.ids[0])}" data-with="${esc(x.ids[1])}">Comparar</button></div>` : ''}</li>`,
+          )}${x.ids.length > 1 && !/mcp|endpoint/.test(x.kind) ? `<div class="da"><button data-cmp="${esc(x.ids[0])}" data-with="${esc(x.ids[1])}">Comparar</button></div>` : ''}${todo(having(`clash:${x.name}:${x.ids.join()}`))}</li>`,
     )
     .join('')}</ul></div>`;
 };
@@ -160,7 +160,7 @@ const dupTab = () => {
     const i = groups.push(x.l) - 1;
     return `<li><p><b>${DUP[x.k][0]}${x.k !== 'same' && x.p ? `, ${Math.round(x.p * 100)}%` : ''}</b>${x.t ? ` <span>${esc(x.t)}</span>` : ''}${x.k === 'same' && x.l[0].tokens ? ` <span>~${nf(x.l[0].tokens)} tokens a menos sem a cópia</span>` : ''}</p>
   ${x.f ? x.f.map(p => `<button class="dn" data-file="${esc(p)}" data-of="${esc(G.owner.get(p).id)}">${esc(G.owner.get(p).name)}/${esc(rel(G.owner.get(p), p))}</button>`).join('') : x.l.map(n => `<button class="dn" data-doc="${esc(n.id)}">${esc(n.name)}</button>`).join('')}
-  <div class="da">${/file|mcp/.test(x.k) ? '' : `<button data-cmp="${esc(x.l[0].id)}" data-with="${esc(x.l[1].id)}">Comparar</button>`}<button data-mark="${i}">Ver no mapa</button></div></li>`;
+  <div class="da">${/file|mcp/.test(x.k) ? '' : `<button data-cmp="${esc(x.l[0].id)}" data-with="${esc(x.l[1].id)}">Comparar</button>`}<button data-mark="${i}">Ver no mapa</button></div>${todo(having(`dup:${x.k}:${x.l.map(n => n.id).join()}`))}</li>`;
   };
   return `<div class="det"><h2 class="sec">${pl(G.dup.n, 'duplicidade', 'duplicidades')}</h2><div class="fl" role="group" aria-label="Tipo de duplicidade">${[['', 'Todas', G.dup.n], ...ks.map(k => [k, DUP[k][1], G.dup.list.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
  <p class="meta">${dupKind ? DUP[dupKind][2] : 'Toque em um nome para abrir o arquivo. Repetições dentro de um mesmo plugin não entram.'}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">e mais ${nf(list.length - 200)}</p>` : ''}</div>`;
