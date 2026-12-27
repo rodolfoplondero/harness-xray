@@ -1,12 +1,13 @@
 /* ---- Escopo: o que é do usuário e o que é do projeto. Peças de plugin, da conta, da organização e do app não são de nenhum dos dois ---- */
 const REACH = { '': 'Tudo', user: 'Usuário', project: 'Projeto' };
 let reach = ''; // filtro escolhido; vazio mostra tudo
-const HOMES = /^~[\\/]\.(claude|claude\.json|codex|copilot|agents)([\\/]|$)/;
+const HOMES = /^~[\\/](\.|Documents[\\/]Cline|Cline[\\/])/; // cada agente guarda o que é seu em uma pasta oculta da home
 const under = (path, folder) =>
   !!folder && (path === folder || path.startsWith(folder + '/') || path.startsWith(folder + '\\'));
 // hooks, permissões, configurações e memórias não trazem escopo: vale a pasta de onde vêm
 const ownerOf = (path, { home, project }) => {
   if (/[\\/](synced|plugins[\\/](cache|marketplaces)|installed-plugins)[\\/]/.test(path)) return ''; // vem da conta ou de um plugin
+  if (HOMES.test(project) && !under(path, home) && under(path, project)) return 'project';
   if (HOMES.test(path) || under(path, home)) return /[\\/]projects[\\/]/.test(path) ? 'project' : 'user'; // a memória automática é deste projeto
   if (under(path, project)) return 'project';
   const folder = path.replace(/[\\/][^\\/]*$/, '');

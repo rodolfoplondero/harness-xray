@@ -1,12 +1,13 @@
 /* ---- Estrutura: delegação quebrada ou circular, peça órfã e revisor que escreve. São heurísticas sobre o texto ---- */
 const listOf = value => (value || '').match(/[\w:*-]+(?:\([^)]*\))?/g) || [];
-const CANWRITE = /^(\*|all|write|edit|multiedit|notebookedit|create|apply_patch)$/i;
+const CANWRITE = /^(\*|all|write|edit|multiedit|notebookedit|create|apply_patch|write_file|replace)$/i;
 const REVIEWER = /review|revis|audit|critique/i;
 // pode alterar arquivos? No Codex decide o sandbox; nos demais, a lista de tools, e sem lista o agente herda todas
 const writes = n => {
   const f = fields(n.front),
     banned = listOf(f.disallowedTools);
   if (!n.apps.includes('claude') && n.apps.includes('codex')) return f.sandbox_mode !== 'read-only';
+  if (f.readonly === 'true') return false;
   if (f.permissionMode === 'plan' || ['Write', 'Edit'].every(t => banned.includes(t))) return false;
   return !f.tools || listOf(f.tools).some(t => CANWRITE.test(t));
 };

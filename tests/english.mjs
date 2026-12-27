@@ -2,7 +2,9 @@
 import { fakeHome, finish, ok, open, shot, sleep, startServer } from './helpers.mjs';
 
 const home = fakeHome();
-await startServer(home, 4793, { dist: new URL('../plugin/en/', import.meta.url).pathname });
+await startServer(home, 4793, {
+  dist: new URL('../plugin/skills/harness-xray/en/', import.meta.url).pathname,
+});
 const page = await open('http://127.0.0.1:4793/', { locale: 'en-US' });
 const graph = await page.evaluate(() => fetch('harness.json').then(r => r.text()));
 ok(

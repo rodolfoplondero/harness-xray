@@ -1,12 +1,12 @@
 {
   "name": "harness-xray",
-  "description": "Map, audit and clean up your Claude Code, Codex and GitHub Copilot harness",
+  "description": "Map, audit and clean up the harness of any coding agent",
   "owner": { "name": "Rodolfo Londero", "url": "https://github.com/rodolfoplondero" },
   "plugins": [
     {
       "name": "harness-xray",
       "source": "./plugin",
-      "description": "Maps everything in your Claude Code, Codex and GitHub Copilot harness as a brain, with a health score, risk audit and clean-up plan"
+      "description": "Maps everything in the harness of any coding agent as a brain, with a health score, risk audit and clean-up plan"
     }
   ]
 }

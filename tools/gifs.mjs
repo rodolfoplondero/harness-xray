@@ -120,7 +120,10 @@ await Promise.all(
     const home = `${temporary}/home-${lang}`;
     mkdirSync(home);
     execFileSync('python3', [root + 'tests/demo.py', home]);
-    await startServer(home, port, { dist: `${root}plugin/${lang}/`, project: 'dev/shop' });
+    await startServer(home, port, {
+      dist: `${root}plugin/skills/harness-xray/${lang}/`,
+      project: 'dev/shop',
+    });
     const wanted = name => !only.length || only.includes(name);
     await Promise.all([
       ...Object.keys(STORIES)

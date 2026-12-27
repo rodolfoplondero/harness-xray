@@ -150,7 +150,7 @@ const panel = () => {
     const meta = [
       TYPE[sel.type],
       sel.hid ? 'escondida por outra de mesmo nome' : sel.off && 'desativada',
-      sel.type !== 'core' && G.apps.length > 1 && sel.apps.map(k => APP[k]).join(' e '),
+      sel.type !== 'core' && G.apps.length > 1 && allOf(sel.apps.map(k => APP[k])),
       (sel.scope || sel.from?.length) &&
         `escopo: ${sel.scope ? (SCOPE[sel.scope] ?? sel.scope) : sel.from.map(k => SCOPE[k]).join(' e ')}`,
       sel.uses && pl(sel.uses, 'chamada', 'chamadas'),
@@ -322,6 +322,7 @@ $('bar').onclick = e => {
   panel();
 };
 $('bar').onchange = e => {
+  if ('apps' in e.target.dataset) return pickApp(e.target.value);
   if (e.target.id !== 'per') return;
   period = +e.target.value;
   usage();

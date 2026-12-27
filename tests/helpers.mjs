@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-export const DIST = root + 'plugin/pt/';
+export const DIST = root + 'plugin/skills/harness-xray/pt/';
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 let failures = 0;

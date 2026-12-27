@@ -118,10 +118,8 @@ const diag = () => {
   const hk = N.filter(n => n.type === 'hook' && n.handlers.length);
   if (hk.length) {
     const get = (ev, t) =>
-        (hk.find(n => n.plain.toLowerCase() === ev.toLowerCase())?.handlers || []).filter(h =>
-          matches(h.matcher, t),
-        ),
-      rows = [...WATCHED[G.app], 'mcp__x']
+        (hk.find(n => eventOf(n) === ev.toLowerCase())?.handlers || []).filter(h => matches(h.matcher, t)),
+      rows = [...watchedTools(), 'mcp__x']
         .map(t => [t, get('PreToolUse', t), get('PostToolUse', t)])
         .map(([t, a, b]) => ({
           t: t === 'mcp__x' ? 'MCP' : t,
