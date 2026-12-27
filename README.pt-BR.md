@@ -6,7 +6,7 @@ A versão oficial é a em inglês. Esta é a segunda opção, com as mesmas fun�
 
 Um mapa de tudo o que há no seu harness do Claude Code, do Codex e do GitHub Copilot, desenhado como um cérebro ou uma roda: skills, comandos, plugins, servidores MCP, agentes, hooks, permissões, configurações e memória. Ele mostra o que ajuda, o que atrapalha e quanto cada peça custa, e permite corrigir na hora.
 
-![Mapa de um harness de exemplo, com cada tipo de peça em uma área do cérebro](docs/map-pt.png)
+![Mapa em cérebro: três peças são escolhidas, uma por vez, e pulsos de luz correm de quem chama para quem é chamado](docs/brain-pt.gif)
 
 ## Instalar
 
@@ -52,9 +52,13 @@ python3 plugin/pt/scan_harness.py --repo dono/nome -o repo.json   # mapeia um re
 - **Perfis**: conjuntos de plugins com nome, que você liga e desliga de uma vez.
 - **Cartão**: uma imagem do seu cérebro com a nota, sem nomes nem textos.
 
-![O mesmo harness em roda, com uma fatia por área](docs/wheel-pt.png)
+![Aproximação do mapa: quem chama a skill code-review manda pulsos até ela](docs/connections-pt.gif)
 
-![Visão de cartões, com um cartão por área ligado ao centro](docs/cards-pt.png)
+![O mapa passa de cérebro para roda, com uma fatia por área](docs/wheel-pt.gif)
+
+![Visão de cartões: pulsos correm entre cada área e o centro](docs/cards-pt.gif)
+
+![A página inteira: mapa, nota de saúde e pontos fracos](docs/map-pt.png)
 
 ![Plano de limpeza com o ganho esperado em tokens e na nota](docs/clean-up-pt.png)
 
@@ -80,6 +84,8 @@ npm test          # defina CHROME para usar um Chrome já instalado
 npm run budget    # limites de tamanho e de tempo, com 800 skills inventadas
 python3 tests/test_scan.py
 python3 tests/test_apps.py
+node tools/screenshots.mjs  # imagens do README
+node tools/gifs.mjs         # animações do README, precisa do ffmpeg
 ```
 
 O código e os comentários são em português. `i18n/en.json` guarda os textos em inglês, e o build falha se faltar algum. Não edite `plugin/en` nem `plugin/pt` à mão.
