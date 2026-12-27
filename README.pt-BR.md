@@ -30,7 +30,7 @@ python3 plugin/pt/scan_harness.py --repo dono/nome -o repo.json   # mapeia um re
 
 ## O que ele faz
 
-- **Mapa**: em repouso, mostra só as peças. Aproxime ou escolha uma para ver as linhas dela. Na escolha, pulsos de luz correm em sequência, de quem chama ou age para quem recebe. Cada plugin, agente e MCP tem um ícone, escolhido pelo nome.
+- **Mapa**: em repouso, mostra só as peças. Aproxime ou escolha uma para ver as linhas dela. Na escolha, ondas de pulsos de luz correm de quem chama ou age para quem recebe, e cada onda sai e chega ao mesmo tempo. Cada plugin, agente e MCP tem um ícone, escolhido pelo nome.
 - **Formato do mapa**: cérebro ou roda, com uma fatia por área, do tamanho da quantidade de peças. A página lembra a sua escolha.
 - **Codex e GitHub Copilot**: quando estão na sua máquina ou no projeto, as peças deles entram no mapa. Filtre por app; a nota, os custos e os achados são sempre de um app só. Um arquivo que vários apps leem aparece uma vez.
 - **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
