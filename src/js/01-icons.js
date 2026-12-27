@@ -94,4 +94,6 @@ const iconOf = n => {
 const drawn = {};
 const glyph = name => (drawn[name] ??= new Path2D(ICON[name]));
 const icon = n =>
-  n.icon ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n.icon]}"/></svg>` : '';
+  n.icon
+    ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n.icon]}"/>${ours(n) ? '<circle class="pj" cx="21" cy="3" r="3.5"/>' : ''}</svg>`
+    : '';

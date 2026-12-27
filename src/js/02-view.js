@@ -148,7 +148,7 @@ const tick = now => {
     live = true;
   } else dim = goal;
   for (const n of G.nodes) {
-    const g = !on || on.has(n) ? 1 : 0.15;
+    const g = !visible(n) ? 0 : !on || on.has(n) ? 1 : 0.15;
     if (!near(n.dim, g, 0.01)) {
       n.dim += (g - n.dim) * e;
       live = true;
@@ -237,7 +237,7 @@ const draw = (ease, now) => {
     hot = new Path2D(),
     use = [];
   for (const e of G.edges) {
-    if (!shown(e)) continue;
+    if (!shown(e) || !visible(e.a) || !visible(e.b)) continue;
     if (on && lit(e)) curve(hot, e);
     else if (!detail) continue;
     else if (e.kind === 'usage') use.push(e);
@@ -265,6 +265,7 @@ const draw = (ease, now) => {
   c.strokeStyle = C.bg;
   c.lineWidth = 1.5 * px;
   for (const n of G.by) {
+    if (!n.dim) continue;
     c.globalAlpha = n.dim;
     c.fillStyle = n === sel || n.type === 'core' ? C.hot : C[n.lobe + 'N'];
     c.beginPath();
@@ -278,13 +279,22 @@ const draw = (ease, now) => {
       c.fill();
     }
     drawIcon(n, px);
+    if (ours(n)) {
+      const r = radius(n, px),
+        far = 0.72 * (r + 2.5 * px);
+      c.fillStyle = C.ink;
+      c.beginPath();
+      c.arc(n.x + far, n.y - far, Math.max(3 * px, r * 0.28), 0, 7);
+      c.fill();
+      c.stroke();
+    }
   }
   // anel cheio: declaração quebrada; tracejado: texto duplicado ou parecido
   c.strokeStyle = C.hot;
   c.lineWidth = 2 * px;
   for (const n of G.by) {
     const bad = n.issues.length;
-    if (!bad && !G.dup.ring.has(n)) continue;
+    if (!n.dim || (!bad && !G.dup.ring.has(n))) continue;
     const q = radius(n, px) + 2.6 * px;
     c.globalAlpha = n.dim;
     c.setLineDash(bad ? [] : [3.2 * px, 2.6 * px]);
@@ -403,7 +413,7 @@ const labels = (k, ease) => {
   }
   // nome nenhum cobre o ícone de outra peça
   for (const n of G.nodes) {
-    if (!BADGE.test(n.type) || (on && !on.has(n))) continue;
+    if (!BADGE.test(n.type) || !visible(n) || (on && !on.has(n))) continue;
     const r = radius(n, 1 / k) * k * 0.8,
       x = n.x * k + v.x,
       y = n.y * k + v.y;
@@ -421,14 +431,16 @@ const labels = (k, ease) => {
             : n.uses
               ? 10 + n.uses / G.top[n.type]
               : n.links.length / 9) + (n.la > 0.3 ? 0.4 : 0); // quem já está visível tem preferência: evita piscar
+  const crowd = G.count[reach];
   for (const n of [...G.nodes].sort((a, b) => pr(b) - pr(a))) {
-    let ok = !on || on.has(n);
+    let ok = visible(n) && (!on || on.has(n));
     if (
       ok &&
       !on &&
       v.k < 1.4 &&
       !n.uses &&
-      ((n.type === 'skill' && G.nodes.length > 60) || (small && n.type !== 'plugin' && n.type !== 'core'))
+      ((n.type === 'skill' && crowd > 60) ||
+        (small && crowd > 25 && n.type !== 'plugin' && n.type !== 'core'))
     )
       ok = false;
     const f = n === sel || n.type === 'plugin' || n.type === 'core' ? bold : norm,

@@ -84,6 +84,6 @@ const gallery = list =>
     })
     .join('')}</div>`;
 const agentTab = () => {
-  const list = G.nodes.filter(n => n.type === 'agent').sort((a, b) => b.uses - a.uses);
+  const list = G.nodes.filter(n => inReach(n) && n.type === 'agent').sort((a, b) => b.uses - a.uses);
   return `<div class="det"><h2 class="sec">${pl(list.length, 'agente', 'agentes')}</h2><p class="meta">O acessório mostra o assunto, a cor mostra a família, e os óculos marcam quem revisa.</p>${gallery(list)}</div>`;
 };
