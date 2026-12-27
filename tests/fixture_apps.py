@@ -1,4 +1,4 @@
-"""Acrescenta Codex e GitHub Copilot ao HOME falso de argv[1]. Tudo aqui é inventado."""
+"""Adds Codex and GitHub Copilot to the fake HOME in argv[1]. Everything here is made up."""
 
 import json
 import sys
@@ -13,24 +13,24 @@ def w(path, text):
     path.write_text(text if isinstance(text, str) else json.dumps(text), encoding="utf-8")
 
 
-def skill(name, description, body="corpo"):
+def skill(name, description, body="body"):
     return f"---\nname: {name}\ndescription: {description}\n---\n{body}\n"
 
 
 (P / ".git").mkdir(parents=True, exist_ok=True)
 
-# .agents: Codex e Copilot leem
+# .agents: Codex and Copilot read it
 w(
-    H / ".agents/skills/nota-comum/SKILL.md",
-    skill("nota-comum", "Escreve notas. Use quando pedirem uma nota."),
+    H / ".agents/skills/shared-note/SKILL.md",
+    skill("shared-note", "Writes notes. Use when someone asks for a note."),
 )
-w(P / ".agents/skills/nota-comum/SKILL.md", skill("nota-comum", "Notas do projeto. Use quando pedirem.", "b"))
-w(H / ".agents/skills/so-manual/SKILL.md", skill("so-manual", "Só quando a pessoa chama."))
-w(H / ".agents/skills/so-manual/agents/openai.yaml", "policy:\n  allow_implicit_invocation: false\n")
+w(P / ".agents/skills/shared-note/SKILL.md", skill("shared-note", "Project notes. Use when asked.", "b"))
+w(H / ".agents/skills/manual-only/SKILL.md", skill("manual-only", "Only when the person calls it."))
+w(H / ".agents/skills/manual-only/agents/openai.yaml", "policy:\n  allow_implicit_invocation: false\n")
 
 # Codex
 C = H / ".codex"
-w(C / "AGENTS.md", "Instruções do Codex. Use nota-comum.")
+w(C / "AGENTS.md", "Codex instructions. Use shared-note.")
 w(P / "AGENTS.override.md", "")
 w(
     C / "config.toml",
@@ -38,32 +38,32 @@ w(
 model = "gpt-x"
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
-segredo_extra = "VALORCODEXSEGREDO"
+private_extra = "VALUECODEXCLASSIFIED"
 
-[mcp_servers.busca]
-url = "https://CODEXURLSEGREDA.example"
-http_headers = { Authorization = "CODEXHEADERSEGREDO" }
+[mcp_servers.search]
+url = "https://CODEXURLCLASSIFIED.example"
+http_headers = { Authorization = "CODEXHEADERCLASSIFIED" }
 
-[mcp_servers.parado]
+[mcp_servers.stopped]
 command = "npx"
-args = ["CODEXARGSEGREDO"]
-env = { K = "CODEXENVSEGREDO" }
+args = ["CODEXARGCLASSIFIED"]
+env = { K = "CODEXENVCLASSIFIED" }
 enabled = false
 
-[plugins."loja@mercado"]
+[plugins."shop@market"]
 enabled = false
 
 [[skills.config]]
-name = "so-manual"
+name = "manual-only"
 enabled = false
 
 [[hooks.Stop]]
 [[hooks.Stop.hooks]]
 type = "command"
-command = "echo fim"
+command = "echo end"
 """,
 )
-w(P / ".codex/config.toml", '[mcp_servers.busca]\ncommand = "busca-local"\n')
+w(P / ".codex/config.toml", '[mcp_servers.search]\ncommand = "search-local"\n')
 w(
     C / "hooks.json",
     {
@@ -76,61 +76,61 @@ w(
     C / "rules/default.rules",
     'prefix_rule(pattern=["git", ["status", "diff"]], decision="allow")\n'
     'prefix_rule(pattern=["python"], decision="allow")\n'
-    'prefix_rule(pattern=["rm"], decision="forbidden", justification="não")\n',
+    'prefix_rule(pattern=["rm"], decision="forbidden", justification="no")\n',
 )
 w(
-    C / "agents/revisor.toml",
-    'name = "revisor"\ndescription = "Revisa mudanças"\nsandbox_mode = "workspace-write"\n'
-    'developer_instructions = """Revise com nota-comum."""\n',
+    C / "agents/inspector.toml",
+    'name = "inspector"\ndescription = "Reviews changes"\nsandbox_mode = "workspace-write"\n'
+    'developer_instructions = """Review with shared-note."""\n',
 )
-for name in ("loja", "ativa"):
-    root = C / f"plugins/cache/mercado/{name}/1.0"
-    w(root / ".codex-plugin/plugin.json", {"name": name, "description": "Plugin do Codex"})
-    w(root / "skills/vender/SKILL.md", skill("vender", f"Vende pela {name}. Use quando houver pedido."))
+for name in ("shop", "active"):
+    root = C / f"plugins/cache/market/{name}/1.0"
+    w(root / ".codex-plugin/plugin.json", {"name": name, "description": "Codex plugin"})
+    w(root / "skills/sell/SKILL.md", skill("sell", f"Sells through {name}. Use when there is an order."))
 
 # GitHub Copilot
 G = H / ".copilot"
-w(G / "copilot-instructions.md", "Responda curto.")
-w(G / "config.json", {"token": "COPILOTTOKENSEGREDO"})
+w(G / "copilot-instructions.md", "Answer briefly.")
+w(G / "config.json", {"token": "COPILOTTOKENCLASSIFIED"})
 w(
     G / "settings.json",
-    '{\n  // comentário\n  "defaultPermissionMode": "allow-all",\n  "disabledSkills": ["parada-copilot"],\n'
-    '  "outra": "COPILOTVALORSEGREDO",\n}\n',
+    '{\n  // comment\n  "defaultPermissionMode": "allow-all",\n  "disabledSkills": ["idle-copilot"],\n'
+    '  "other": "COPILOTVALUECLASSIFIED",\n}\n',
 )
 w(
     G / "mcp-config.json",
     {
         "mcpServers": {
-            "remoto": {
+            "remote": {
                 "type": "http",
-                "url": "https://COPILOTURLSEGREDA.example",
-                "headers": {"A": "COPILOTHEADERSEGREDO"},
+                "url": "https://COPILOTURLCLASSIFIED.example",
+                "headers": {"A": "COPILOTHEADERCLASSIFIED"},
             }
         }
     },
 )
-w(G / "skills/parada-copilot/SKILL.md", skill("parada-copilot", "Está desligada nas configurações."))
-w(G / "agents/ajudante.agent.md", skill("ajudante", "Ajuda do usuário. Use sempre."))
-w(P / ".github/agents/ajudante.agent.md", skill("ajudante", "Ajuda do projeto. Use sempre.", "p"))
+w(G / "skills/idle-copilot/SKILL.md", skill("idle-copilot", "Turned off in the settings."))
+w(G / "agents/helper.agent.md", skill("helper", "Help from the user. Always use."))
+w(P / ".github/agents/helper.agent.md", skill("helper", "Help from the project. Always use.", "p"))
 w(
-    P / ".github/agents/leitor.agent.md",
-    "---\nname: leitor\ndescription: Lê o código.\ntools: ['view', 'grep']\nmcp-servers:\n  x:\n    url: https://FRONTURLSEGREDA.example\nmodel: y\n---\nleia\n",
+    P / ".github/agents/reader.agent.md",
+    "---\nname: reader\ndescription: Reads the code.\ntools: ['view', 'grep']\nmcp-servers:\n  x:\n    url: https://FRONTURLCLASSIFIED.example\nmodel: y\n---\nread\n",
 )
-w(P / ".github/copilot-instructions.md", "Instruções do repositório.")
+w(P / ".github/copilot-instructions.md", "Repository instructions.")
 w(P / ".github/instructions/py.instructions.md", '---\napplyTo: "**/*.py"\n---\nPython.\n')
-w(P / ".github/prompts/resumo.prompt.md", "Resuma.")
+w(P / ".github/prompts/digest.prompt.md", "Summarize.")
 w(
-    P / ".github/hooks/guarda.json",
+    P / ".github/hooks/guard.json",
     {
         "version": 1,
         "hooks": {
             "preToolUse": [
                 {
                     "type": "command",
-                    "bash": "./guarda.sh",
+                    "bash": "./guard.sh",
                     "matcher": "bash",
                     "timeoutSec": 9,
-                    "env": {"T": "HOOKENVSEGREDO"},
+                    "env": {"T": "HOOKENVCLASSIFIED"},
                 }
             ]
         },
@@ -146,30 +146,30 @@ w(
         }
     },
 )
-root = G / "installed-plugins/mercado/util"
-w(root / "plugin.json", {"name": "util", "description": "Plugin do Copilot"})
-w(root / "agents/fazedor.agent.md", skill("fazedor", "Faz coisas. Use quando pedirem."))
+root = G / "installed-plugins/market/util"
+w(root / "plugin.json", {"name": "util", "description": "Copilot plugin"})
+w(root / "agents/maker.agent.md", skill("maker", "Does things. Use when asked."))
 w(root / "hooks.json", {"version": 1, "hooks": {"agentStop": [{"type": "command", "command": "echo"}]}})
 
-# erros de estrutura
+# structure problems
 S = H / ".claude/skills"
-w(S / "ciclo-um/SKILL.md", skill("ciclo-um", "Use quando for um.", "Depois, use `ciclo-dois` para terminar."))
-w(S / "ciclo-dois/SKILL.md", skill("ciclo-dois", "Use quando for dois.", "No fim, invoque ciclo-um de novo."))
+w(S / "loop-one/SKILL.md", skill("loop-one", "Use when it is one.", "Then use `loop-two` to finish."))
+w(S / "loop-two/SKILL.md", skill("loop-two", "Use when it is two.", "At the end, invoke loop-one again."))
 w(
-    S / "so-cita/SKILL.md",
-    skill("so-cita", "Use quando citar.", "É parecida com ciclo-um, mas nunca use ciclo-dois."),
+    S / "only-mentions/SKILL.md",
+    skill("only-mentions", "Use when mentioning.", "It is like loop-one, but never use loop-two."),
 )
 w(
-    S / "chama-ninguem/SKILL.md",
-    skill("chama-ninguem", "Use quando chamar.", 'Agent(subagent_type="fantasma")'),
+    S / "calls-nobody/SKILL.md",
+    skill("calls-nobody", "Use when calling.", 'Agent(subagent_type="ghost")'),
 )
 w(
-    S / "trancada/SKILL.md",
-    "---\nname: trancada\ndescription: Use quando nada.\ndisable-model-invocation: true\nuser-invocable: false\n---\nx\n",
+    S / "locked-up/SKILL.md",
+    "---\nname: locked-up\ndescription: Use when nothing.\ndisable-model-invocation: true\nuser-invocable: false\n---\nx\n",
 )
-w(S / "perdida/SKILL.md", skill("perdida", "Faz algo."))
+w(S / "lost-one/SKILL.md", skill("lost-one", "Does something."))
 w(H / ".claude/agents/code-reviewer.md", skill("code-reviewer", "Reviews code. Use after a change."))
 w(
     H / ".claude/agents/safe-reviewer.md",
-    "---\nname: safe-reviewer\ndescription: Reviews code. Use after a change.\ntools: Read, Grep\n---\nleia\n",
+    "---\nname: safe-reviewer\ndescription: Reviews code. Use after a change.\ntools: Read, Grep\n---\nread\n",
 )

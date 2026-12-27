@@ -1,15 +1,15 @@
-/* ---- Modal: ler, comparar, editar e excluir ---- */
+/* ---- Modal: read, compare, edit and delete ---- */
 const dlg = $('dlg');
 let M = null;
-const isFile = (n, p) => n.type !== 'plugin' && n.note !== 'memoria' && /\.[a-z]+$/i.test(p); // plugin e memória automática apontam para pastas
+const isFile = (n, p) => n.type !== 'plugin' && n.note !== 'memory' && /\.[a-z]+$/i.test(p); // plugin and auto memory point to folders
 const filesOf = n => [...n.paths.filter(p => isFile(n, p)), ...n.files];
 const disk = n => (live && G.token ? filesOf(n) : []);
 const rel = (n, p) => {
   const r = n.type === 'plugin' ? n.paths[0] : (n.paths[0] || '').replace(/\/[^/]*$/, '');
   return tiny(r && p.startsWith(r + '/') ? p.slice(r.length + 1) : p.split('/').slice(-2).join('/'));
 };
-const digested = n => /hook|permission|config/.test(n.type) && !!n.body; // o texto destas é um resumo do scan, não um arquivo
-const loose = n => digested(n) || (!!n.body && !isFile(n, n.paths[0] || '')); // o texto do scan não corresponde a um arquivo da lista
+const digested = n => /hook|permission|config/.test(n.type) && !!n.body; // the text of these is a summary made by the scan, not a file
+const loose = n => digested(n) || (!!n.body && !isFile(n, n.paths[0] || '')); // the text from the scan does not match a file in the list
 const readable = n => !!(n.body || n.front || disk(n).length || n.type === 'agent');
 const parts = new Map(),
   json = u =>
@@ -17,7 +17,7 @@ const parts = new Map(),
     parts
       .set(
         u,
-        fetch('sessao-arquivos/' + u)
+        fetch('session-files/' + u)
           .then(r => {
             if (!r.ok) throw 0;
             return r.json();
@@ -30,11 +30,11 @@ const parts = new Map(),
       .get(u);
 const textOf = async p => {
   if (!raw0 || raw0 !== session) return '';
-  const i = await json('indice.json');
+  const i = await json('index.json');
   if (!Object.hasOwn(i, p)) return '';
   const t = await json(+i[p] + '.json');
   return Object.hasOwn(t, p) ? String(t[p]) : '';
-}; // baixa só a pasta da peça aberta
+}; // downloads only the folder of the open piece
 const call = async (u, b) => {
   let r;
   try {
@@ -48,14 +48,13 @@ const call = async (u, b) => {
       body: b && JSON.stringify(b),
     });
   } catch {
-    throw Error('O servidor local não respondeu. Ele ainda está rodando?');
+    throw Error("The local server didn't answer. Is it still running?");
   }
   const j = await r.json().catch(() => null);
   if (!r.ok)
     throw Object.assign(
       Error(
-        j?.error ||
-          (r.status === 403 ? 'O servidor foi reiniciado. Recarregue a página.' : `Erro ${r.status}.`),
+        j?.error || (r.status === 403 ? 'The server was restarted. Reload the page.' : `Error ${r.status}.`),
       ),
       { status: r.status },
     );
@@ -91,8 +90,8 @@ const openDoc = async (n, path, ask) => {
     m.wait = false;
     if (!m.text && !(m.path === n.paths[0] && !digested(n)))
       m.miss = /(^|\/)(settings(\.local)?\.json|\.mcp\.json|\.claude\.json|plugin\.json)$/.test(m.path)
-        ? 'Este arquivo de configuração pode guardar URLs e credenciais, então o texto dele não vem no scan. No modo local (--serve), ele abre aqui.'
-        : 'O scan não trouxe o texto deste arquivo. No modo local (--serve), ele abre aqui.';
+        ? "This settings file may hold URLs and credentials, so its text doesn't come with the scan. In local mode (--serve), it opens here."
+        : "The scan didn't bring this file's text. In local mode (--serve), it opens here.";
   } else m.text = whole;
   modal();
   $('db').scrollTop = 0;
@@ -104,19 +103,19 @@ const compare = (a, b) => {
 };
 const chooser = m =>
   m.paths.length + (loose(m.n) ? 1 : 0) > 1
-    ? `<select id="dp" aria-label="Arquivo">${loose(m.n) ? `<option value=""${m.path ? '' : ' selected'}>${digested(m.n) ? 'Resumo do scan' : 'Texto do scan'}</option>` : ''}${m.paths.map(p => `<option value="${esc(p)}"${p === m.path ? ' selected' : ''}>${esc(rel(m.n, p))}</option>`).join('')}</select>`
+    ? `<select id="dp" aria-label="File">${loose(m.n) ? `<option value=""${m.path ? '' : ' selected'}>${digested(m.n) ? 'Scan summary' : 'Scan text'}</option>` : ''}${m.paths.map(p => `<option value="${esc(p)}"${p === m.path ? ' selected' : ''}>${esc(rel(m.n, p))}</option>`).join('')}</select>`
     : '';
 const modal = () => {
   const m = M;
   if (!m) return;
   if (m.mode === 'card') {
     m.src = card();
-    $('dn').textContent = 'Cartão';
+    $('dn').textContent = 'Card';
     $('dt').innerHTML = '';
     $('db').innerHTML =
-      `<img class="cd" src="${m.src}" alt="Desenho do cérebro com a nota de saúde e a contagem de peças"><p>A imagem leva só a nota, as contagens e o desenho. Nenhum nome, caminho ou texto seu.</p>`;
+      `<img class="cd" src="${m.src}" alt="Drawing of the brain with the health score and the piece counts"><p>The image carries only the score, the counts and the drawing. None of your names, paths or texts.</p>`;
     $('df').innerHTML =
-      `<button data-do="png">Baixar imagem</button>${navigator.canShare ? '<button data-do="share">Compartilhar</button>' : ''}`;
+      `<button data-do="png">Download image</button>${navigator.canShare ? '<button data-do="share">Share</button>' : ''}`;
     if (!dlg.open) dlg.showModal();
     return;
   }
@@ -125,80 +124,82 @@ const modal = () => {
       body = (a.body && b.body && a.hash !== b.hash) || (a.body && b.body && !a.hash),
       eq = a.hash && a.hash === b.hash,
       f = narrow.matches
-        ? (x, y) => `<p>− só em ${esc(a.name)}<br>+ só em ${esc(b.name)}</p>${lines(x, y)}`
+        ? (x, y) => `<p>− only in ${esc(a.name)}<br>+ only in ${esc(b.name)}</p>${lines(x, y)}`
         : (x, y) => beside(x, y, a.name, b.name);
-    $('dn').textContent = 'Comparar';
+    $('dn').textContent = 'Compare';
     $('dt').innerHTML = '';
     $('db').innerHTML =
       (a.description !== b.description
-        ? `<h3>Descrição</h3>${f(a.description, b.description)}`
-        : '<p>As descrições são iguais.</p>') +
-      `<h3>Texto</h3>` +
+        ? `<h3>Description</h3>${f(a.description, b.description)}`
+        : '<p>The descriptions are the same.</p>') +
+      `<h3>Text</h3>` +
       (eq
-        ? '<p>Os textos são idênticos.</p>'
+        ? '<p>The texts are identical.</p>'
         : body
           ? f(a.body, b.body)
-          : '<p>O scan não trouxe o texto das duas peças, então só dá para comparar as descrições.</p>');
+          : "<p>The scan didn't bring the text of both pieces, so only the descriptions can be compared.</p>");
     $('df').innerHTML =
       [a, b]
         .map(
           (n, i) =>
-            `${readable(n) ? `<button data-do="see" data-i="${i}">Ler ${esc(n.name)}</button>` : ''}${disk(n).length ? `<button data-do="cut" data-i="${i}">Excluir ${esc(n.name)}</button>` : ''}`,
+            `${readable(n) ? `<button data-do="see" data-i="${i}">Read ${esc(n.name)}</button>` : ''}${disk(n).length ? `<button data-do="cut" data-i="${i}">Delete ${esc(n.name)}</button>` : ''}`,
         )
         .join('') +
       (live && G.token
         ? ''
-        : '<p>Para excluir uma cópia, abra o mapa no seu computador com <code>--serve</code>.</p>');
+        : '<p>To delete a copy, open the map on your computer with <code>--serve</code>.</p>');
   } else if (!m.disk && !m.text && !m.err) {
     $('dn').textContent = m.n.name;
     $('dt').innerHTML = chooser(m);
     $('df').innerHTML = '';
     $('db').innerHTML = m.wait
-      ? '<p>Carregando…</p>'
-      : `<div class="txt"><p>${esc(m.n.description) || 'Sem descrição no scan.'}</p><h4>Por que não há mais texto</h4><p>${m.miss ? esc(m.miss) : m.n.note === 'app' && m.n.type === 'agent' ? 'Este agente é embutido no app. O prompt dele faz parte do programa e não existe como arquivo, então não há o que abrir, editar ou excluir.' : NOTE[m.n.note] || (m.n.type === 'tool' ? 'Tool nativa: faz parte do app e não tem arquivo.' : m.n.type === 'mcp' && !m.n.paths.length ? NOTE.remoto : '') || 'O scan não trouxe o texto desta peça.'}</p>${m.n.note === 'app' && m.n.type === 'agent' ? '<p>Agentes seus, em <code>~/.claude/agents</code> ou <code>.claude/agents</code>, e os de plugins abrem aqui com o arquivo completo.</p>' : ''}</div>`;
+      ? '<p>Loading…</p>'
+      : `<div class="txt"><p>${esc(m.n.description) || 'No description in the scan.'}</p><h4>Why there is no more text</h4><p>${m.miss ? esc(m.miss) : m.n.note === 'app' && m.n.type === 'agent' ? "This agent is built into the app. Its prompt is part of the program and doesn't exist as a file, so there is nothing to open, edit or delete." : NOTE[m.n.note] || (m.n.type === 'tool' ? 'Native tool: it is part of the app and has no file.' : m.n.type === 'mcp' && !m.n.paths.length ? NOTE.remote : '') || "The scan didn't bring this piece's text."}</p>${m.n.note === 'app' && m.n.type === 'agent' ? '<p>Your own agents, in <code>~/.claude/agents</code> or <code>.claude/agents</code>, and the ones from plugins open here with the full file.</p>' : ''}</div>`;
   } else {
     const isMd = !m.path || /\.mdx?$/.test(m.path);
     if (!isMd && m.mode === 'read') m.mode = 'raw';
     $('dn').textContent = m.n.name;
     $('dt').innerHTML =
       chooser(m) +
-      [...(isMd ? [['read', 'Formatado']] : []), ['raw', 'Original'], ...(m.edit ? [['edit', 'Editar']] : [])]
+      [
+        ...(isMd ? [['read', 'Formatted']] : []),
+        ['raw', 'Original'],
+        ...(m.edit ? [['edit', T('Edit')]] : []),
+      ]
         .map(([k, l]) => `<button data-m="${k}" aria-pressed="${m.mode === k}">${l}</button>`)
         .join('') +
-      '<button data-do="copy">Copiar tudo</button>';
+      '<button data-do="copy">Copy all</button>';
     const fm = m.text.match(/^---\s*\n[\s\S]*?\n---[ \t]*(?:\n|$)/)?.[0] || '';
     if (m.mode === 'edit') {
-      $('db').innerHTML = '<textarea id="ed" spellcheck="false" aria-label="Conteúdo do arquivo"></textarea>';
+      $('db').innerHTML = '<textarea id="ed" spellcheck="false" aria-label="File contents"></textarea>';
       $('ed').value = m.draft ?? m.text;
     } else
       $('db').innerHTML =
         m.mode === 'raw'
           ? `<pre class="raw">${esc(m.text)}</pre>`
-          : `<div class="txt">${fm ? `<pre><code>${esc(fm.trim())}</code></pre>` : ''}${md(m.text.slice(fm.length)) || '<p>Arquivo vazio.</p>'}</div>`;
+          : `<div class="txt">${fm ? `<pre><code>${esc(fm.trim())}</code></pre>` : ''}${md(m.text.slice(fm.length)) || '<p>Empty file.</p>'}</div>`;
     const say = m.err
       ? `<p class="bad" role="alert">${esc(m.err)}</p>`
       : m.ask
-        ? `<p>Mover ${m.count > 1 ? `a pasta com ${nf(m.count)} arquivos` : /\/[^/.]+$/.test(m.remove) ? 'a pasta' : 'o arquivo'} <code>${esc(m.remove)}</code> para <code>${esc(m.trash)}</code>?</p>`
+        ? `<p>Move ${m.count > 1 ? `the folder with ${nf(m.count)} ${T('files')}` : /\/[^/.]+$/.test(m.remove) ? 'the folder' : 'the file'} <code>${esc(m.remove)}</code> to <code>${esc(m.trash)}</code>?</p>`
         : m.go
-          ? `<p>Mover ${m.count > 1 ? `a pasta com ${nf(m.count)} arquivos` : 'o arquivo'} para <code>${esc(m.dest)}</code>? ${m.scope === 'project' ? 'A peça passa a valer só neste projeto. Se ele usa git, ela aparece como arquivo novo.' : 'A peça passa a valer em todos os seus projetos e sai da pasta deste.'}</p>`
+          ? `<p>Move ${m.count > 1 ? `the folder with ${nf(m.count)} ${T('files')}` : 'the file'} to <code>${esc(m.dest)}</code>? ${m.scope === 'project' ? 'The piece will apply only to this project. If the project uses git, it shows up as a new file.' : "The piece will apply to all your projects and leave this one's folder."}</p>`
           : m.disk
-            ? `<p>${m.note ? `<b>${esc(m.note)}</b> ${m.disable ? `Para parar de usar, prefira desativar: <code>claude plugin disable ${esc(m.disable)}</code> ` : ''}` : ''}${m.edit ? '' : 'Servidor em modo somente leitura.'}${!m.note && m.edit ? `<code>${esc(m.path)}</code>` : ''}</p>`
-            : `<p>${live ? '' : 'Leitura do scan. '}Valores com cara de segredo aparecem como [oculto].${live ? '' : ' Para editar ou excluir, abra o mapa no seu computador com <code>--serve</code>.'}</p>`;
+            ? `<p>${m.note ? `<b>${esc(m.note)}</b> ${m.disable ? `To stop using it, disabling is better: <code>claude plugin disable ${esc(m.disable)}</code> ` : ''}` : ''}${m.edit ? '' : 'Server in read-only mode.'}${!m.note && m.edit ? `<code>${esc(m.path)}</code>` : ''}</p>`
+            : `<p>${live ? '' : 'Read from the scan. '}Values that look like secrets show as [hidden].${live ? '' : ' To edit or delete, open the map on your computer with <code>--serve</code>.'}</p>`;
     $('df').innerHTML =
       say +
       (m.go
-        ? '<button data-do="no">Cancelar</button><button data-do="mv" class="pri">Mover</button>'
+        ? '<button data-do="no">Cancel</button><button data-do="mv" class="pri">Move</button>'
         : m.ask
-          ? '<button data-do="no">Cancelar</button><button data-do="del" class="pri">Excluir</button>'
+          ? '<button data-do="no">Cancel</button><button data-do="del" class="pri">Delete</button>'
           : m.quit
-            ? '<button data-do="stay">Continuar editando</button><button data-do="drop" class="pri">Descartar mudanças</button>'
-            : (m.stale ? '<button data-do="reload">Recarregar do disco</button>' : '') +
-              (m.disable && !m.err ? `<button data-do="off">Copiar comando</button>` : '') +
-              (m.dest && m.mode !== 'edit'
-                ? `<button data-do="go">Mover para o ${SCOPE[m.scope]}</button>`
-                : '') +
-              (m.remove && m.mode !== 'edit' ? '<button data-do="ask">Excluir</button>' : '') +
-              (m.mode === 'edit' ? '<button data-do="save" class="pri">Salvar</button>' : ''));
+            ? '<button data-do="stay">Keep editing</button><button data-do="drop" class="pri">Discard changes</button>'
+            : (m.stale ? '<button data-do="reload">Reload from disk</button>' : '') +
+              (m.disable && !m.err ? `<button data-do="off">Copy command</button>` : '') +
+              (m.dest && m.mode !== 'edit' ? `<button data-do="go">Move to ${SCOPE[m.scope]}</button>` : '') +
+              (m.remove && m.mode !== 'edit' ? '<button data-do="ask">Delete</button>' : '') +
+              (m.mode === 'edit' ? '<button data-do="save" class="pri">Save</button>' : ''));
   }
   if (!dlg.open) dlg.showModal();
 };
@@ -209,7 +210,7 @@ const shut = force => {
   if (!force && dirty()) {
     keepDraft();
     M.quit = () => shut(true);
-    M.err = 'Há mudanças que você não salvou.';
+    M.err = 'You have unsaved changes.';
     return modal();
   }
   M = null;
@@ -230,12 +231,12 @@ const swap = f => {
   if (dirty()) {
     keepDraft();
     M.quit = f;
-    M.err = 'Há mudanças que você não salvou.';
+    M.err = 'You have unsaved changes.';
     modal();
   } else f();
 };
 const act = {
-  // no artifact, o download passa pelo próprio claude.ai; no arquivo local, por um link comum
+  // in the artifact, the download goes through claude.ai itself; in the local file, through a plain link
   png: async () => {
     try {
       const d = await window.claude?.use('downloads');
@@ -245,7 +246,7 @@ const act = {
       a.download = 'harness.png';
       a.click();
     } catch {
-      toast('A imagem não foi salva. Segure a imagem para salvar.');
+      toast('The image was not saved. Press and hold it to save.');
     }
   },
   share: async () => {
@@ -253,7 +254,7 @@ const act = {
       const f = png();
       await navigator.share({ files: [f] });
     } catch (e) {
-      if (e.name !== 'AbortError') toast('Este navegador não compartilhou. Segure a imagem para salvar.');
+      if (e.name !== 'AbortError') toast("This browser didn't share it. Press and hold the image to save.");
     }
   },
   see: b => openDoc(+b.dataset.i ? M.b : M.a),
@@ -295,7 +296,7 @@ const act = {
       m.draft = m.err = m.stale = null;
       m.mode = 'read';
       if (M === m) modal();
-      toast(j.backup ? `Salvo. Versão anterior em ${j.backup}` : 'Nada mudou.');
+      toast(j.backup ? `Saved. Previous version in ${j.backup}` : 'Nothing changed.');
       sync();
     } catch (e) {
       m.draft = text;
@@ -311,10 +312,10 @@ const act = {
       const j = await call('move', { path: m.path, sha: m.sha });
       shut(true);
       await sync();
-      toast(`${m.n.called} agora é do ${SCOPE[j.scope]}.`, async () => {
+      toast(`${m.n.called} now belongs to ${SCOPE[j.scope]}.`, async () => {
         try {
           await call('restore', { id: j.id });
-          toast('Voltou para o lugar.');
+          toast('It is back in place.');
           sync();
         } catch (e) {
           toast(e.message);
@@ -334,10 +335,10 @@ const act = {
       const j = await call('delete', { path: m.path, sha: m.sha });
       shut(true);
       await sync();
-      toast(`${m.n.called} foi para a lixeira.`, async () => {
+      toast(`${m.n.called} went to the trash.`, async () => {
         try {
           await call('restore', { id: j.id });
-          toast('Restaurado.');
+          toast('Restored.');
           sync();
         } catch (e) {
           toast(e.message);
@@ -372,7 +373,7 @@ dlg.addEventListener('click', e => {
     M.ask = M.go = false;
     if (M.mode !== 'edit' && M.draft != null && M.draft !== M.text) {
       M.mode = 'edit';
-      M.err = 'Salve ou descarte antes de sair da edição.';
+      M.err = 'Save or discard before leaving the editor.';
       M.quit = () => {
         M.draft = M.quit = M.err = null;
         M.mode = 'raw';

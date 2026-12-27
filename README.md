@@ -117,7 +117,7 @@ node tools/screenshots.mjs  # README images
 node tools/gifs.mjs         # README animations, needs ffmpeg
 ```
 
-English is the official version of the page, the scanner and this document; Portuguese is a second option. The source and its comments are still in Portuguese. `i18n/en.json` holds the English texts, and the build fails if one is missing. Don't edit the `en` and `pt` folders in `plugin/skills/harness-xray` by hand.
+English is the official version of the page, the scanner and this document; Portuguese is a second option. The source is in English. `i18n/pt.json` holds the Portuguese texts, and the build fails if one is missing. Don't edit the `en` and `pt` folders in `plugin/skills/harness-xray` by hand.
 
 CI runs these checks on every push. The scanner is tested on Linux, macOS and Windows. The security job scans the whole history for secrets, runs the bandit rules, ESLint and `npm audit`, and CodeQL runs while the repository is public.
 

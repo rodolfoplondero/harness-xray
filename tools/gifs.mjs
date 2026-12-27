@@ -1,5 +1,5 @@
-// Refaz as animações do README com o harness inventado de tests/demo.py. Precisa do ffmpeg.
-// O relógio da página anda quadro a quadro: o resultado não depende da velocidade da máquina.
+// Makes the README animations again with the made-up harness of tests/demo.py. Needs ffmpeg.
+// The page clock moves frame by frame: the result does not depend on the speed of the machine.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,8 +10,8 @@ import { open, sleep, startServer } from '../tests/helpers.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const temporary = mkdtempSync(join(tmpdir(), 'xray-gifs-'));
 process.on('exit', () => rmSync(temporary, { recursive: true, force: true }));
-const only = process.argv.slice(2); // nomes a refazer; vazio refaz todos
-const STEP = 80; // ms por quadro
+const only = process.argv.slice(2); // names to make again; empty makes all of them
+const STEP = 80; // ms per frame
 
 const encode = (folder, name, rate) =>
   execFileSync('ffmpeg', [
@@ -22,7 +22,7 @@ const encode = (folder, name, rate) =>
   ]);
 
 const STORIES = {
-  // o cérebro: três peças, uma por vez, com quem as chama e quem elas chamam
+  // the brain: three pieces, one at a time, with who calls them and who they call
   brain: async (page, run) => {
     await run(800);
     for (const name of ['deploy', 'issues', 'Bash']) {
@@ -32,7 +32,7 @@ const STORIES = {
     await tap(page, '#zr');
     await run(900);
   },
-  // as conexões de perto
+  // the connections up close
   connections: async (page, run) => {
     await run(500);
     await tap(page, '#zi');
@@ -42,7 +42,7 @@ const STORIES = {
     await tap(page, '#zr');
     await run(1200);
   },
-  // o mesmo harness em roda
+  // the same harness as a wheel
   wheel: async (page, run) => {
     await run(600);
     await tap(page, '[data-shape=wheel]');
@@ -77,7 +77,7 @@ const story = async (name, lang, port) => {
   await sleep(1500);
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 1000);
-  await page.addStyleTag({ content: '.stage button { visibility: hidden }' }); // só o mapa entra na gravação
+  await page.addStyleTag({ content: '.stage button { visibility: hidden }' }); // only the map goes into the recording
   const area = await page.locator('.stage').boundingBox();
   const folder = `${temporary}/${name}-${lang}`;
   mkdirSync(folder);
@@ -91,10 +91,10 @@ const story = async (name, lang, port) => {
   await page.context().close();
   encode(folder, `${name}-${lang}`, 1000 / STEP);
 };
-// os cartões repetem a cada 2,4 s: uma onda basta para um laço sem emenda
+// the cards repeat every 2.4 s: one wave is enough for a seamless loop
 const cards = async (lang, port) => {
   const page = await open(`http://127.0.0.1:${port}/`, { viewport: { width: 1260, height: 1400 } });
-  await page.click('[data-v=cartoes]');
+  await page.click('[data-v=cards]');
   await sleep(1500);
   const area = await page.locator('#board').boundingBox();
   const folder = `${temporary}/cards-${lang}`;

@@ -1,4 +1,4 @@
-/* ---- Vista: v é o que se vê, t é o alvo; o laço aproxima um do outro ---- */
+/* ---- View: v is what is seen, t is the target; the loop brings one closer to the other ---- */
 const v = { x: 0, y: 0, k: 1 },
   t = { x: 0, y: 0, k: 1 };
 let dim = 0,
@@ -23,7 +23,7 @@ const fit = now => {
   scale = Math.min(W / 930, H / 820);
   fling = null;
   const free = (H - 820 * scale) / 2,
-    up = W < 500 ? Math.min(28, free) : 0; // em tela estreita, os botões de baixo pedem espaço
+    up = W < 500 ? Math.min(28, free) : 0; // on a narrow screen, the bottom buttons need room
   Object.assign(t, { k: 1, x: (W - 1000 * scale) / 2, y: free - up + 4 * scale });
   if (now || calm.matches) jump();
   touch();
@@ -31,7 +31,7 @@ const fit = now => {
 };
 const touch = () => {
   cv.style.touchAction = t.k > 1.05 ? 'none' : 'pan-y';
-}; // com o cérebro inteiro à vista, o dedo ainda rola a página
+}; // with the whole brain in view, the finger still scrolls the page
 const zoom = (f, cx = W / 2, cy = H / 2, now) => {
   const k = Math.min(MAX, Math.max(0.8, t.k * f));
   f = k / t.k;
@@ -69,7 +69,7 @@ const colors = () => {
 };
 
 const physics = dt => {
-  // cada nó volta para casa por uma mola; vizinhos puxam uns aos outros
+  // each node returns home on a spring; neighbors pull each other
   let live = !!grab;
   const h = dt / 2;
   for (let q = 0; q < 2; q++)
@@ -169,14 +169,14 @@ const bend = e => {
     f = e.kind === 'contains' ? 0 : 0.28;
   return [mx + (CORE[0] - mx) * f, my + (CORE[1] - my) * f];
 };
-// 0 com o mapa inteiro à vista, 1 de perto: as linhas de cada peça só aparecem ao tocar ou aproximar
+// 0 with the whole map in view, 1 up close: the lines of each piece only show on touch or zoom
 const closeUp = () => Math.max(0, Math.min(1, (v.k - 1.5) * 2.5));
 const curve = (p, e) => {
   p.moveTo(e.a.x, e.a.y);
   p.quadraticCurveTo(...bend(e), e.b.x, e.b.y);
 };
 let dpr = 1;
-// raio desenhado: quem tem ícone próprio nunca fica pequeno demais para reconhecer
+// drawn radius: a piece with its own icon never gets too small to recognize
 const radius = (n, px) => Math.max(n.r, BADGE.test(n.type) ? 7.5 * px : 0) * (n === sel ? 1.35 : 1);
 const faces = {};
 const drawRobot = (n, f) => {
@@ -202,7 +202,7 @@ const drawIcon = (n, px) => {
   const f = r / 17.5;
   c.save();
   if (n.type === 'agent' && !n.off && r > 17 * px) {
-    drawRobot(n, r / 42); // de perto, há espaço para o robô inteiro
+    drawRobot(n, r / 42); // up close, there is room for the whole robot
     c.restore();
     return;
   }
@@ -231,7 +231,7 @@ const draw = (ease, now) => {
     c.stroke(PATH[l][1]);
   }
   const detail = closeUp();
-  // arestas em poucos traços: um por estilo
+  // edges in few strokes: one per style
   const weak = new Path2D(),
     mid = new Path2D(),
     hot = new Path2D(),
@@ -289,7 +289,7 @@ const draw = (ease, now) => {
       c.stroke();
     }
   }
-  // anel cheio: declaração quebrada; tracejado: texto duplicado ou parecido
+  // solid ring: broken declaration; dashed: duplicate or similar text
   c.strokeStyle = C.hot;
   c.lineWidth = 2 * px;
   for (const n of G.by) {
@@ -318,12 +318,12 @@ const wide = (s, f) => {
   }
   return w;
 };
-// a largura medida antes de a fonte chegar não vale mais
+// the width measured before the font arrived is no longer valid
 document.fonts.addEventListener('loadingdone', () => {
   widths.clear();
   wake();
 });
-// pontos dentro de uma área, em grade
+// points inside an area, on a grid
 const grid = path => {
   const out = [];
   c.save();
@@ -333,12 +333,12 @@ const grid = path => {
   c.restore();
   return out;
 };
-// de perto, o nome da área anda para a parte dela que está na tela, sem cobrir outro nome
+// up close, the name of the area moves to the part of it that is on screen, without covering another name
 const tagSpot = (q, k, half, up, h, box, ease) => {
   if (!tags.has(q)) tags.set(q, { all: grid(PATH[q][0]), at: null });
   const tag = tags.get(q),
     [ax, ay] = LOBES[q].at,
-    foot = H - 72, // os botões do mapa ficam embaixo
+    foot = H - 72, // the map buttons sit at the bottom
     fits = ([mx, my]) => {
       const x = mx * k + v.x,
         y = my * k + v.y;
@@ -411,7 +411,7 @@ const labels = (k, ease) => {
       c.restore();
     }
   }
-  // nome nenhum cobre o ícone de outra peça
+  // no name covers the icon of another piece
   for (const n of G.nodes) {
     if (!BADGE.test(n.type) || !visible(n) || (on && !on.has(n))) continue;
     const r = radius(n, 1 / k) * k * 0.8,
@@ -430,7 +430,7 @@ const labels = (k, ease) => {
             ? 40
             : n.uses
               ? 10 + n.uses / G.top[n.type]
-              : n.links.length / 9) + (n.la > 0.3 ? 0.4 : 0); // quem já está visível tem preferência: evita piscar
+              : n.links.length / 9) + (n.la > 0.3 ? 0.4 : 0); // a name that is already visible has priority: avoids flicker
   const crowd = G.count[reach];
   for (const n of [...G.nodes].sort((a, b) => pr(b) - pr(a))) {
     let ok = visible(n) && (!on || on.has(n));

@@ -1,33 +1,33 @@
-/* ---- Cartões: a mesma leitura do mapa em uma planta, com um cartão por área ligado ao centro ---- */
+/* ---- Cards: the same reading as the map on a floor plan, with one card per area linked to the center ---- */
 const COLUMNS = [
-  ['frontal', 'temporal', 'amigdala', 'tronco'],
-  ['caloso', 'talamo'],
-  ['parietal', 'occipital', 'cerebelo'],
+  ['frontal', 'temporal', 'amygdala', 'brainstem'],
+  ['callosum', 'thalamus'],
+  ['parietal', 'occipital', 'cerebellum'],
 ];
 const AREA_ICON = {
   frontal: 'skill',
   parietal: 'mcp',
   occipital: 'agent',
-  caloso: 'plugin',
-  talamo: 'config',
-  amigdala: 'permission',
+  callosum: 'plugin',
+  thalamus: 'config',
+  amygdala: 'permission',
   temporal: 'memory',
-  cerebelo: 'tool',
-  tronco: 'hook',
+  cerebellum: 'tool',
+  brainstem: 'hook',
 };
-const onBoard = () => $('main').dataset.view === 'cartoes';
+const onBoard = () => $('main').dataset.view === 'cards';
 let alerts = [];
 const alertsOf = list => {
   const idle = n => G.used && n.main && !n.off && !n.uses && /^(skill|command|agent|mcp)$/.test(n.type);
   return [
-    ['Quebradas', 'O scan achou um problema na declaração.', list.filter(n => n.issues.length)],
+    ['Broken', 'The scan found a problem in the declaration.', list.filter(n => n.issues.length)],
     [
-      'Duplicadas ou parecidas',
-      'O texto ou o endereço se repete em outra peça.',
+      'Duplicate or similar',
+      'The text or the endpoint repeats in another piece.',
       list.filter(n => G.dup.ring.has(n)),
     ],
-    ['Sem uso', 'Nenhuma chamada no período escolhido.', list.filter(idle)],
-    ['Desativadas', 'Estão instaladas, mas não entram na sessão.', list.filter(n => n.off)],
+    ['Unused', 'No calls in the chosen period.', list.filter(idle)],
+    ['Disabled', 'Installed, but not loaded into the session.', list.filter(n => n.off)],
   ].filter(([, , l]) => l.length);
 };
 const rows = list => {
@@ -38,14 +38,14 @@ const rows = list => {
       .sort((a, b) => value(b) - value(a))
       .slice(0, 4);
   if (!top.length) return '';
-  return `<h3>${used ? 'Mais usadas' : 'Mais conectadas'}</h3>${top
+  return `<h3>${used ? 'Most used' : 'Most connected'}</h3>${top
     .map(
       n =>
         `<button class="br" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.label)}</span><b>${nf(value(n))}</b><i style="width:${(value(n) / value(top[0])) * 100}%"></i></button>`,
     )
     .join('')}`;
 };
-// as outras áreas ligadas a estas peças, da mais ligada para a menos
+// the other areas linked to these pieces, from the most linked to the least
 const nearby = list => {
   const count = {};
   for (const n of list)
@@ -69,8 +69,8 @@ const tile = k => {
   <button class="th" data-lobe="${k}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[AREA_ICON[k]]}"/></svg><span>${LOBES[k].what}</span><b>${nf(list.length)}</b></button>
   <div class="tb">${
     list.length
-      ? `${tokens ? `<p>~${nf(tokens)} tokens fixos</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${joined.length ? `<p>Ligada a ${joined.join(', ')}</p>` : ''}`
-      : `<p>${reach ? 'Nenhuma peça neste escopo.' : 'Nenhuma peça no scan.'}</p>`
+      ? `${tokens ? `<p>~${nf(tokens)} fixed tokens</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${joined.length ? `<p>Linked to ${joined.join(', ')}</p>` : ''}`
+      : `<p>${reach ? 'No piece in this scope.' : 'No pieces in the scan.'}</p>`
   }</div></section>`;
 };
 const board = () => {
@@ -78,24 +78,24 @@ const board = () => {
   if (!onBoard()) return;
   alerts = [];
   const h = health(),
-    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.count[reach], 'peça', 'peças')}${{ user: ' do usuário', project: ' do projeto' }[reach] ?? ''}</small><!--review--></button>`;
+    hub = `<button class="hub" data-area="core"><span>Your harness</span><b>${h.score}</b><small>out of 100 in health</small><small>${pl(G.count[reach], 'piece', 'pieces')}${{ user: ' from the user', project: ' from the project' }[reach] ?? ''}</small><!--review--></button>`;
   const page = COLUMNS.map(
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
   ).join('');
   const review = new Set(alerts.flatMap(a => a.list)).size;
-  $('tiles').innerHTML = page.replace('<!--review-->', review ? `<em>${nf(review)} para revisar</em>` : '');
+  $('tiles').innerHTML = page.replace('<!--review-->', review ? `<em>${nf(review)} to review</em>` : '');
   wires();
 };
-// os pulsos dos cartões têm o desenho dos do mapa: três faixas de cauda, dois halos e a cabeça branca
+// the cards' pulses look like the map's: three tail bands, two halos and the white head
 const LAYERS = ['halo', 'halo near', 'tail', 'tail mid', 'tail end', 'head'];
-// correm enquanto os cartões estão na tela; o navegador já para tudo com a aba escondida
+// they run while the cards are on screen; the browser already stops everything when the tab is hidden
 new IntersectionObserver(l => $('wires').classList.toggle('live', l.at(-1).isIntersecting)).observe(
   $('board'),
 );
 const trace = line => 'M' + line.map(p => p.join(' ')).join('L');
 const span = line =>
   line.slice(1).reduce((t, [x, y], i) => t + Math.abs(x - line[i][0]) + Math.abs(y - line[i][1]), 0);
-// fios em ângulo reto entre o centro e cada cartão; em tela estreita, um trilho à esquerda para cada sentido
+// right-angle wires between the center and each card; on a narrow screen, one rail on the left per direction
 const wires = () => {
   const box = $('board').getBoundingClientRect();
   if (!box.width) return;
@@ -117,9 +117,9 @@ const wires = () => {
   const base = tiles
     .map(q => {
       const y = q.top + 24;
-      // como no mapa: o modelo chama a área, ou a área age sobre o modelo
+      // as on the map: the model calls the area, or the area acts on the model
       const inward = !LOBES[q.k].types.some(type => CALLED.test(type));
-      let line; // do centro ao cartão
+      let line; // from the center to the card
       if (rail) {
         const x = q.left - (inward ? 13 : 27),
           from = hub.bottom - (inward ? 24 : 48);
@@ -155,7 +155,7 @@ const wires = () => {
       return `<g style="--a:var(--${q.k})"><path d="${d}"/><circle cx="${px}" cy="${py}" r="6"/></g>`;
     })
     .join('');
-  // o tracejado de cada fio divide o comprimento dele em partes iguais: todos levam o mesmo número de pulsos, que saem e chegam juntos
+  // the dashes of each wire split its length into equal parts: all carry the same number of pulses, which leave and arrive together
   const pulse = (layer, line) =>
     `<path class="go ${layer}" style="--n:${span(line) / PULSE.train}px;animation-duration:${PULSE.card / PULSE.train}s" d="${trace(line)}"/>`;
   $('wires').innerHTML = base + LAYERS.map(x => lines.map(line => pulse(x, line)).join('')).join('');
@@ -169,8 +169,8 @@ $('board').onclick = e => {
   if (b.dataset.lobe) lobeSel = b.dataset.lobe;
   else if (b.dataset.alert) look = alerts[b.dataset.alert];
   else {
-    tab = 'resumo';
-    if (narrow.matches) view('lista');
+    tab = 'summary';
+    if (narrow.matches) view('list');
   }
   focus();
   panel();

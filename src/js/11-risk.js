@@ -1,4 +1,4 @@
-/* ---- Risco ---- */
+/* ---- Risk ---- */
 const audits = () => {
   const m = new Map();
   for (const n of G.main)
@@ -13,9 +13,9 @@ const audits = () => {
 const riskTab = () => {
   const R = audits(),
     T = {
-      high: ['Risco alto', 'Leia antes de continuar usando.'],
-      medium: ['Risco médio', 'Pode ser legítimo. Confirme se você sabe por que está aí.'],
-      low: ['Risco baixo', 'Bom saber.'],
+      high: ['High risk', 'Read these before you keep using them.'],
+      medium: ['Medium risk', 'May be legitimate. Confirm that you know why it is there.'],
+      low: ['Low risk', 'Good to know.'],
     };
   return `<div class="det">${
     R.length
@@ -23,11 +23,11 @@ const riskTab = () => {
           .map(k => {
             const l = R.filter(x => x.level === k);
             return l.length
-              ? `<h2 class="sec">${T[k][0]} (${l.length})</h2><p class="meta">${T[k][1]}</p><ul class="du">${l.map(x => `<li><p>${esc(x.text)}</p>${chips(x.l)}${x.path ? `<div class="da"><button data-file="${esc(x.path)}" data-of="${esc(x.l[0].id)}">Ler o arquivo</button></div>` : ''}${todo(having(`risk:${x.level}:${x.text}`))}</li>`).join('')}</ul>`
+              ? `<h2 class="sec">${T[k][0]} (${l.length})</h2><p class="meta">${T[k][1]}</p><ul class="du">${l.map(x => `<li><p>${esc(x.text)}</p>${chips(x.l)}${x.path ? `<div class="da"><button data-file="${esc(x.path)}" data-of="${esc(x.l[0].id)}">Read the file</button></div>` : ''}${todo(having(`risk:${x.level}:${x.text}`))}</li>`).join('')}</ul>`
               : '';
           })
           .join('')
-      : '<p><b>Nenhum sinal de risco encontrado.</b></p>'
+      : '<p><b>No sign of risk found.</b></p>'
   }
- <p class="meta">A auditoria procura padrões conhecidos em hooks, scripts, permissões, MCPs e skills. É uma heurística: um sinal não prova problema, e a falta de sinal não garante segurança. Os riscos não entram na nota.</p></div>`;
+ <p class="meta">The audit looks for known patterns in hooks, scripts, permissions, MCPs and skills. It is a heuristic: a sign doesn't prove a problem, and no signs don't guarantee safety. Risks don't count towards the score.</p></div>`;
 };

@@ -10,11 +10,11 @@
   --parietal: light-dark(#f7d57e, #75571a);
   --temporal: light-dark(#9fd0c4, #245a50);
   --occipital: light-dark(#b9b4e0, #4a437c);
-  --cerebelo: light-dark(#a9cdea, #28516f);
-  --tronco: light-dark(#d9c8b4, #5d4c3b);
-  --caloso: light-dark(#e9b7d3, #6d3f59);
-  --talamo: light-dark(#c6d38f, #4d5a26);
-  --amigdala: light-dark(#f3b27a, #7a4a1e);
+  --cerebellum: light-dark(#a9cdea, #28516f);
+  --brainstem: light-dark(#d9c8b4, #5d4c3b);
+  --callosum: light-dark(#e9b7d3, #6d3f59);
+  --thalamus: light-dark(#c6d38f, #4d5a26);
+  --amygdala: light-dark(#f3b27a, #7a4a1e);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -503,12 +503,12 @@ button:hover {
   padding: 24px max(3vw, 16px) 40px;
   container-type: inline-size;
 }
-[data-view='cartoes'] .board {
+[data-view='cards'] .board {
   display: block;
 }
-[data-view='cartoes'] .stage,
-[data-view='cartoes'] .bar:not(:has(select, [data-fresh], [data-app], [data-reach])),
-[data-view='cartoes'] .bar :is([data-k], .kx, small:has(.key:not(.pj))) {
+[data-view='cards'] .stage,
+[data-view='cards'] .bar:not(:has(select, [data-fresh], [data-app], [data-reach])),
+[data-view='cards'] .bar :is([data-k], .kx, small:has(.key:not(.pj))) {
   display: none;
 }
 #wires {
@@ -526,7 +526,7 @@ button:hover {
 #wires circle {
   fill: var(--bg);
 }
-/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço, --n a distância entre dois pulsos do fio */
+/* each layer is a dashed line with its tip at the same place: --l is the length of the dash, --n the distance between two pulses of the wire */
 #wires .go {
   --l: 0.1px;
   stroke: var(--hot);
@@ -898,13 +898,13 @@ button:hover {
   display: none;
 }
 @media (min-width: 861px) {
-  [data-view='mapa'] .gomap {
+  [data-view='map'] .gomap {
     display: none;
   }
-  .vw [data-v='lista'] {
+  .vw [data-v='list'] {
     display: none;
   }
-  [data-view='cartoes'] .side {
+  [data-view='cards'] .side {
     position: sticky;
     top: 0;
     height: 100vh;
@@ -1076,7 +1076,7 @@ dialog::backdrop {
   pointer-events: none;
   border: 1.5px solid var(--hot);
   border-radius: 50%;
-  /* anéis e cruz */
+  /* rings and cross */
   background:
     linear-gradient(var(--hot) 0 0) center / 1px 100% no-repeat,
     linear-gradient(var(--hot) 0 0) center / 100% 1px no-repeat,
@@ -1450,15 +1450,15 @@ button[aria-pressed='true'][data-cut] {
     flex: 1;
     padding: 0 8px;
   }
-  [data-view='lista'] .stage,
-  [data-view='lista'] .bar {
+  [data-view='list'] .stage,
+  [data-view='list'] .bar {
     display: none;
   }
-  [data-view='lista'] .ap {
+  [data-view='list'] .ap {
     display: flex;
     margin-top: 12px;
   }
-  :is([data-view='mapa'], [data-view='cartoes']) .side:not(.open) {
+  :is([data-view='map'], [data-view='cards']) .side:not(.open) {
     display: none;
   }
   dialog {
@@ -1474,7 +1474,7 @@ button[aria-pressed='true'][data-cut] {
   .df {
     padding-inline: 16px;
   }
-  /* os detalhes ficam no fluxo da página: abaixo do mapa ou no lugar dos cartões */
+  /* the details are in the page flow: below the map or in place of the cards */
   .board:has(~ .side.open) {
     display: none;
   }

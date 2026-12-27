@@ -1,4 +1,4 @@
-"""Os demais agentes de código: tabela AGENTS, agente desconhecido e máquina sem Claude Code. Uso: python tests/test_agents.py [caminho do scanner]"""
+"""The other coding agents: AGENTS table, unknown agent and a machine without Claude Code. Usage: python tests/test_agents.py [path of the scanner]"""
 
 import importlib.util
 import json
@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SCANNER = Path(
-    sys.argv[1] if len(sys.argv) > 1 else HERE.parent / "plugin/skills/harness-xray/pt/scan_harness.py"
+    sys.argv[1] if len(sys.argv) > 1 else HERE.parent / "plugin/skills/harness-xray/en/scan_harness.py"
 )
 folder = tempfile.TemporaryDirectory()
 H = Path(folder.name).resolve() / "home"
@@ -30,12 +30,12 @@ failures = []
 
 
 def ok(name, passed, detail=""):
-    print("ok   " if passed else "FALHA", name, "" if passed else str(detail)[:700])
+    print("ok   " if passed else "FAIL", name, "" if passed else str(detail)[:700])
     if not passed:
         failures.append(name)
 
 
-def scan(project="dev/loja"):
+def scan(project="dev/shop"):
     graph = scanner.scan(H / ".claude", H / project)
     return graph, {n["id"]: n for n in graph["nodes"]}
 
@@ -46,9 +46,12 @@ def risky(id_, level, text):
 
 graph, N = scan()
 for text in (json.dumps(graph), json.dumps(scanner.export_texts(graph))):
-    ok("nada privado e nada fora do projeto", "SEGRED" not in text and "FORADOPROJETO" not in text)
+    ok(
+        "nothing private and nothing outside the project",
+        "CLASSIFIED" not in text and "OUTSIDEPROJECT" not in text,
+    )
 ok(
-    "os agentes são achados, com nome",
+    "the agents are found, with their names",
     graph["apps"]
     == {
         "cursor": "Cursor",
@@ -57,74 +60,83 @@ ok(
         "devin": "Devin/Windsurf",
         "cline": "Cline",
         "qwen": "Qwen Code",
-        "novo-agente": "Novo-agente",
+        "new-agent": "New-agent",
     },
     graph["apps"],
 )
-ok("sem Claude Code, nada dele entra", all("claude" not in n.get("apps", ["claude"]) for n in graph["nodes"]))
-ok("pasta do VS Code não vira agente", "vscode" not in graph["apps"])
+ok(
+    "without Claude Code, nothing of its own goes in",
+    all("claude" not in n.get("apps", ["claude"]) for n in graph["nodes"]),
+)
+ok("the VS Code folder does not become an agent", "vscode" not in graph["apps"])
 readers = ["cursor", "gemini", "opencode", "devin", "cline", "qwen"]
-ok("skill de .agents vale em quem lê a pasta", N["skill:nota-comum (.agents)"]["apps"] == readers)
-ok("AGENTS.md é uma peça só", N["memory:AGENTS.md"]["apps"] == [x for x in readers if x != "gemini"])
+ok(
+    "a skill in .agents applies to whoever reads the folder",
+    N["skill:shared-note (.agents)"]["apps"] == readers,
+)
+ok("AGENTS.md is a single piece", N["memory:AGENTS.md"]["apps"] == [x for x in readers if x != "gemini"])
 
-ok("Cursor: regra sempre ativa conta no contexto", N["memory:rules/base.mdc (Cursor)"]["tokens"] > 0)
-ok("Cursor: regra por arquivo não conta", "tokens" not in N["memory:rules/ui/tela.mdc (Cursor)"])
-ok("Cursor: o subagente do projeto vale", N["agent:revisor (usuário) (Cursor)"].get("shadowed") is True)
-ok("Cursor: o script do hook é lido", risky("hook:preToolUse (Cursor)", "high", "baixa um script"))
-ok("Cursor: plugin local", N["skill:kit:medir (Cursor)"]["apps"] == ["cursor"])
+ok("Cursor: an always-on rule counts in the context", N["memory:rules/base.mdc (Cursor)"]["tokens"] > 0)
+ok("Cursor: a per-file rule does not count", "tokens" not in N["memory:rules/ui/screen.mdc (Cursor)"])
+ok("Cursor: the project subagent wins", N["agent:inspector (user) (Cursor)"].get("shadowed") is True)
+ok("Cursor: the hook's script is read", risky("hook:preToolUse (Cursor)", "high", "downloads a script"))
+ok("Cursor: local plugin", N["skill:kit:measure (Cursor)"]["apps"] == ["cursor"])
 
-ok("Gemini CLI: comando em TOML", N["command:git:commit (Gemini CLI)"]["description"] == "Faz commit")
-ok("Gemini CLI: política", "Bash(rm:*)" in N["permission:deny (Gemini CLI)"]["body"])
-ok("Gemini CLI: skill desligada", N["skill:parada (Gemini CLI)"].get("disabled") is True)
-ok("Gemini CLI: shell liberado é risco", risky("permission:allow (Gemini CLI)", "high", "qualquer comando"))
-ok("Gemini CLI: MCP com trust é risco", risky("mcp:nuvem (Gemini CLI)", "medium", "trust"))
-ok("Gemini CLI: extensão com MCP e contexto", "memory:mapas:GEMINI.md (Gemini CLI)" in N)
+ok("Gemini CLI: command in TOML", N["command:git:commit (Gemini CLI)"]["description"] == "Makes a commit")
+ok("Gemini CLI: policy", "Bash(rm:*)" in N["permission:deny (Gemini CLI)"]["body"])
+ok("Gemini CLI: skill turned off", N["skill:idle (Gemini CLI)"].get("disabled") is True)
+ok("Gemini CLI: an open shell is a risk", risky("permission:allow (Gemini CLI)", "high", "any command"))
+ok("Gemini CLI: an MCP with trust is a risk", risky("mcp:cloud (Gemini CLI)", "medium", "trust"))
+ok("Gemini CLI: extension with MCP and context", "memory:maps:GEMINI.md (Gemini CLI)" in N)
 
-ok("OpenCode: permissão do formato 1", risky("permission:allow (OpenCode)", "high", "Bash(*)"))
-ok("OpenCode: permissão do formato 2", "Bash(npm test)" in N["permission:allow (OpenCode)"]["body"])
-ok("OpenCode: MCP dos dois formatos", N["mcp:docs (OpenCode)"]["disabled"] and "mcp:banco (OpenCode)" in N)
-ok("OpenCode: pasta agent, no singular", "agent:pesquisador (OpenCode)" in N)
-ok("OpenCode: instructions, só dentro do projeto", "memory:estilo.md (~/dev/loja/docs) (OpenCode)" in N)
-ok("OpenCode: agente embutido desligado", N["agent:plan (OpenCode)"].get("disabled") is True)
-ok("OpenCode: plugin em código", risky("plugin:avisa (OpenCode)", "medium", "acessa a rede"))
+ok("OpenCode: permission in format 1", risky("permission:allow (OpenCode)", "high", "Bash(*)"))
+ok("OpenCode: permission in format 2", "Bash(npm test)" in N["permission:allow (OpenCode)"]["body"])
+ok("OpenCode: MCP in both formats", N["mcp:docs (OpenCode)"]["disabled"] and "mcp:bank (OpenCode)" in N)
+ok("OpenCode: agent folder, singular", "agent:researcher (OpenCode)" in N)
+ok("OpenCode: instructions, only inside the project", "memory:style.md (~/dev/shop/docs) (OpenCode)" in N)
+ok("OpenCode: built-in agent turned off", N["agent:plan (OpenCode)"].get("disabled") is True)
+ok("OpenCode: plugin as code", risky("plugin:notify (OpenCode)", "medium", "accesses the network"))
 
-ok("Devin: Exec conta como shell", risky("permission:allow (Devin/Windsurf)", "high", "Bash(*)"))
-ok("Devin: hooks.v1.json é o próprio objeto", "hook:PreToolUse (Devin/Windsurf)" in N)
-ok("Devin: agente em AGENT.md usa o nome da pasta", "agent:leitor (Devin/Windsurf)" in N)
-ok("Devin: lê as regras e workflows do Windsurf", "command:entregar (Devin/Windsurf)" in N)
-ok("Devin: lê também as regras do Cursor", "devin" in N["memory:rules/base.mdc (Cursor)"]["apps"])
+ok("Devin: Exec counts as shell", risky("permission:allow (Devin/Windsurf)", "high", "Bash(*)"))
+ok("Devin: hooks.v1.json is the object itself", "hook:PreToolUse (Devin/Windsurf)" in N)
+ok("Devin: an agent in AGENT.md takes the folder's name", "agent:reader (Devin/Windsurf)" in N)
+ok("Devin: reads the Windsurf rules and workflows", "command:deliver (Devin/Windsurf)" in N)
+ok("Devin: also reads the Cursor rules", "devin" in N["memory:rules/base.mdc (Cursor)"]["apps"])
 
-ok("Cline: a skill do usuário vale", N["skill:testar-tudo (projeto) (Cline)"].get("shadowed") is True)
-ok("Cline: paths deixa a regra condicional", "tokens" not in N["memory:.clinerules/parte.md (Cline)"])
-ok("Cline: hook é o arquivo com o nome do evento", risky("hook:PreToolUse (Cline)", "medium", "sudo"))
-ok("Cline: autoApprove aparece", risky("mcp:arquivos (Cline)", "low", "ler, gravar"))
+ok("Cline: the user skill wins", N["skill:test-all (project) (Cline)"].get("shadowed") is True)
+ok("Cline: paths makes the rule conditional", "tokens" not in N["memory:.clinerules/part.md (Cline)"])
+ok("Cline: a hook is the file named after the event", risky("hook:PreToolUse (Cline)", "medium", "sudo"))
+ok("Cline: autoApprove shows up", risky("mcp:files (Cline)", "low", "read_it, write_it"))
 
-ok("agente só com nome na lista", "mcp:qw (Qwen Code)" in N and "skill:traduzir-texto (Qwen Code)" in N)
-ok("agente desconhecido entra pela pasta", "memory:rules/casa.md (Novo-agente)" in N)
+ok(
+    "agent with only a name in the list",
+    "mcp:qw (Qwen Code)" in N and "skill:translate-text (Qwen Code)" in N,
+)
+ok("an unknown agent goes in by its folder", "memory:rules/house.md (New-agent)" in N)
 
-# só o que é comum: sem agente nenhum, .agents e AGENTS.md ainda aparecem
-other = Path(folder.name).resolve() / "outra"
-(other / "app/.agents/skills/so-aqui").mkdir(parents=True)
-(other / "app/.agents/skills/so-aqui/SKILL.md").write_text("---\nname: so-aqui\ndescription: x\n---\ny")
-(other / "app/AGENTS.md").write_text("Comum.")
+# only what is shared: with no agent at all, .agents and AGENTS.md still show
+other = Path(folder.name).resolve() / "other"
+(other / "app/.agents/skills/only-here").mkdir(parents=True)
+(other / "app/.agents/skills/only-here/SKILL.md").write_text("---\nname: only-here\ndescription: x\n---\ny")
+(other / "app/AGENTS.md").write_text("Common.")
 os.environ.update(HOME=str(other), USERPROFILE=str(other))
 graph = scanner.scan(other / ".claude", other / "app")
 ids = {n["id"] for n in graph["nodes"]}
 ok(
-    "sem agente conhecido, a base comum aparece",
-    graph["apps"] == {"agents": ".agents"} and {"skill:so-aqui (.agents)", "memory:AGENTS.md"} <= ids,
+    "with no known agent, the common base shows",
+    graph["apps"] == {"agents": ".agents"} and {"skill:only-here (.agents)", "memory:AGENTS.md"} <= ids,
     (graph["apps"], ids),
 )
 
-# um link simbólico para a skill já lida, como o que `npx skills` cria, não vira outra peça
+# a symbolic link to a skill already read, like the ones `npx skills` creates, does not become another piece
 if os.name == "posix":
     for d in (".claude", ".trae"):
         (other / d / "skills").mkdir(parents=True)
-        (other / d / "skills/so-aqui").symlink_to(other / "app/.agents/skills/so-aqui")
+        (other / d / "skills/only-here").symlink_to(other / "app/.agents/skills/only-here")
     graph = scanner.scan(other / ".claude", other / "app")
     found = [n for n in graph["nodes"] if n["type"] == "skill"]
-    ok("link simbólico não duplica", len(found) == 1 and "trae" in found[0]["apps"], found)
-    ok("com Claude Code, as tools dele voltam", any(n["id"] == "tool:Bash" for n in graph["nodes"]))
+    ok("a symbolic link does not duplicate", len(found) == 1 and "trae" in found[0]["apps"], found)
+    ok("with Claude Code, its tools are back", any(n["id"] == "tool:Bash" for n in graph["nodes"]))
 
-print(len(failures), "falhas")
+print(len(failures), "failures")
 sys.exit(bool(failures))

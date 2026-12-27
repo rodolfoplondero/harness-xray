@@ -1,4 +1,4 @@
-/* ---- Testar um prompt ---- */
+/* ---- Test a prompt ---- */
 let asked = '';
 const STOP = new Set(
   'antes depois entao ainda tudo toda todo todos todas para com uma por que dos das nos nas como mais mas foi ele ela seu sua isso esta este essa esse meu minha quero preciso pode fazer faca favor sobre quando user users when with this that the and for use uses used using from into your you any all are not has have can will should would before after asks ask want wants need needs also only such than then them they their what which while its via etc skill skills claude code'.split(
@@ -86,7 +86,7 @@ const VERB = Object.keys(PTEN)
       [w, w.replace(/s$/, ''), VERB.find(([p]) => w.startsWith(p))?.[1]].find(
         k => k && Object.hasOwn(PTEN, k),
       )
-    ]; // revise, revisando e revisar dão no mesmo
+    ]; // "revise", "revisando" and "revisar" come out the same
 const words = (x, mix) => {
   const o = [];
   for (const w of fold(x).match(/[\p{L}\p{N}]{3,}/gu) || []) {
@@ -97,7 +97,7 @@ const words = (x, mix) => {
   return o;
 };
 const contest = q => {
-  // TF-IDF: palavra rara em comum vale mais; o nome da peça pesa o dobro
+  // TF-IDF: a rare word in common is worth more; the name of the piece counts double
   const L = G.main
       .filter(
         n =>
@@ -105,7 +105,7 @@ const contest = q => {
           !n.off &&
           !n.manual &&
           n.vis !== 'user-invocable-only' &&
-          !/subagente|sumido/.test(n.note),
+          !/subagent|missing/.test(n.note),
       )
       .map(n => ({
         n,
@@ -129,7 +129,7 @@ const contest = q => {
     .sort((a, b) => b.s - a.s);
 };
 const promptTab = () =>
-  `<div class="det"><label class="fd2">Escreva um pedido como você faria ao Claude<textarea id="pq" rows="3" placeholder="Revise este código antes do merge"></textarea></label><div id="pr" aria-live="polite"></div><p class="meta">É uma estimativa por palavras em comum entre o pedido e as descrições, com um pequeno dicionário de português para inglês. O modelo lê o sentido e a conversa inteira, então a escolha real pode ser outra.</p></div>`;
+  `<div class="det"><label class="fd2">Write a request as you would to Claude<textarea id="pq" rows="3" placeholder="Review this code before the merge"></textarea></label><div id="pr" aria-live="polite"></div><p class="meta">This is an estimate based on words shared by the request and the descriptions, with a small Portuguese to English dictionary. The model reads the meaning and the whole conversation, so its real choice may differ.</p></div>`;
 const ask = () => {
   const R = contest(asked),
     e = $('pr');
@@ -139,12 +139,12 @@ const ask = () => {
   }
   if (!R.length) {
     e.innerHTML =
-      '<p><b>Nenhuma skill ou agente tem palavras em comum com este pedido.</b></p><p class="meta">Se você esperava uma, veja se a descrição dela usa os termos que você usa.</p>';
+      '<p><b>No skill or agent shares any words with this request.</b></p><p class="meta">If you expected one, check whether its description uses the terms you use.</p>';
     return;
   }
   const tie = R.filter(x => x.s >= R[0].s * 0.85),
     m = R[0].s;
-  e.innerHTML = `<h2 class="sec">${tie.length > 1 ? `${tie.length} disputam este pedido` : `${esc(R[0].n.name)} sai na frente`}</h2>${tie.length > 1 ? '<p class="meta">As pontuações estão a menos de 15% da primeira. Descrições mais específicas ajudam o modelo a separar.</p>' : ''}<div class="rk">${R.slice(
+  e.innerHTML = `<h2 class="sec">${tie.length > 1 ? `${tie.length} compete for this request` : `${esc(R[0].n.name)} is ahead`}</h2>${tie.length > 1 ? '<p class="meta">Their scores are within 15% of the first. More specific descriptions help the model tell them apart.</p>' : ''}<div class="rk">${R.slice(
     0,
     8,
   )
@@ -154,5 +154,5 @@ const ask = () => {
     )
     .join(
       '',
-    )}</div>${tie.length > 1 ? `<button data-cmp="${esc(tie[0].n.id)}" data-with="${esc(tie[1].n.id)}">Comparar as duas primeiras</button>` : ''}`;
+    )}</div>${tie.length > 1 ? `<button data-cmp="${esc(tie[0].n.id)}" data-with="${esc(tie[1].n.id)}">Compare the top two</button>` : ''}`;
 };

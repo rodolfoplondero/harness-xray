@@ -1,4 +1,4 @@
-/* ---- Ícones: desenhos próprios de 24 × 24, só com traço. Nenhum usa a marca do serviço ---- */
+/* ---- Icons: our own 24 × 24 drawings, strokes only. None uses the brand of a service ---- */
 const ICON = {
   agent: 'M5 9H19V19H5ZM12 9V4M9 13V15M15 13V15',
   bolt: 'M13 2L5 14H11L10 22L19 10H13Z',
@@ -39,7 +39,7 @@ const ICON = {
   text: 'M4 6H20M4 11H20M4 16H13',
   tool: 'M4 6L10 12L4 18M12 18H20',
 };
-// o nome decide o ícone: vale a primeira regra que casar; sem regra, vale o ícone do tipo
+// the name decides the icon: the first matching rule wins; with no rule, the icon of the type
 const NAMED = [
   [/^re-/, 'loop'],
   [/review|critique|audit/, 'eye'],
@@ -73,10 +73,10 @@ const NAMED = [
   [/status|config|setup/, 'config'],
   [/engineer|code|git|develop|implement/, 'code'],
 ];
-const BADGE = /^(plugin|agent|mcp)$/; // peças que se reconhecem pelo ícone, mesmo com o mapa inteiro na tela
+const BADGE = /^(plugin|agent|mcp)$/; // pieces recognized by their icon, even with the whole map on screen
 const iconOf = n => {
   if (n.type === 'core') return '';
-  // agentes: vale o último trecho do nome, e o assunto em vez do olho, que no robô vira óculos
+  // agents: the last part of the name counts, and the subject instead of the eye, which becomes glasses on the robot
   const agent = n.type === 'agent',
     name = n.name
       .split(agent ? /[:/]/ : ':')

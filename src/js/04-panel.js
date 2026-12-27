@@ -1,4 +1,4 @@
-/* ---- Painel leitor ---- */
+/* ---- Reading panel ---- */
 const inline = s =>
   s
     .split(/(`[^`]+`)/)
@@ -11,15 +11,15 @@ const inline = s =>
     )
     .join('');
 const md = src => {
-  // markdown mínimo; tudo passa por esc antes de virar HTML
+  // minimal markdown; everything goes through esc before it becomes HTML
   const out = [];
-  let para = [],
+  let paragraph = [],
     list = [],
     code = null;
   const end = () => {
-    if (para.length) out.push(`<p>${inline(para.join(' '))}</p>`);
+    if (paragraph.length) out.push(`<p>${inline(paragraph.join(' '))}</p>`);
     if (list.length) out.push(`<ul>${list.map(x => `<li>${inline(x)}</li>`).join('')}</ul>`);
-    para = [];
+    paragraph = [];
     list = [];
   };
   for (const l of src.split('\n')) {
@@ -50,13 +50,13 @@ const md = src => {
       end();
       out.push(`<h4>${inline(h[1])}</h4>`);
     } else if (i) {
-      if (para.length) end();
+      if (paragraph.length) end();
       list.push(i[1]);
     } else if (!l.trim() || /^\s*([-*_])\1{2,}\s*$/.test(l)) end();
     else if (list.length && /^\s/.test(l)) list[list.length - 1] += ' ' + l.trim();
     else {
       if (list.length) end();
-      para.push(l.trim());
+      paragraph.push(l.trim());
     }
   }
   if (code) out.push(`<pre><code>${esc(code.t.join('\n'))}</code></pre>`);
@@ -73,12 +73,12 @@ const editor = p => {
     .join('/')}`;
 };
 const btn = (n, x = '') => `<button data-id="${esc(n.id)}">${icon(n)}${esc(n.name)}${x}</button>`;
-const cmd = x => `<div class="cmd"><code>${esc(x)}</code><button data-cp="${esc(x)}">Copiar</button></div>`;
-const EDITS = 'Abra o arquivo aqui no modo local (<code>--serve</code>) para editar.',
+const cmd = x => `<div class="cmd"><code>${esc(x)}</code><button data-cp="${esc(x)}">Copy</button></div>`;
+const EDITS = 'Open the file here in local mode (<code>--serve</code>) to edit it.',
   LOCALDEL =
-    'Abra o arquivo aqui no modo local (<code>--serve</code>) para editar, mover entre usuário e projeto ou excluir.';
+    'Open the file here in local mode (<code>--serve</code>) to edit it, move it between user and project, or delete it.';
 const how = n => {
-  // como modificar ou remover cada tipo, segundo a documentação do Claude Code
+  // how to change or remove each type, according to the Claude Code documentation
   if (!n.apps.includes('claude')) return elsewhere(n);
   const plug =
       n.type === 'plugin'
@@ -87,54 +87,54 @@ const how = n => {
     nm = n.called;
   const synced = p => p.key.endsWith('@synced') || p.paths.some(x => x.includes('/synced/'));
   if (n.hid && !plug)
-    return 'Outra peça de mesmo nome vale no lugar desta. Renomeie uma delas, mova ou exclua a que não usa, no modo local (<code>--serve</code>).';
+    return "Another piece with the same name wins over this one. Rename one of them, or move or delete the one you don't use, in local mode (<code>--serve</code>).";
   if (plug && n.type !== 'hook' && n.type !== 'mcp') {
     const key =
       plug.key || (synced(plug) && plug.type === 'plugin' ? plug.name.replace(/ .*/, '') + '@synced' : '');
     if (/anthropic-skills/.test(plug.name))
-      return 'Vem da sua conta. Ligue ou desligue em claude.ai, nas configurações de skills. Editar a cópia local não adianta: ela é sincronizada de novo.';
-    return `${n === plug ? '' : `Faz parte do plugin ${esc(plug.name)}, que liga e desliga por inteiro. `}${plug.off ? 'Está desativado. Para voltar a usar:' : 'Para parar de usar sem apagar:'}${key ? cmd(`claude plugin ${plug.off ? 'enable' : 'disable'} ${key}`) : ' use <code>/plugin</code>.'}${n === plug ? '' : 'Mudanças no arquivo se perdem quando o plugin atualiza.'}`;
+      return "Comes from your account. Turn it on or off in claude.ai, in the skills settings. Editing the local copy won't help: it is synced again.";
+    return `${n === plug ? '' : `Part of the plugin ${esc(plug.name)}, which turns on and off as a whole. `}${plug.off ? 'It is disabled. To use it again:' : 'To stop using it without deleting it:'}${key ? cmd(`claude plugin ${plug.off ? 'enable' : 'disable'} ${key}`) : ' use <code>/plugin</code>.'}${n === plug ? '' : 'Changes to the file are lost when the plugin updates.'}`;
   }
   switch (n.type) {
     case 'skill':
-      if (n.note === 'nativa' || !n.paths.length)
-        return `Para esconder, ponha em settings.json:${cmd(`"skillOverrides": {"${nm}": "off"}`)}`;
-      return `${LOCALDEL} Para desligar sem apagar, ponha em settings.json:${cmd(`"skillOverrides": {"${nm}": "off"}`)}`;
+      if (n.note === 'native' || !n.paths.length)
+        return `To hide it, put this in settings.json:${cmd(`"skillOverrides": {"${nm}": "off"}`)}`;
+      return `${LOCALDEL} To turn it off without deleting it, put this in settings.json:${cmd(`"skillOverrides": {"${nm}": "off"}`)}`;
     case 'agent':
-      if (n.note === 'subagente') return 'É um texto interno da skill. Edite o arquivo da skill.';
+      if (n.note === 'subagent') return "It is an internal text of the skill. Edit the skill's file.";
       if (n.note === 'app')
-        return `Não tem arquivo para editar ou excluir. Para bloquear, ponha em permissions.deny:${cmd(`Agent(${nm})`)}`;
-      return n.note === 'sumido'
-        ? 'O arquivo não existe mais. O nó some quando o histórico de uso expirar.'
+        return `It has no file to edit or delete. To block it, put this in permissions.deny:${cmd(`Agent(${nm})`)}`;
+      return n.note === 'missing'
+        ? 'The file no longer exists. The node goes away when the usage history expires.'
         : LOCALDEL;
     case 'command':
     case 'style':
     case 'workflow':
       return LOCALDEL;
     case 'tool':
-      return `Não dá para editar nem remover. Para bloquear, ponha em permissions.deny:${cmd(nm)}`;
+      return `It can't be edited or removed. To block it, put this in permissions.deny:${cmd(nm)}`;
     case 'mcp':
       if (plug)
-        return `Declarado pelo plugin ${esc(plug.name)}. Desative o plugin, ou desligue só o servidor em <code>/mcp</code>.`;
+        return `Declared by the plugin ${esc(plug.name)}. Disable the plugin, or turn off just the server in <code>/mcp</code>.`;
       return n.paths.length
-        ? `Para desligar neste projeto, use <code>/mcp</code>. Para remover:${cmd('claude mcp remove ' + nm + ({ local: ' --scope local', project: ' --scope project', user: ' --scope user' }[n.scope] || ''))}Para mudar de escopo, remova e adicione de novo com <code>claude mcp add --scope</code>.`
-        : 'É um conector da sua conta. Desligue neste projeto com <code>/mcp</code>, ou remova em claude.ai, nas configurações de conectores.';
+        ? `To turn it off in this project, use <code>/mcp</code>. To remove it:${cmd('claude mcp remove ' + nm + ({ local: ' --scope local', project: ' --scope project', user: ' --scope user' }[n.scope] || ''))}To change its scope, remove it and add it again with <code>claude mcp add --scope</code>.`
+        : 'It is a connector of your account. Turn it off in this project with <code>/mcp</code>, or remove it in claude.ai, in the connectors settings.';
     case 'hook':
-      return `Não existe exclusão de hook por aqui. Edite o arquivo que o declara: ${n.paths.some(p => /settings/.test(p)) ? 'o settings.json, no modo local' : 'ele vem de um plugin, então desative o plugin'}. Para desligar todos:${cmd('"disableAllHooks": true')}`;
+      return `Hooks can't be deleted from here. Edit the file that declares it: ${n.paths.some(p => /settings/.test(p)) ? 'settings.json, in local mode' : 'it comes from a plugin, so disable the plugin'}. To turn them all off:${cmd('"disableAllHooks": true')}`;
     case 'permission':
-      return 'Edite a lista no settings.json, no modo local, ou use <code>/permissions</code>.';
+      return 'Edit the list in settings.json, in local mode, or use <code>/permissions</code>.';
     case 'memory':
-      return n.note === 'memoria'
-        ? 'Fica na sua conta. Mude em claude.ai, nas configurações.'
+      return n.note === 'memory'
+        ? 'Lives in your account. Change it in claude.ai, in settings.'
         : /\/rules\//.test(n.paths[0])
           ? LOCALDEL
-          : 'Abra o arquivo aqui no modo local (<code>--serve</code>) para editar ou excluir.';
+          : 'Open the file here in local mode (<code>--serve</code>) to edit or delete it.';
     case 'config':
       return /^\.claude\.json$/.test(nm)
-        ? 'Só leitura aqui: o Claude Code regrava este arquivo e ele guarda dados da conta. Use <code>/config</code> e <code>/mcp</code>.'
+        ? 'Read-only here: Claude Code rewrites this file and it holds account data. Use <code>/config</code> and <code>/mcp</code>.'
         : /managed|remote/.test(nm)
-          ? 'É da organização. Só o administrador muda.'
-          : EDITS + ' Este arquivo não pode ser excluído por aqui.';
+          ? 'Belongs to the organization. Only the administrator can change it.'
+          : EDITS + " This file can't be deleted from here.";
   }
   return '';
 };
@@ -149,62 +149,62 @@ const panel = () => {
         : [];
     const meta = [
       TYPE[sel.type],
-      sel.hid ? 'escondida por outra de mesmo nome' : sel.off && 'desativada',
+      sel.hid ? 'hidden by another with the same name' : sel.off && T('disabled'),
       sel.type !== 'core' && G.apps.length > 1 && allOf(sel.apps.map(k => APP[k])),
       (sel.scope || sel.from?.length) &&
-        `escopo: ${sel.scope ? (SCOPE[sel.scope] ?? sel.scope) : sel.from.map(k => SCOPE[k]).join(' e ')}`,
-      sel.uses && pl(sel.uses, 'chamada', 'chamadas'),
-      sel.count && `${sel.count} ${sel.type === 'hook' ? 'handlers' : 'itens'}`,
-      sel.tokens && `~${sel.tokens.toLocaleString('pt-BR')} tokens fixos`,
+        `scope: ${sel.scope ? (SCOPE[sel.scope] ?? sel.scope) : sel.from.map(k => SCOPE[k]).join(' and ')}`,
+      sel.uses && pl(sel.uses, 'call', 'calls'),
+      sel.count && `${sel.count} ${sel.type === 'hook' ? 'handlers' : 'items'}`,
+      sel.tokens && `~${sel.tokens.toLocaleString('en-US')} fixed tokens`,
     ]
       .filter(Boolean)
       .join(', ');
     const files = sel.paths
       .map(
         (p, i) =>
-          `<div class="path"><code title="${esc(p)}">${esc(tiny(p)).replace(/\//g, '/<wbr>')}</code>${isFile(sel, p) ? `<button data-file="${esc(p)}">Ler</button>` : ''}${G.home && G.editor && /^[~/]|^[A-Za-z]:/.test(p) && !sel.note ? `<a href="${esc(editor(p))}">Editor</a>` : ''}<button data-p="${i}" aria-label="Copiar caminho completo">Copiar</button></div>`,
+          `<div class="path"><code title="${esc(p)}">${esc(tiny(p)).replace(/\//g, '/<wbr>')}</code>${isFile(sel, p) ? `<button data-file="${esc(p)}">Read</button>` : ''}${G.home && G.editor && /^[~/]|^[A-Za-z]:/.test(p) && !sel.note ? `<a href="${esc(editor(p))}">Editor</a>` : ''}<button data-p="${i}" aria-label="Copy full path">Copy</button></div>`,
       )
       .join('');
-    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
-  ${sel.issues.map(x => `<p><b>Problema:</b> ${esc(x)}</p>`).join('')}
+    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'summary' ? 'Back' : 'Close'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Read and edit' : sel.body || sel.front ? 'Read in full' : 'Open'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Map</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
+  ${sel.issues.map(x => `<p><b>Problem:</b> ${esc(x)}</p>`).join('')}
   ${todo(tasks().filter(x => x.list.includes(sel) && x.id !== 'cost'))}
-  ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
-  ${sel.type !== 'core' && !G.repo && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
-  ${sel.paths.length > 2 ? `<details><summary>Arquivos (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Arquivos' : sel.type === 'plugin' ? 'Pasta' : 'Arquivo'}</h3>${files}`}
-  ${sel.files.length ? `<details><summary>Outros arquivos (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
-  ${NOTE[sel.note] && sel.note !== 'arquivo' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memoria' && !sel.body ? ' O texto não veio neste scan.' : ''}</p>` : ''}
-  ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? 'O modelo vê só o nome desta skill.' : 'Só você chama esta skill, por /comando.'}</p>` : ''}
-  ${sel.type !== 'core' && !G.repo && how(sel) ? `<details class="how"><summary>Como modificar ou remover</summary><p>${how(sel)}</p></details>` : ''}
+  ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Description</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risk</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
+  ${sel.type !== 'core' && !G.repo && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Remove from simulation' : unit(sel) === sel ? 'Simulate removal' : `Simulate without ${esc(unit(sel).name)}`}</button></div>` : ''}
+  ${sel.paths.length > 2 ? `<details><summary>Files (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Files' : sel.type === 'plugin' ? 'Folder' : 'File'}</h3>${files}`}
+  ${sel.files.length ? `<details><summary>Other files (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
+  ${NOTE[sel.note] && sel.note !== 'file' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memory' && !sel.body ? " The text didn't come with this scan." : ''}</p>` : ''}
+  ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? "The model sees only this skill's name." : 'Only you call this skill, with /command.'}</p>` : ''}
+  ${sel.type !== 'core' && !G.repo && how(sel) ? `<details class="how"><summary>How to change or remove it</summary><p>${how(sel)}</p></details>` : ''}
   ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
-  ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'arquivo' ? `<p class="meta">${NOTE.arquivo}</p>` : ''}</div>`;
+  ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'file' ? `<p class="meta">${NOTE.file}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
     const l = hits ? [...hits] : G.nodes.filter(n => inReach(n) && n.lobe === lobeSel);
     l.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
-    s.innerHTML = `<div class="det"><button id="back">Todas as áreas</button><h2>${hits ? `${l.length} ${l.length === 1 ? 'resultado' : 'resultados'}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
+    s.innerHTML = `<div class="det"><button id="back">All areas</button><h2>${hits ? `${l.length} ${l.length === 1 ? 'result' : 'results'}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
       l
         .filter(n => hits || n.type !== 'agent')
         .map(n => btn(n, n.uses ? ` ×${n.uses}` : ''))
-        .join('') || (hits ? 'Nada encontrado. Tente parte do nome.' : '')
+        .join('') || (hits ? 'Nothing found. Try part of the name.' : '')
     }</div></div>`;
   } else if (look)
-    s.innerHTML = `<div class="det"><button id="back">Voltar</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Ver no mapa</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
-  else if (tab === 'resumo') s.innerHTML = tabs() + repoCard() + summary();
+    s.innerHTML = `<div class="det"><button id="back">Back</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Show on map</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
+  else if (tab === 'summary') s.innerHTML = tabs() + repoCard() + summary();
   else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
   else if (tab === 'dup') s.innerHTML = tabs() + dupTab();
-  else if (tab === 'risco') s.innerHTML = tabs() + riskTab();
-  else if (tab === 'plano') s.innerHTML = tabs() + planTab();
-  else if (tab === 'custo') s.innerHTML = tabs() + costTab();
+  else if (tab === 'risk') s.innerHTML = tabs() + riskTab();
+  else if (tab === 'plan') s.innerHTML = tabs() + planTab();
+  else if (tab === 'cost') s.innerHTML = tabs() + costTab();
   else if (tab === 'sim') s.innerHTML = tabs() + simTab();
-  else if (tab === 'perfil') s.innerHTML = tabs() + profTab();
+  else if (tab === 'profiles') s.innerHTML = tabs() + profTab();
   else if (tab === 'prompt') {
     s.innerHTML = tabs() + promptTab();
     $('pq').value = asked;
     ask();
   } else if (tab === 'repo') s.innerHTML = tabs() + repoTab();
-  else if (tab === 'estr') s.innerHTML = tabs() + structTab();
-  else if (tab === 'nome') s.innerHTML = tabs() + clashTab();
-  else if (tab === 'acao') s.innerHTML = tabs() + actionTab();
+  else if (tab === 'struct') s.innerHTML = tabs() + structTab();
+  else if (tab === 'names') s.innerHTML = tabs() + clashTab();
+  else if (tab === 'action') s.innerHTML = tabs() + actionTab();
   else if (tab === 'diag') s.innerHTML = tabs() + diag();
   else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
@@ -222,89 +222,89 @@ const panel = () => {
 };
 
 const UNDER = {
-  perfil: 'lobos',
-  custo: 'plano',
-  sim: 'plano',
-  risco: 'diag',
-  plug: 'lobos',
-  agt: 'lobos',
+  profiles: 'areas',
+  cost: 'plan',
+  sim: 'plan',
+  risk: 'diag',
+  plug: 'areas',
+  agt: 'areas',
   dup: 'diag',
-  nome: 'diag',
-  estr: 'diag',
-  acao: 'diag',
+  names: 'diag',
+  struct: 'diag',
+  action: 'diag',
   repo: 'prompt',
-}; // listas que moram dentro de outra aba
+}; // lists that live inside another tab
 const seg = l =>
   `<div class="fl sg" role="group">${l.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
 const tabs = () => {
   const up = UNDER[tab] || tab;
   return (
     `<div class="tabs" role="tablist">${[
-      ['resumo', 'Resumo'],
-      ['lobos', 'Peças'],
-      ['diag', 'Diagnóstico'],
-      ['plano', 'Limpar'],
-      ['prompt', 'Testar'],
-      ['diff', alarms().length ? `Comparar ${alarms().length}` : 'Comparar'],
+      ['summary', 'Summary'],
+      ['areas', 'Pieces'],
+      ['diag', 'Diagnosis'],
+      ['plan', 'Clean up'],
+      ['prompt', 'Test'],
+      ['diff', alarms().length ? `Compare ${alarms().length}` : 'Compare'],
     ]
-      .filter(([k]) => !G.repo || !/plano|diff/.test(k))
+      .filter(([k]) => !G.repo || !/plan|diff/.test(k))
       .map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${up === k}">${l}</button>`)
       .join('')}</div>${appTabs()}` +
-    (up === 'lobos' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
+    (up === 'areas' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
       ? seg([
-          ['lobos', 'Por área'],
-          ['plug', 'Por plugin'],
-          ['agt', 'Agentes'],
-          ['perfil', 'Perfis'],
+          ['areas', 'By area'],
+          ['plug', 'By plugin'],
+          ['agt', 'Agents'],
+          ['profiles', 'Profiles'],
         ])
-      : up === 'plano'
+      : up === 'plan'
         ? seg([
-            ['plano', 'Plano'],
-            ['custo', 'Custo e uso'],
-            ['sim', `Simular${cut.size ? ` ${cut.size}` : ''}`],
+            ['plan', 'Plan'],
+            ['cost', 'Cost and use'],
+            ['sim', `Simulate${cut.size ? ` ${cut.size}` : ''}`],
           ])
         : up === 'diag'
           ? seg([
-              ['diag', 'Achados'],
-              ['acao', planLabel()],
-              ['estr', `Estrutura ${faults()}`],
-              ['dup', `Duplicatas ${G.dup.n}`],
-              ...(G.clash ? [['nome', `Conflitos ${G.clash.length}`]] : []),
-              ...(G.audit ? [['risco', `Risco ${audits().length}`]] : []),
+              ['diag', 'Findings'],
+              ['action', planLabel()],
+              ['struct', `Structure ${faults()}`],
+              ['dup', `Duplicates ${G.dup.n}`],
+              ...(G.clash ? [['names', `Conflicts ${G.clash.length}`]] : []),
+              ...(G.audit ? [['risk', `Risk ${audits().length}`]] : []),
             ])
           : up === 'prompt'
             ? seg([
-                ['prompt', 'Pedido'],
-                ['repo', 'Repositório'],
+                ['prompt', 'Request'],
+                ['repo', 'Repository'],
               ])
             : '') +
-    (up === 'lobos' ? reachTabs() : '')
+    (up === 'areas' ? reachTabs() : '')
   );
 };
-const nf = x => x.toLocaleString('pt-BR'),
+const nf = x => x.toLocaleString('en-US'),
   pl = (n, a, b) => `${nf(n)} ${n === 1 ? a : b}`;
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k));
   $('bar').innerHTML =
-    `${appBar()}${reachBar()}<small class="kx">Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
+    `${appBar()}${reachBar()}<small class="kx">Connections</small>${[['', 'All'], ...ks.map(k => [k, k === 'core' ? T('Calls', 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
     (G.dated
-      ? `<span class="gap"></span><small>Uso</small><select id="per" aria-label="Período de uso">${[
-          [7, '7 dias'],
-          [30, '30 dias'],
-          [90, '90 dias'],
-          [0, 'Tudo'],
+      ? `<span class="gap"></span><small>Use</small><select id="per" aria-label="Usage period">${[
+          [7, '7 days'],
+          [30, '30 days'],
+          [90, '90 days'],
+          [0, T('All', 'scope')],
         ]
           .map(([v, l]) => `<option value="${v}"${v === period ? ' selected' : ''}>${l}</option>`)
           .join(
             '',
-          )}</select><small>histórico desde ${new Date(G.first).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</small>`
+          )}</select><small>history since ${new Date(G.first).toLocaleDateString('en-US', { timeZone: 'UTC' })}</small>`
       : '') +
     (G.nodes.some(n => n.issues.length) || G.dup.ring.size
-      ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>quebrada</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicada ou parecida</small>' : ''}`
+      ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>broken</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicate or similar</small>' : ''}`
       : '') +
-    (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>desativada</small>' : '') +
-    (G.mixed ? '<small><i class="key pj"></i>do projeto</small>' : '') +
-    (live && !G.repo ? '<span class="gap"></span><button data-fresh>Reescanear</button>' : '');
+    (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>disabled</small>' : '') +
+    (G.mixed ? '<small><i class="key pj"></i>from the project</small>' : '') +
+    (live && !G.repo ? '<span class="gap"></span><button data-fresh>Rescan</button>' : '');
 };
 $('bar').onclick = e => {
   const b = e.target.closest('button');

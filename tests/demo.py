@@ -1,4 +1,4 @@
-"""Cria em argv[1] um HOME inventado, maior e mais parecido com um real. argv[2] multiplica as peças."""
+"""Creates a made-up HOME in argv[1], larger and closer to a real one. argv[2] multiplies the pieces."""
 
 import json
 import random

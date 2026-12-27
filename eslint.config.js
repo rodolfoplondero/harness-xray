@@ -17,7 +17,7 @@ export default [
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
-    // Os arquivos de src/js compartilham um escopo só: a análise roda no script montado (npm run lint)
+    // The files in src/js share a single scope: the linter runs on the assembled script (npm run lint)
     files: ['build/page.js'],
     languageOptions: { sourceType: 'script', globals: globals.browser },
     rules: { ...safety, 'no-empty': ['error', { allowEmptyCatch: true }], 'no-cond-assign': 'off' },

@@ -1,4 +1,4 @@
-// Limites de tamanho e de tempo. Com um harness inventado de 800 skills, o mapa ainda precisa abrir e responder rápido.
+// Size and time limits. With a made-up harness of 800 skills, the map still has to open and answer fast.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,14 +6,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIST, finish, ok, open, serveFolder } from './helpers.mjs';
 
-// O scanner subiu de 125 para 155 KB com a leitura de Cursor, Gemini CLI, OpenCode, Devin, Cline e dos demais agentes
+// The scanner went from 125 to 155 KB when it learned to read Cursor, Gemini CLI, OpenCode, Devin, Cline and the other agents
 const LIMITS = { pageKB: 360, scannerKB: 155, scanMs: 5000, openMs: 3000, tabMs: 800, frameMs: 100 };
 const within = (name, value, limit) => {
-  console.log(`${name}: ${Math.round(value)} (limite ${limit})`);
+  console.log(`${name}: ${Math.round(value)} (limit ${limit})`);
   ok(name, value <= limit, value);
 };
 
-within('página, KB', statSync(DIST + 'harness-xray.html').size / 1024, LIMITS.pageKB);
+within('page, KB', statSync(DIST + 'harness-xray.html').size / 1024, LIMITS.pageKB);
 within('scanner, KB', statSync(DIST + 'scan_harness.py').size / 1024, LIMITS.scannerKB);
 
 const home = mkdtempSync(join(tmpdir(), 'brain-budget-'));
@@ -24,7 +24,7 @@ copyFileSync(DIST + 'harness-xray.html', home + '/site/index.html');
 let start = performance.now();
 execFileSync(
   'python3',
-  [DIST + 'scan_harness.py', '--usage', '--project', home + '/dev/shop', '-o', home + '/site/sessao.json'],
+  [DIST + 'scan_harness.py', '--usage', '--project', home + '/dev/shop', '-o', home + '/site/session.json'],
   { env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: home + '/.claude' }, stdio: 'pipe' },
 );
 within('scan, ms', performance.now() - start, LIMITS.scanMs);
@@ -34,14 +34,14 @@ const page = await open('about:blank');
 start = performance.now();
 await page.goto('http://127.0.0.1:4802/');
 await page.waitForSelector('.hn b');
-within('abrir a página, ms', performance.now() - start, LIMITS.openMs);
-for (const tab of ['diag', 'dup', 'plano', 'custo', 'resumo']) {
+within('open the page, ms', performance.now() - start, LIMITS.openMs);
+for (const tab of ['diag', 'dup', 'plan', 'cost', 'summary']) {
   const time = await page.evaluate(name => {
     const before = performance.now();
     document.querySelector(`[data-tab=${name}]`).click();
     return performance.now() - before;
   }, tab);
-  within(`aba ${tab}, ms`, time, LIMITS.tabMs);
+  within(`tab ${tab}, ms`, time, LIMITS.tabMs);
 }
 const frame = await page.evaluate(
   () =>
@@ -63,5 +63,5 @@ const frame = await page.evaluate(
       requestAnimationFrame(step);
     }),
 );
-within('quadro durante o zoom, ms', frame, LIMITS.frameMs);
+within('frame during zoom, ms', frame, LIMITS.frameMs);
 finish();

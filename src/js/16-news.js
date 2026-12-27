@@ -1,36 +1,36 @@
-/* ---- O que mudou desde a última vez que a pessoa marcou como visto (só no modo local) ---- */
+/* ---- What changed since the person last marked it as seen (local mode only) ---- */
 const PART = {
-  desc: 'descrição',
-  text: 'texto',
-  mark: 'comando, script ou endereço',
-  risk: 'sinais de risco',
-  off: 'ligada ou desligada',
+  desc: 'description',
+  text: T('text'),
+  mark: 'command, script or address',
+  risk: 'risk signs',
+  off: 'on or off',
 };
-// hook, MCP e peça de plugin mudam o que roda na máquina sem que a pessoa abra um arquivo
+// a hook, an MCP or a plugin piece changes what runs on the machine without the person opening a file
 const alarming = x => !x.updated && (/^(hook|mcp)$/.test(x.type) || (!!x.plugin && x.how !== 'gone'));
 const alarms = () => (G.news?.items || []).filter(alarming);
 const newsBlock = () => {
   if (!G.news) return '';
   const all = G.news.items,
-    since = `<h2 class="sec">Desde ${when(G.news.since)}</h2>`;
+    since = `<h2 class="sec">Since ${when(G.news.since)}</h2>`;
   if (!all.length)
-    return `${since}<p><b>Nada mudou fora deste mapa.</b></p><p class="meta">O que você muda por aqui não entra nesta lista.</p>`;
+    return `${since}<p><b>Nothing changed outside this map.</b></p><p class="meta">What you change here doesn't go in this list.</p>`;
   const row = x => {
       const what =
         x.how === 'new'
-          ? 'nova'
+          ? T('new')
           : x.how === 'gone'
-            ? 'removida'
-            : `mudou: ${x.what.map(k => PART[k]).join(', ')}`;
-      return `<li>${byId.has(x.id) ? btn(byId.get(x.id)) : `<b>${esc(x.name)}</b>`}<p><span>${TYPE[x.type]}, ${what}${x.updated ? '. O plugin foi atualizado' : ''}</span></p></li>`;
+            ? 'removed'
+            : `changed: ${x.what.map(k => PART[k]).join(', ')}`;
+      return `<li>${byId.has(x.id) ? btn(byId.get(x.id)) : `<b>${esc(x.name)}</b>`}<p><span>${TYPE[x.type]}, ${what}${x.updated ? '. The plugin was updated' : ''}</span></p></li>`;
     },
     part = (title, text, l) =>
       l.length
-        ? `<h3>${title} (${l.length})</h3><p class="meta">${text}</p><ul class="du">${l.slice(0, 80).map(row).join('')}</ul>${l.length > 80 ? `<p class="meta">e mais ${nf(l.length - 80)}</p>` : ''}`
+        ? `<h3>${title} (${l.length})</h3><p class="meta">${text}</p><ul class="du">${l.slice(0, 80).map(row).join('')}</ul>${l.length > 80 ? `<p class="meta">and more: ${nf(l.length - 80)}</p>` : ''}`
         : '';
-  return `${since}${part('Confira', 'Hooks, MCPs e peças de plugin que mudaram fora deste mapa. Se não foi você, leia antes de usar.', all.filter(alarming))}${part(
-    'Outras mudanças',
-    'Edições suas em outro programa, atualizações de plugin e peças removidas.',
+  return `${since}${part('Check', "Hooks, MCPs and plugin pieces that changed outside this map. If it wasn't you, read them before using them.", all.filter(alarming))}${part(
+    'Other changes',
+    'Your edits in another program, plugin updates and removed pieces.',
     all.filter(x => !alarming(x)),
-  )}<div class="acts"><button data-seen class="pri">Marcar como visto</button></div>`;
+  )}<div class="acts"><button data-seen class="pri">Mark as seen</button></div>`;
 };

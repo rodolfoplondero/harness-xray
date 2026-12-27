@@ -1,11 +1,11 @@
-/* ---- Importação ---- */
+/* ---- Import ---- */
 const msg = x => ($('msg').textContent = x);
 const imp = txt => {
   let raw;
   try {
     raw = JSON.parse(txt);
   } catch (e) {
-    return msg('JSON inválido: ' + e.message);
+    return msg('Invalid JSON: ' + e.message);
   }
   try {
     build(raw);
@@ -20,8 +20,8 @@ const imp = txt => {
     ok = 0;
   }
   msg(
-    `${G.nodes.length - 1} peças desenhadas.` +
-      (ok ? '' : ' Não coube no navegador: importe de novo na próxima visita.'),
+    `${G.nodes.length - 1} pieces drawn.` +
+      (ok ? '' : " It didn't fit in the browser: import it again on your next visit."),
   );
   scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
 };
@@ -37,13 +37,13 @@ const load = async (u, options) => {
   return r.json();
 };
 const pull = async (u, back) => {
-  if (G.repo && !back) return; // não troca o mapa do repositório enquanto a pessoa o vê
+  if (G.repo && !back) return; // does not replace the repository's map while the person is looking at it
   const j = await sweep(load(u, { cache: 'no-store' })),
     first = !live;
   live = true;
   build(j, !first && !back);
   if (first) base = clean(j);
-}; // no modo local, a base é o estado de quando a página abriu
+}; // in local mode, the baseline is the state when the page opened
 const home = async () => {
   if (LOCAL)
     try {
@@ -54,12 +54,11 @@ const home = async () => {
       live = false;
     }
   try {
-    session ??= await sweep(load('sessao.json'));
+    session ??= await sweep(load('session.json'));
     build(session);
     return true;
   } catch {
-    $('sub').textContent =
-      'Não foi possível carregar a sessão. Recarregue a página ou importe um harness.json.';
+    $('sub').textContent = "Couldn't load the session. Reload the page or import a harness.json.";
     return false;
   }
 };
@@ -67,7 +66,7 @@ $('reset').onclick = async () => {
   try {
     localStorage.removeItem(KEY);
   } catch {}
-  if (await home()) msg('Mostrando a sessão.');
+  if (await home()) msg('Showing the session.');
 };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => {
@@ -81,7 +80,7 @@ fetch('scan_harness.txt')
     return r.text();
   })
   .then(x => ($('code').textContent = x))
-  .catch(() => ($('code').textContent = 'Não carregou. Use o arquivo scan_harness.py enviado na conversa.'));
+  .catch(() => ($('code').textContent = "Didn't load. Use the scan_harness.py file in the repository."));
 $('cp').onclick = () => copy($('cp'), $('code').textContent);
 
 const size = () => {

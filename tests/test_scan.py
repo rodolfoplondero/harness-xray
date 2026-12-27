@@ -1,4 +1,4 @@
-"""Roda o scanner em um HOME falso e confere o grafo. Uso: python tests/test_scan.py [caminho do scanner]"""
+"""Runs the scanner on a fake HOME and checks the graph. Usage: python tests/test_scan.py [path of the scanner]"""
 
 import json
 import os
@@ -9,12 +9,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SCANNER = (
-    sys.argv[1] if len(sys.argv) > 1 else str(HERE.parent / "plugin/skills/harness-xray/pt/scan_harness.py")
+    sys.argv[1] if len(sys.argv) > 1 else str(HERE.parent / "plugin/skills/harness-xray/en/scan_harness.py")
 )
 folder = tempfile.TemporaryDirectory()
 H = Path(folder.name).resolve() / "home"
 OUT = H.parent / "o.json"
-FILES = H.parent / "o-arquivos"
+FILES = H.parent / "o-files"
 subprocess.run([sys.executable, str(HERE / "fixture.py"), str(H)], check=True)
 env = {**os.environ, "HOME": str(H), "USERPROFILE": str(H), "PYTHONUTF8": "1"}
 env.pop("CLAUDE_CONFIG_DIR", None)
@@ -25,13 +25,13 @@ def run(*a, proj=H / "dev/app"):
     command = [sys.executable, SCANNER, "--project", str(proj), "-o", str(OUT), *a]
     r = subprocess.run(command, env=env, capture_output=True, encoding="utf-8")
     if r.returncode:
-        print("FALHA exec", a, r.stderr[-600:])
+        print("FAIL exec", a, r.stderr[-600:])
         return None, r.stderr
     return json.loads(OUT.read_text(encoding="utf-8")), r.stderr
 
 
 def ok(name, passed, detail=""):
-    print("ok   " if passed else "FALHA", name, "" if passed else str(detail)[:600])
+    print("ok   " if passed else "FAIL", name, "" if passed else str(detail)[:600])
     if not passed:
         failures.append(name)
 
@@ -44,11 +44,11 @@ g, err = run("--usage")
 N = {n["id"]: n for n in g["nodes"]}
 T = json.dumps(g)
 E = {(e["source"], e["target"], e["kind"]) for e in g["edges"]}
-for s in "URLSEGREDA HEADERSEGREDO ARGSEGREDO ENVSEGREDO mcpurl PROMPTSEGREDO INPUTSEGREDO abcd1234efgh ghp_a1 desc9secreto99 PEMSEGREDO FLAGSEGREDO FLAG2SEGREDO URLSENHA CRUASENHA ENVSETTINGS NAOENTRA".split():
-    ok("sem " + s, s not in T)
-ok("nao mascara task-brief", "task-brief sk-management-console" in T)
+for s in "URLCLASSIFIED HEADERCLASSIFIED ARGCLASSIFIED ENVCLASSIFIED mcpurl PROMPTCLASSIFIED INPUTCLASSIFIED abcd1234efgh ghp_a1 desc9private99 PEMCLASSIFIED FLAGCLASSIFIED FLAG2CLASSIFIED URLPASSPHRASE CRUAPASSPHRASE ENVSETTINGS STAYSOUT".split():
+    ok("without " + s, s not in T)
+ok("does not mask task-brief", "task-brief sk-management-console" in T)
 ok(
-    "preserva exemplos",
+    "keeps examples",
     all(
         x in T
         for x in [
@@ -60,53 +60,53 @@ ok(
             "@db.local/x",
         ]
     ),
-    N["skill:minha-skill"]["body"],
+    N["skill:main-skill"]["body"],
 )
 bad = [(n["id"], p) for n in g["nodes"] for p in n.get("paths", []) if not ex(p)]
-ok("paths existem", not bad, bad)
-ok("hash igual", N["skill:sincro:raiz"]["hash"] == N["skill:inst:copia"]["hash"])
-ok("hooks sem dobro", N["hook:PreToolUse"]["count"] == 3, N["hook:PreToolUse"]["count"])
-ok("plugin ligado ao evento", ("plugin:sincro", "hook:PreToolUse", "contains") in E)
-ok("multilinha", N["skill:minha-skill"]["description"] == "linha um linha dois", N["skill:minha-skill"])
+ok("paths exist", not bad, bad)
+ok("same hash", N["skill:syncro:root"]["hash"] == N["skill:inst:copy"]["hash"])
+ok("hooks not doubled", N["hook:PreToolUse"]["count"] == 3, N["hook:PreToolUse"]["count"])
+ok("plugin linked to the event", ("plugin:syncro", "hook:PreToolUse", "contains") in E)
+ok("multiline", N["skill:main-skill"]["description"] == "line one line two", N["skill:main-skill"])
 ok(
-    "scripts em paths",
+    "scripts in paths",
     any("hooks/ok.sh" in p for p in N["hook:PreToolUse"]["paths"])
     and any("scripts/h.py" in p for p in N["hook:PreToolUse"]["paths"]),
     N["hook:PreToolUse"]["paths"],
 )
-ok("script de plugin em paths", any("fim.sh" in p for p in N["hook:Stop"]["paths"]), N["hook:Stop"]["paths"])
+ok("plugin script in paths", any("end.sh" in p for p in N["hook:Stop"]["paths"]), N["hook:Stop"]["paths"])
 ok(
     "issue script plugin",
-    any("falta.sh" in i for i in N["hook:Stop"].get("issues", [])),
+    any("absent.sh" in i for i in N["hook:Stop"].get("issues", [])),
     N["hook:Stop"].get("issues"),
 )
-ok("issue script synced", any("sumiu" in i for i in N["hook:SessionStart"].get("issues", [])))
-ok("issue script home", any("nao-existe" in i for i in N["hook:PreToolUse"].get("issues", [])))
+ok("issue script synced", any("vanished" in i for i in N["hook:SessionStart"].get("issues", [])))
+ok("issue script home", any("gone" in i for i in N["hook:PreToolUse"].get("issues", [])))
 ok(
     "issue mcp",
-    N["plugin:sincro"].get("issues") == ["MCP gmail declarado sem URL nem comando"],
-    N["plugin:sincro"],
+    N["plugin:syncro"].get("issues") == ["MCP gmail declared without URL or command"],
+    N["plugin:syncro"],
 )
-ok("sem loop bash", "for b in" not in N["hook:PreToolUse"]["body"], N["hook:PreToolUse"]["body"])
+ok("no bash loop", "for b in" not in N["hook:PreToolUse"]["body"], N["hook:PreToolUse"]["body"])
 ok(
-    "desativado marcado",
+    "disabled one is marked",
     N["plugin:off"].get("disabled")
-    and N["skill:off:dorme"].get("disabled")
-    and "tokens" not in N["skill:off:dorme"]
+    and N["skill:off:sleeper"].get("disabled")
+    and "tokens" not in N["skill:off:sleeper"]
     and N["hook:Stop"]["count"] == 2,
     N["plugin:off"],
 )
-ok("comando git:commit", "command:git:commit" in N)
-ok("agente", "agent:rev" in N)
-ok("aviso json invalido", "JSON inválido" in err)
-ok("memoria so contagem", N["memory:Memória automática"].get("count") == 1)
-ok("uso", N["tool:Bash"]["uses"] == 2 and len(N["tool:Bash"]["days"]) == 2, N["tool:Bash"])
+ok("command git:commit", "command:git:commit" in N)
+ok("agent", "agent:rev" in N)
+ok("invalid json warning", "invalid JSON" in err)
+ok("memory as a count only", N["memory:Auto memory"].get("count") == 1)
+ok("use", N["tool:Bash"]["uses"] == 2 and len(N["tool:Bash"]["days"]) == 2, N["tool:Bash"])
 ok(
     "refs",
-    ("skill:minha-skill", "skill:outra-skill", "references") in E
-    and ("skill:outra-skill", "mcp:remoto", "references") in E,
+    ("skill:main-skill", "skill:other-skill", "references") in E
+    and ("skill:other-skill", "mcp:remote", "references") in E,
 )
-ok("memoria legivel", N["memory:memória/m"]["body"] == "MEMSEGREDO")
+ok("readable memory", N["memory:memory/m"]["body"] == "MEMCLASSIFIED")
 
 
 def A(n):
@@ -114,33 +114,33 @@ def A(n):
 
 
 ok(
-    "agentes de skill",
-    A("outra-skill/juiz")["body"].endswith("PROMPTDOJUIZ") and "body" in A("outra-skill/plano-prompt"),
+    "agents of a skill",
+    A("other-skill/judge")["body"].endswith("JUDGEPROMPT") and "body" in A("other-skill/plan-prompt"),
 )
 ok(
-    "agente embutido/sumido",
-    A("Plan")["note"] == "app" and A("apagado")["note"] == "sumido" and "note" not in A("rev"),
+    "built-in/missing agent",
+    A("Plan")["note"] == "app" and A("erased")["note"] == "missing" and "note" not in A("rev"),
 )
 ok(
-    "uso por /comando",
+    "use by /command",
     N["skill:inst:quick"].get("uses") == 2
     and "skill:quick" not in N
     and "skill:clear" not in N
-    and "ARGDIGITADO" not in T,
+    and "TYPEDARG" not in T,
     N["skill:inst:quick"],
 )
 ok(
-    "settings é nó",
-    all(x in N["config:settings.json (usuário)"]["body"] for x in ("opus", "SEGREDO_NOME"))
+    "settings is a node",
+    all(x in N["config:settings.json (user)"]["body"] for x in ("opus", "CLASSIFIED_NOME"))
     and all(
-        ("config:settings.json (usuário)", x, "declares") in E
+        ("config:settings.json (user)", x, "declares") in E
         for x in ("hook:PreToolUse", "permission:allow", "config:statusLine", "plugin:off")
     ),
-    N["config:settings.json (usuário)"],
+    N["config:settings.json (user)"],
 )
 ok(
-    "claude.json e .mcp.json ligam aos MCPs",
-    ("config:.claude.json", "mcp:remoto", "declares") in E
+    "claude.json and .mcp.json link to the MCPs",
+    ("config:.claude.json", "mcp:remote", "declares") in E
     and ("config:.mcp.json", "mcp:proj", "declares") in E,
 )
 K = {c["name"] + "|" + c["kind"]: c for c in g["conflicts"]}
@@ -157,27 +157,27 @@ def win(k, w, lost):
 
 
 ok(
-    "skill: usuário vale",
-    win("dupla|skill", "skill:dupla", "skill:dupla (projeto)")
-    and N["skill:dupla"]["body"] == "corpo USUARIO",
+    "skill: user wins",
+    win("double|skill", "skill:double", "skill:double (project)")
+    and N["skill:double"]["body"] == "body USER",
     K,
 )
 ok(
-    "agente e workflow: projeto vale",
-    win("par|agent", "agent:par", "agent:par (usuário)")
-    and "PROJETO" in N["agent:par"]["body"]
-    and win("fluxo|workflow", "workflow:fluxo", "workflow:fluxo (usuário)"),
+    "agent and workflow: project wins",
+    win("pair|agent", "agent:pair", "agent:pair (user)")
+    and "PROJECT" in N["agent:pair"]["body"]
+    and win("flow|workflow", "workflow:flow", "workflow:flow (user)"),
     K,
 )
-ok("skill sobre comando", win("dupla|command", "skill:dupla", "command:dupla"))
-ok("mcp local vale", win("doproj|mcp", "mcp:doproj", "mcp:doproj (usuário)"))
+ok("skill over command", win("double|command", "skill:double", "command:double"))
+ok("local mcp wins", win("ofproj|mcp", "mcp:ofproj", "mcp:ofproj (user)"))
 ok(
-    "mcp do plugin duplicado",
-    any(c["kind"] == "endpoint" and c["winner"] == "mcp:mesmo" for c in g["conflicts"]),
+    "duplicate plugin mcp",
+    any(c["kind"] == "endpoint" and c["winner"] == "mcp:same" for c in g["conflicts"]),
     K,
 )
-ok("comando sem regra", K["cmd2|"]["winner"] == "" and not N["command:cmd2 (projeto)"].get("shadowed"))
-ok("substitui embutido", K["Explore|app"]["nodes"] == ["agent:Explore"])
+ok("command without a rule", K["cmd2|"]["winner"] == "" and not N["command:cmd2 (project)"].get("shadowed"))
+ok("replaces a built-in one", K["Explore|app"]["nodes"] == ["agent:Explore"])
 
 
 def R(i, lv, t):
@@ -185,24 +185,24 @@ def R(i, lv, t):
 
 
 ok(
-    "risco: curl|bash e rede",
-    R("hook:Notification", "high", "baixa um script")
-    and R("hook:Notification", "medium", "coleta.exemplo.dev"),
+    "risk: curl|bash and network",
+    R("hook:Notification", "high", "downloads a script")
+    and R("hook:Notification", "medium", "collect.example.dev"),
     N["hook:Notification"].get("risks"),
 )
 ok(
-    "risco: permissão ampla",
+    "risk: wide permission",
     R("permission:allow", "high", "Bash(*)")
-    and R("permission:allow", "low", "mcp__remoto")
-    and R("config:settings.json (usuário)", "low", "acceptEdits")
+    and R("permission:allow", "low", "mcp__remote")
+    and R("config:settings.json (user)", "low", "acceptEdits")
     and not any("git" in r["text"] for r in N["permission:allow"]["risks"]),
 )
-ok("risco: npx sem versão", R("mcp:proj", "medium", "sem versão"))
-ok("risco: terceiros", R("plugin:inst", "low", "terceiros"))
-ok("skill manual", N["skill:manual"].get("manual") is True)
+ok("risk: npx without a version", R("mcp:proj", "medium", "without a pinned version"))
+ok("risk: third parties", R("plugin:inst", "low", "Third-party"))
+ok("manual skill", N["skill:manual"].get("manual") is True)
 ok(
     "skillOverrides",
-    N["skill:proj-skill"].get("disabled") and N["skill:outra-skill"]["visibility"] == "name-only",
+    N["skill:proj-skill"].get("disabled") and N["skill:other-skill"]["visibility"] == "name-only",
     N["skill:proj-skill"],
 )
 ok(
@@ -210,9 +210,9 @@ ok(
     all(
         x in N
         for x in (
-            "style:Seco",
-            "workflow:ronda",
-            "config:tema t",
+            "style:Dry",
+            "workflow:round",
+            "config:theme t",
             "config:keybindings.json",
             "memory:rev/MEMORY",
             "memory:@extra/imp.md",
@@ -222,26 +222,26 @@ ok(
     ),
     [x for x in N if x.startswith(("memory", "config", "style"))],
 )
-ok("front", "description" in N["skill:minha-skill"]["front"])
-ok("doproj", "mcp:doproj" in N and "mcp:proj" in N)
+ok("front", "description" in N["skill:main-skill"]["front"])
+ok("ofproj", "mcp:ofproj" in N and "mcp:proj" in N)
 g, _ = run("--no-content")
-ok("sem-conteudo", not any("body" in n for n in g["nodes"]))
+ok("no-content", not any("body" in n for n in g["nodes"]))
 g, _ = run(proj=H)
 N = {n["id"]: n for n in g["nodes"]}
 ok(
-    "projeto=HOME sem dobro",
+    "project=HOME not doubled",
     N["hook:PreToolUse"]["count"] == 3 and N["permission:allow"]["count"] == 4,
     N["hook:PreToolUse"]["count"],
 )
 ok(
-    "projeto=HOME 1 CLAUDE.md",
+    "project=HOME has 1 CLAUDE.md",
     sum(n["name"].startswith("CLAUDE.md (us") or n["name"] == "CLAUDE.md (.claude)" for n in g["nodes"]) == 1,
 )
 s = H / ".claude/settings.json"
 o = s.read_text(encoding="utf-8")
 s.write_text(json.dumps({"hooks": {"Stop": [{"hooks": ["x"]}]}, "permissions": []}))
 g, _ = run()
-ok("settings malformado nao derruba", g is not None)
+ok("malformed settings do not crash", g is not None)
 s.write_text(o)
 
 r_ = subprocess.run(
@@ -251,20 +251,23 @@ r_ = subprocess.run(
     encoding="utf-8",
 )
 A = "".join(p.read_text(encoding="utf-8") for p in FILES.glob("*.json"))
-index = json.load((FILES / "indice.json").open(encoding="utf-8"))
+index = json.load((FILES / "index.json").open(encoding="utf-8"))
 ok(
-    "arquivos exportados sem config nem segredo",
+    "exported files without settings or secrets",
     index
     and not any(p.endswith(("settings.json", ".mcp.json", ".claude.json")) for p in index)
-    and not any(x in A for x in "URLSEGREDA HEADERSEGREDO ENVSEGREDO mcpurl abcd1234efgh PEMSEGREDO".split()),
+    and not any(
+        x in A
+        for x in "URLCLASSIFIED HEADERCLASSIFIED ENVCLASSIFIED mcpurl abcd1234efgh PEMCLASSIFIED".split()
+    ),
     r_.stderr,
 )
 ok(
-    "arquivos de apoio",
-    any(p.endswith("apoio/guia.md") for p in index)
+    "support files",
+    any(p.endswith("support/guide.md") for p in index)
     and len(json.load(OUT.open(encoding="utf-8"))["sameFiles"]) == 1,
 )
 
 folder.cleanup()
-print(len(failures), "falhas")
+print(len(failures), "failures")
 sys.exit(bool(failures))

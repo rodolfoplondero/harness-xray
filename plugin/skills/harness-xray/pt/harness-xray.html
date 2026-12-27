@@ -19,11 +19,11 @@
   --parietal: light-dark(#f7d57e, #75571a);
   --temporal: light-dark(#9fd0c4, #245a50);
   --occipital: light-dark(#b9b4e0, #4a437c);
-  --cerebelo: light-dark(#a9cdea, #28516f);
-  --tronco: light-dark(#d9c8b4, #5d4c3b);
-  --caloso: light-dark(#e9b7d3, #6d3f59);
-  --talamo: light-dark(#c6d38f, #4d5a26);
-  --amigdala: light-dark(#f3b27a, #7a4a1e);
+  --cerebellum: light-dark(#a9cdea, #28516f);
+  --brainstem: light-dark(#d9c8b4, #5d4c3b);
+  --callosum: light-dark(#e9b7d3, #6d3f59);
+  --thalamus: light-dark(#c6d38f, #4d5a26);
+  --amygdala: light-dark(#f3b27a, #7a4a1e);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -512,12 +512,12 @@ button:hover {
   padding: 24px max(3vw, 16px) 40px;
   container-type: inline-size;
 }
-[data-view='cartoes'] .board {
+[data-view='cards'] .board {
   display: block;
 }
-[data-view='cartoes'] .stage,
-[data-view='cartoes'] .bar:not(:has(select, [data-fresh], [data-app], [data-reach])),
-[data-view='cartoes'] .bar :is([data-k], .kx, small:has(.key:not(.pj))) {
+[data-view='cards'] .stage,
+[data-view='cards'] .bar:not(:has(select, [data-fresh], [data-app], [data-reach])),
+[data-view='cards'] .bar :is([data-k], .kx, small:has(.key:not(.pj))) {
   display: none;
 }
 #wires {
@@ -535,7 +535,7 @@ button:hover {
 #wires circle {
   fill: var(--bg);
 }
-/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço, --n a distância entre dois pulsos do fio */
+/* each layer is a dashed line with its tip at the same place: --l is the length of the dash, --n the distance between two pulses of the wire */
 #wires .go {
   --l: 0.1px;
   stroke: var(--hot);
@@ -907,13 +907,13 @@ button:hover {
   display: none;
 }
 @media (min-width: 861px) {
-  [data-view='mapa'] .gomap {
+  [data-view='map'] .gomap {
     display: none;
   }
-  .vw [data-v='lista'] {
+  .vw [data-v='list'] {
     display: none;
   }
-  [data-view='cartoes'] .side {
+  [data-view='cards'] .side {
     position: sticky;
     top: 0;
     height: 100vh;
@@ -1085,7 +1085,7 @@ dialog::backdrop {
   pointer-events: none;
   border: 1.5px solid var(--hot);
   border-radius: 50%;
-  /* anéis e cruz */
+  /* rings and cross */
   background:
     linear-gradient(var(--hot) 0 0) center / 1px 100% no-repeat,
     linear-gradient(var(--hot) 0 0) center / 100% 1px no-repeat,
@@ -1459,15 +1459,15 @@ button[aria-pressed='true'][data-cut] {
     flex: 1;
     padding: 0 8px;
   }
-  [data-view='lista'] .stage,
-  [data-view='lista'] .bar {
+  [data-view='list'] .stage,
+  [data-view='list'] .bar {
     display: none;
   }
-  [data-view='lista'] .ap {
+  [data-view='list'] .ap {
     display: flex;
     margin-top: 12px;
   }
-  :is([data-view='mapa'], [data-view='cartoes']) .side:not(.open) {
+  :is([data-view='map'], [data-view='cards']) .side:not(.open) {
     display: none;
   }
   dialog {
@@ -1483,7 +1483,7 @@ button[aria-pressed='true'][data-cut] {
   .df {
     padding-inline: 16px;
   }
-  /* os detalhes ficam no fluxo da página: abaixo do mapa ou no lugar dos cartões */
+  /* the details are in the page flow: below the map or in place of the cards */
   .board:has(~ .side.open) {
     display: none;
   }
@@ -1592,9 +1592,9 @@ button[aria-pressed='true'][data-cut] {
 <header class="top">
   <div><h1>harness-xray</h1><p id="sub"></p></div>
   <input id="q" type="search" placeholder="Buscar por nome, texto ou caminho" aria-label="Buscar nó">
-  <div class="vw" role="group" aria-label="Modo de exibição"><button data-v="lista" aria-pressed="true">Lista</button><button data-v="mapa" aria-pressed="false">Mapa</button><button data-v="cartoes" aria-pressed="false">Cartões</button></div>
+  <div class="vw" role="group" aria-label="Modo de exibição"><button data-v="list" aria-pressed="true">Lista</button><button data-v="map" aria-pressed="false">Mapa</button><button data-v="cards" aria-pressed="false">Cartões</button></div>
 </header>
-<main id="main" data-view="lista">
+<main id="main" data-view="list">
 <div class="bar" id="bar" role="group" aria-label="Filtros de conexão e período"></div>
 <div class="app">
   <div class="stage"><canvas id="cv" role="img" aria-label="Mapa com as peças do harness em cada área. A lista ao lado traz as mesmas peças."></canvas>
@@ -1629,93 +1629,95 @@ const $ = i => document.getElementById(i),
   c = cv.getContext('2d'),
   root = document.documentElement;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, x => '&#' + x.charCodeAt() + ';');
+// marks a word as interface text for tools/build.mjs; the second argument tells apart two translations
+const T = text => text;
 const calm = matchMedia('(prefers-reduced-motion:reduce)'),
   narrow = matchMedia('(max-width:860px)');
 
 const SCOPE = {
-  user: 'usuário',
-  project: 'projeto',
+  user: T("usuário"),
+  project: T("projeto"),
   local: 'local',
-  account: 'conta',
-  managed: 'organização',
+  account: T("conta"),
+  managed: "organização",
 };
 const LOBES = {
   frontal: {
-    name: 'Lobo frontal',
-    what: 'Skills e comandos',
-    why: 'planeja: como fazer cada coisa',
+    name: "Lobo frontal",
+    what: "Skills e comandos",
+    why: "planeja: como fazer cada coisa",
     types: ['skill', 'command'],
     at: [240, 92],
     d: 'M500 58C400 44 270 76 190 156C110 231 78 326 106 394C134 446 236 448 312 414C356 368 408 336 466 320C484 250 476 168 500 58Z',
     s: 'M210 206C260 186 270 236 320 216M150 326C200 296 230 346 280 321M340 116C330 166 380 176 370 226M330 336C350 296 390 306 410 266',
   },
   parietal: {
-    name: 'Lobo parietal',
-    what: 'Conectores MCP',
-    why: 'sente: liga o mundo externo',
+    name: "Lobo parietal",
+    what: "Conectores MCP",
+    why: "sente: liga o mundo externo",
     types: ['mcp'],
     at: [650, 66],
     d: 'M516 58C610 56 700 91 768 146C746 210 737 262 740 326C660 304 570 302 482 316C492 248 492 168 516 58Z',
     s: 'M560 116C590 156 560 196 600 226M650 126C640 176 700 186 690 236M530 276C580 256 610 292 660 270',
   },
   occipital: {
-    name: 'Lobo occipital',
-    what: 'Agentes e workflows',
-    why: 'observa: outros pontos de vista',
+    name: "Lobo occipital",
+    what: "Agentes e workflows",
+    why: "observa: outros pontos de vista",
     types: ['agent', 'workflow'],
     at: [848, 510],
     d: 'M782 160C860 213 912 298 906 388C902 446 868 480 818 486C780 478 757 440 754 400C746 320 757 238 782 160Z',
     s: 'M800 260C830 280 820 320 860 335M790 400C820 380 840 410 870 400',
   },
-  caloso: {
-    name: 'Corpo caloso',
+  callosum: {
+    name: "Corpo caloso",
     what: 'Plugins',
-    why: 'une: peças que chegam juntas',
+    why: "une: peças que chegam juntas",
     types: ['plugin'],
     at: [620, 332],
     d: 'M326 432C362 382 420 348 482 335C580 318 680 322 738 344C748 362 748 388 732 402C690 380 600 374 520 388C452 400 420 426 392 466C364 486 318 468 326 432Z',
     s: '',
   },
-  talamo: {
-    name: 'Tálamo',
-    what: 'Configurações',
-    why: 'ajusta: define como o conjunto funciona',
+  thalamus: {
+    name: "Tálamo",
+    what: "Configurações",
+    why: "ajusta: define como o conjunto funciona",
     types: ['config', 'style'],
     at: [590, 412],
     d: 'M474 446C530 402 650 394 712 418C740 436 728 474 688 488C620 512 520 520 474 502C450 488 454 460 474 446Z',
     s: '',
   },
-  amigdala: {
-    name: 'Amígdala',
-    what: 'Permissões',
-    why: 'protege: o que pode e o que não pode',
+  amygdala: {
+    name: "Amígdala",
+    what: "Permissões",
+    why: "protege: o que pode e o que não pode",
     types: ['permission'],
     at: [176, 552],
     d: 'M190 474C226 448 292 452 314 486C324 512 292 528 258 527C216 525 174 504 190 474Z',
     s: '',
   },
   temporal: {
-    name: 'Lobo temporal',
-    what: 'Memória',
-    why: 'lembra: contexto entre sessões',
+    name: "Lobo temporal",
+    what: "Memória",
+    why: "lembra: contexto entre sessões",
     types: ['memory'],
     at: [270, 632],
     d: 'M336 520C360 506 400 516 440 520C540 540 640 520 720 494C752 484 776 492 792 504C740 552 652 572 582 602C492 642 380 650 318 612C280 586 286 540 336 520Z',
     s: 'M352 560C430 545 490 570 560 540M420 605C500 590 560 560 640 545',
   },
-  cerebelo: {
-    name: 'Cerebelo',
-    what: 'Tools nativas',
-    why: 'executa: coordena o movimento',
+  cerebellum: {
+    name: "Cerebelo",
+    what: "Tools nativas",
+    why: "executa: coordena o movimento",
     types: ['tool'],
     at: [800, 716],
     d: 'M656 588C712 560 794 534 862 530C902 550 902 616 862 663C814 710 730 713 684 680C654 656 642 618 656 588Z',
     s: 'M682 608C750 583 806 568 880 568M678 638C750 623 814 608 886 604M704 672C760 663 814 648 866 640',
   },
-  tronco: {
-    name: 'Tronco',
+  brainstem: {
+    name: "Tronco",
     what: 'Hooks',
-    why: 'reflexo: age sem o modelo decidir',
+    why: "reflexo: age sem o modelo decidir",
     types: ['hook'],
     at: [556, 742],
     d: 'M556 632C586 620 614 608 640 598C626 638 646 674 672 692C678 720 680 748 676 776L590 776C594 732 582 682 556 632Z',
@@ -1723,39 +1725,39 @@ const LOBES = {
   },
 };
 const TYPE = {
-  core: 'Modelo',
+  core: "Modelo",
   plugin: 'Plugin',
   skill: 'Skill',
-  command: 'Comando',
-  mcp: 'Conector MCP',
-  memory: 'Memória',
-  agent: 'Agente',
-  tool: 'Tool nativa',
+  command: "Comando",
+  mcp: "Conector MCP",
+  memory: "Memória",
+  agent: T("Agente"),
+  tool: "Tool nativa",
   hook: 'Hook',
-  permission: 'Permissões',
-  config: 'Configuração',
-  style: 'Estilo de resposta',
+  permission: "Permissões",
+  config: "Configuração",
+  style: "Estilo de resposta",
   workflow: 'Workflow',
 };
 const KIND = {
-  contains: 'contém',
-  references: 'usa',
-  triggers: 'dispara',
-  governs: 'regula',
-  declares: 'declara',
-  usage: 'seguido por',
-  core: 'aciona',
+  contains: T("contém"),
+  references: "usa",
+  triggers: T("dispara"),
+  governs: "regula",
+  declares: T("declara"),
+  usage: "seguido por",
+  core: T("aciona", 'link'),
 };
 const NOTE = {
-  remoto: 'Servido por um servidor remoto. Não há arquivo local.',
-  app: 'Embutido no app. Não há arquivo local.',
-  memoria: 'Memória da sua conta no claude.ai. O caminho é de lá, não do disco.',
-  subagente: 'Prompt que a skill entrega a um subagente. Não aparece na lista de agentes do Claude Code.',
-  sumido:
-    'Aparece no histórico de uso, mas o scan não achou o arquivo. Pode ter sido apagado, ser de outro projeto ou vir embutido no Claude Code.',
-  nativa:
-    'A licença desta skill da Anthropic não permite copiar o texto para cá. Ele está no arquivo indicado, e o modo local (--serve) o abre.',
-  arquivo: 'Para ler o texto completo aqui, carregue o harness.json no fim da página.',
+  remote: "Servido por um servidor remoto. Não há arquivo local.",
+  app: "Embutido no app. Não há arquivo local.",
+  memory: "Memória da sua conta no claude.ai. O caminho é de lá, não do disco.",
+  subagent: "Prompt que a skill entrega a um subagente. Não aparece na lista de agentes do Claude Code.",
+  missing:
+    "Aparece no histórico de uso, mas o scan não achou o arquivo. Pode ter sido apagado, ser de outro projeto ou vir embutido no Claude Code.",
+  native:
+    "A licença desta skill da Anthropic não permite copiar o texto para cá. Ele está no arquivo indicado, e o modo local (--serve) o abre.",
+  file: "Para ler o texto completo aqui, carregue o harness.json no fim da página.",
 };
 const lobeOf = {},
   PATH = {};
@@ -1765,7 +1767,7 @@ for (const k in LOBES) {
 }
 const CORE = [424, 484];
 
-/* ---- Ícones: desenhos próprios de 24 × 24, só com traço. Nenhum usa a marca do serviço ---- */
+/* ---- Icons: our own 24 × 24 drawings, strokes only. None uses the brand of a service ---- */
 const ICON = {
   agent: 'M5 9H19V19H5ZM12 9V4M9 13V15M15 13V15',
   bolt: 'M13 2L5 14H11L10 22L19 10H13Z',
@@ -1806,7 +1808,7 @@ const ICON = {
   text: 'M4 6H20M4 11H20M4 16H13',
   tool: 'M4 6L10 12L4 18M12 18H20',
 };
-// o nome decide o ícone: vale a primeira regra que casar; sem regra, vale o ícone do tipo
+// the name decides the icon: the first matching rule wins; with no rule, the icon of the type
 const NAMED = [
   [/^re-/, 'loop'],
   [/review|critique|audit/, 'eye'],
@@ -1840,10 +1842,10 @@ const NAMED = [
   [/status|config|setup/, 'config'],
   [/engineer|code|git|develop|implement/, 'code'],
 ];
-const BADGE = /^(plugin|agent|mcp)$/; // peças que se reconhecem pelo ícone, mesmo com o mapa inteiro na tela
+const BADGE = /^(plugin|agent|mcp)$/; // pieces recognized by their icon, even with the whole map on screen
 const iconOf = n => {
   if (n.type === 'core') return '';
-  // agentes: vale o último trecho do nome, e o assunto em vez do olho, que no robô vira óculos
+  // agents: the last part of the name counts, and the subject instead of the eye, which becomes glasses on the robot
   const agent = n.type === 'agent',
     name = n.name
       .split(agent ? /[:/]/ : ':')
@@ -1865,7 +1867,7 @@ const icon = n =>
     ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n.icon]}"/>${ours(n) ? '<circle class="pj" cx="21" cy="3" r="3.5"/>' : ''}</svg>`
     : '';
 
-/* ---- Formato do mapa: o cérebro ou uma roda, com uma fatia por área ---- */
+/* ---- Map shape: the brain or a wheel, with one slice per area ---- */
 const SHAPE_KEY = 'harness-shape-v1',
   BRAIN = {
     core: [...CORE],
@@ -1874,15 +1876,15 @@ const SHAPE_KEY = 'harness-shape-v1',
   SLICES = [
     'frontal',
     'parietal',
-    'caloso',
+    'callosum',
     'occipital',
-    'cerebelo',
-    'tronco',
+    'cerebellum',
+    'brainstem',
     'temporal',
-    'amigdala',
-    'talamo',
+    'amygdala',
+    'thalamus',
   ];
-const tags = new Map(); // onde está o nome de cada área, no mapa
+const tags = new Map(); // where the name of each area is, on the map
 let shape = 'brain';
 try {
   if (localStorage.getItem(SHAPE_KEY) === 'wheel') shape = 'wheel';
@@ -1891,7 +1893,7 @@ try {
 const wheel = nodes => {
   const core = [500, 410],
     at = (r, a) => [core[0] + r * Math.cos(a), core[1] + r * Math.sin(a)],
-    // a fatia cresce com a contagem, mas nenhuma some ao lado de uma área enorme
+    // the slice grows with the count, but none disappears next to a huge area
     share = k => Math.max(1, nodes.length * 0.04, nodes.filter(n => lobeOf[n.type] === k).length) ** 0.72,
     total = SLICES.reduce((t, k) => t + share(k), 0),
     areas = {};
@@ -1930,11 +1932,11 @@ $('shapes').onclick = e => {
   fit();
 };
 
-/* ---- Apps: todos os agentes de código no mesmo mapa ---- */
+/* ---- Apps: every coding agent on the same map ---- */
 const APP = { claude: 'Claude Code', codex: 'Codex', copilot: 'GitHub Copilot' };
 const FIXED = Object.keys(APP);
-let app = ''; // filtro escolhido; vazio mostra todos
-// os demais agentes vêm no próprio scan, então um agente novo não exige mudar a página
+let app = ''; // chosen filter; empty shows all of them
+// the other agents come in the scan itself, so a new agent needs no change to the page
 const learnApps = raw => {
   for (const k of Object.keys(APP)) if (!FIXED.includes(k)) delete APP[k];
   const more = raw.apps && typeof raw.apps === 'object' ? Object.entries(raw.apps) : [];
@@ -1943,9 +1945,9 @@ const learnApps = raw => {
       APP[k] =
         String(label)
           .replace(/[^\p{L}\p{N} .,/()+-]/gu, '')
-          .slice(0, 40) || k; // o nome vira HTML
+          .slice(0, 40) || k; // the name becomes HTML
 };
-// tools que os hooks de cada app costumam vigiar; nos demais, as que o scan listou
+// tools that each app's hooks usually watch; for the others, the ones the scan listed
 const WATCHED = {
   claude: ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent'],
   codex: ['Bash', 'apply_patch', 'spawn_agent'],
@@ -1955,7 +1957,7 @@ const watchedTools = () => {
   const own = WATCHED[G.app] || G.main.filter(n => n.type === 'tool').map(n => n.called);
   return own.length ? own : ['*'];
 };
-// o mesmo evento muda de nome entre os apps
+// the same event has a different name in each app
 const eventOf = n =>
   n.plain
     .toLowerCase()
@@ -1964,7 +1966,7 @@ const eventOf = n =>
     .replace(/^(pre|post)tool$/, '$1tooluse');
 const onTool = n => n.type === 'hook' && /^p(re|ost)tooluse$/.test(eventOf(n)) && n.handlers.length;
 const allOf = l => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
-// deixa só o app escolhido e marca o app da análise: nota, custo e achados são sempre de um app só
+// keeps only the chosen app and marks the app under analysis: score, cost and findings always cover a single app
 const narrowTo = g => {
   const real = n => n.type !== 'tool' && n.note !== 'app';
   g.apps = Object.keys(APP).filter(k => g.nodes.some(n => real(n) && n.apps.includes(k)));
@@ -1987,13 +1989,13 @@ const narrowTo = g => {
   return g;
 };
 const appKeys = () => {
-  const l = [['', 'Todos'], ...G.apps.map(k => [k, APP[k]])];
+  const l = [['', T("Todos", 'apps')], ...G.apps.map(k => [k, APP[k]])];
   if (l.length > 5)
-    return `<select data-apps aria-label="App">${l.map(([k, x]) => `<option value="${k}"${app === k ? ' selected' : ''}>${x}</option>`).join('')}</select>`; // com muitos agentes, os botões tomariam a tela
+    return `<select data-apps aria-label="App">${l.map(([k, x]) => `<option value="${k}"${app === k ? ' selected' : ''}>${x}</option>`).join('')}</select>`; // with many agents, the buttons would take over the screen
   return l.map(([k, x]) => `<button data-app="${k}" aria-pressed="${app === k}">${x}</button>`).join('');
 };
 const appBar = () => (G.apps.length < 2 ? '' : `<small>App</small>${appKeys()}<span class="gap"></span>`);
-// na lista do celular a barra não aparece, então o filtro vai junto das abas
+// the bar is not shown in the phone list, so the filter goes next to the tabs
 const appTabs = () =>
   G.apps.length < 2 ? '' : `<div class="fl ap" role="group" aria-label="App">${appKeys()}</div>`;
 const pickApp = k => {
@@ -2004,7 +2006,7 @@ const appNote = () =>
   G.apps.length > 1 && !app
     ? `<p class="meta">A nota, os custos e os achados são do ${APP[G.app]}. Para ver os de outro app, escolha-o no alto.</p>`
     : '';
-// como mudar ou remover uma peça que não é do Claude Code
+// how to change or remove a piece that is not Claude Code's
 const elsewhere = n => {
   const k = n.apps[0],
     label = APP[k],
@@ -2016,12 +2018,12 @@ const elsewhere = n => {
       k === 'gemini'
         ? `Para desligar sem apagar:${cmd(`gemini extensions disable ${plug.called}`)}`
         : /^(codex|copilot)$/.test(k)
-          ? `Abra <code>${k === 'codex' ? '/plugins' : '/plugin'}</code> no ${k === 'codex' ? 'Codex' : 'Copilot'} para desligar ou remover.`
+          ? `${T("Abra", 'command')} <code>${k === 'codex' ? '/plugins' : '/plugin'}</code> ${T("no", 'app')} ${k === 'codex' ? 'Codex' : 'Copilot'} para desligar ou remover.`
           : `Desligue ou remova pelo ${label}, ou no arquivo ou pasta que aparece abaixo.`;
     return `${n === plug ? '' : `Faz parte do plugin ${esc(plug.called)}, que liga e desliga por inteiro. `}${how}`;
   }
   if (n.type === 'tool' || n.note === 'app')
-    return 'Vem embutido no app. Não há arquivo para editar ou excluir.';
+    return "Vem embutido no app. Não há arquivo para editar ou excluir.";
   if (n.apps.length > 1) return `${EDITS} A mudança vale para ${allOf(n.apps.map(a => APP[a]))}.`;
   if (n.type === 'skill' && k === 'codex')
     return `${EDITS} Para desligar sem apagar:${cmd(`[[skills.config]]\nname = "${x}"\nenabled = false`)}No Codex, isso vai no <code>~/.codex/config.toml</code>.`;
@@ -2034,27 +2036,27 @@ const elsewhere = n => {
   return EDITS;
 };
 
-/* ---- Escopo: o que é do usuário e o que é do projeto. Peças de plugin, da conta, da organização e do app não são de nenhum dos dois ---- */
-const REACH = { '': 'Tudo', user: 'Usuário', project: 'Projeto' };
-let reach = ''; // filtro escolhido; vazio mostra tudo
-const HOMES = /^~[\\/](\.|Documents[\\/]Cline|Cline[\\/])/; // cada agente guarda o que é seu em uma pasta oculta da home
+/* ---- Scope: what belongs to the user and what belongs to the project. Pieces from a plugin, the account, the organization or the app belong to neither ---- */
+const REACH = { '': T("Tudo", 'scope'), user: "Usuário", project: "Projeto" };
+let reach = ''; // chosen filter; empty shows everything
+const HOMES = /^~[\\/](\.|Documents[\\/]Cline|Cline[\\/])/; // each agent keeps its own things in a hidden folder in the home
 const under = (path, folder) =>
   !!folder && (path === folder || path.startsWith(folder + '/') || path.startsWith(folder + '\\'));
-// hooks, permissões, configurações e memórias não trazem escopo: vale a pasta de onde vêm
+// hooks, permissions, settings and memories carry no scope: the folder they come from decides
 const ownerOf = (path, { home, project }) => {
-  if (/[\\/](synced|plugins[\\/](cache|marketplaces)|installed-plugins)[\\/]/.test(path)) return ''; // vem da conta ou de um plugin
+  if (/[\\/](synced|plugins[\\/](cache|marketplaces)|installed-plugins)[\\/]/.test(path)) return ''; // comes from the account or from a plugin
   if (HOMES.test(project) && !under(path, home) && under(path, project)) return 'project';
-  if (HOMES.test(path) || under(path, home)) return /[\\/]projects[\\/]/.test(path) ? 'project' : 'user'; // a memória automática é deste projeto
+  if (HOMES.test(path) || under(path, home)) return /[\\/]projects[\\/]/.test(path) ? 'project' : 'user'; // auto memory belongs to this project
   if (under(path, project)) return 'project';
   const folder = path.replace(/[\\/][^\\/]*$/, '');
-  return folder && under(project, folder) ? 'project' : ''; // CLAUDE.md de uma pasta acima do projeto
+  return folder && under(project, folder) ? 'project' : ''; // CLAUDE.md in a folder above the project
 };
 const setReach = (g, raw) => {
   const at = { home: String(raw.scope?.home ?? ''), project: String(raw.scope?.project ?? '') },
     plugins = new Set(g.nodes.filter(n => n.type === 'plugin').map(n => n.id)),
     packed = new Set(g.edges.filter(e => e.kind === 'contains' && plugins.has(e.source)).map(e => e.target));
   for (const n of g.nodes) {
-    // o hook cita também os scripts que chama: quem o declara é o arquivo de configuração
+    // the hook also names the scripts it calls: the settings file is what declares it
     const declared = n.type === 'hook' ? n.paths.filter(p => /\.(json|toml)$/.test(p)) : [];
     n.from =
       plugins.has(n.id) || (packed.has(n.id) && n.type !== 'hook') || n.type === 'tool' || n.note === 'app'
@@ -2072,7 +2074,7 @@ const setReach = (g, raw) => {
 };
 const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
 const ours = n => G.mixed && n.from.includes('project');
-// quem o filtro esconde ainda aparece quando a escolha feita aponta para ele
+// a piece hidden by the filter still shows when the current choice points to it
 const visible = n => inReach(n) || !!on?.has(n);
 const reachKeys = () =>
   Object.entries(REACH)
@@ -2082,7 +2084,7 @@ const reachKeys = () =>
     )
     .join('');
 const reachBar = () => (G.repo ? '' : `<small>Escopo</small>${reachKeys()}<span class="gap"></span>`);
-// na lista do celular a barra não aparece, então o filtro vai junto das peças
+// the bar is not shown in the phone list, so the filter goes next to the pieces
 const reachTabs = () =>
   G.repo ? '' : `<div class="fl ap" role="group" aria-label="Escopo">${reachKeys()}</div>`;
 const pickReach = k => {
@@ -2095,12 +2097,12 @@ const pickReach = k => {
 };
 const reachNote = () =>
   reach
-    ? '<p class="meta">O filtro de escopo vale para o mapa, os cartões e a lista de peças. A nota e os achados são do harness inteiro.</p>'
+    ? "<p class=\"meta\">O filtro de escopo vale para o mapa, os cartões e a lista de peças. A nota e os achados são do harness inteiro.</p>"
     : '';
 
-/* ---- Grafo + layout ---- */
+/* ---- Graph + layout ---- */
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-let tab = 'resumo',
+let tab = 'summary',
   look = null,
   mark = null,
   kind = '',
@@ -2121,9 +2123,18 @@ const dated = o => {
   if (!o || typeof o !== 'object') return null;
   const l = Object.entries(o).filter(([d]) => /^\d{4}-\d\d-\d\d$/.test(d));
   return l.length ? Object.fromEntries(l) : null;
-}; // a data vira HTML: só passa no formato certo
+}; // the date becomes HTML: only the right format gets through
+// notes of a scan made up to version 1.7
+const OLD_NOTE = {
+  arquivo: 'file',
+  memoria: 'memory',
+  nativa: 'native',
+  remoto: 'remote',
+  subagente: 'subagent',
+  sumido: 'missing',
+};
 const clean = raw => {
-  if (!raw || !Array.isArray(raw.nodes) || !raw.nodes.length) throw Error('Falta a lista "nodes" no JSON.');
+  if (!raw || !Array.isArray(raw.nodes) || !raw.nodes.length) throw Error("Falta a lista \"nodes\" no JSON.");
   learnApps(raw);
   const seen = new Set(),
     num = v => (Number.isFinite(+v) ? +v : 0),
@@ -2136,12 +2147,12 @@ const clean = raw => {
     nodes.push({
       id: String(n.id),
       type: t,
-      // instruções que vários apps leem não levam o nome de um só
+      // instructions read by several apps do not carry the name of just one
       name: String((n.type === 'memory' && arr(n.apps).length > 1 && n.called) || (n.name ?? n.id)),
       description: String(n.description ?? ''),
       body: String(n.body ?? ''),
       front: String(n.front ?? ''),
-      note: String(n.note ?? ''),
+      note: OLD_NOTE[n.note] ?? String(n.note ?? ''),
       off: n.disabled === true,
       key: String(n.key ?? ''),
       vis: String(n.visibility ?? ''),
@@ -2180,7 +2191,7 @@ const clean = raw => {
         })),
     });
   }
-  if (!nodes.length) throw Error('Nenhum nó com tipo conhecido.');
+  if (!nodes.length) throw Error("Nenhum nó com tipo conhecido.");
   const edges = (Array.isArray(raw.edges) ? raw.edges : [])
     .filter(e => e && seen.has(String(e.source)) && seen.has(String(e.target)))
     .map(e => ({
@@ -2211,7 +2222,7 @@ const clean = raw => {
     same: arr(raw.sameFiles)
       .filter(Array.isArray)
       .map(g => g.map(String)),
-    title: String(raw.title || 'importado'),
+    title: String(raw.title || "importado"),
     repo:
       raw.repo && typeof raw.repo === 'object'
         ? {
@@ -2247,9 +2258,9 @@ const clean = raw => {
 };
 
 const spots = (path, n) => {
-  // Lloyd: n pontos bem distribuídos dentro do lobo
+  // Lloyd: n points spread evenly inside the lobe
   const pts = [],
-    tags = [LOBES.talamo, LOBES.caloso].map(l => [...l.at, l.what.length * 5]);
+    tags = [LOBES.thalamus, LOBES.callosum].map(l => [...l.at, l.what.length * 5]);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   for (let x = 40; x < 960; x += 8)
@@ -2286,7 +2297,7 @@ const short = n => {
   return n.type === 'agent' ? name.split('/').pop() : name;
 };
 const build = (raw, keep) => {
-  if (raw.repo && !keep) tab = 'resumo';
+  if (raw.repo && !keep) tab = 'summary';
   if (raw.repo && raw0 && !raw0.repo) mine0 = raw0;
   if (!raw.repo) mine0 = null;
   const g = narrowTo(clean(raw)),
@@ -2305,12 +2316,12 @@ const build = (raw, keep) => {
   G.nodes.unshift({
     id: 'core',
     type: 'core',
-    name: 'Modelo',
-    called: 'Modelo',
-    plain: 'Modelo',
+    name: "Modelo",
+    called: "Modelo",
+    plain: "Modelo",
     apps: G.apps,
     from: [],
-    description: 'Decide a cada turno qual skill, tool, conector ou agente acionar.',
+    description: "Decide a cada turno qual skill, tool, conector ou agente acionar.",
     body: '',
     front: '',
     note: '',
@@ -2346,7 +2357,7 @@ const build = (raw, keep) => {
   }
   layAreas(G.nodes);
   [byId.get('core').hx, byId.get('core').hy] = CORE;
-  for (const k of [...Object.keys(LOBES).filter(k => k !== 'caloso'), 'caloso']) {
+  for (const k of [...Object.keys(LOBES).filter(k => k !== 'callosum'), 'callosum']) {
     const ns = G.nodes.filter(n => lobeOf[n.type] === k);
     if (!ns.length) continue;
     const free = spots(PATH[k][0], ns.length);
@@ -2359,8 +2370,8 @@ const build = (raw, keep) => {
       });
       return free.splice(m, 1)[0];
     };
-    // as peças de um plugin ocupam uma região contígua em cada área
-    if (k !== 'caloso')
+    // the pieces of a plugin take a contiguous region in each area
+    if (k !== 'callosum')
       for (const kids of G.nodes
         .filter(n => n.type === 'plugin')
         .map(h =>
@@ -2384,7 +2395,7 @@ const build = (raw, keep) => {
           x.done = 1;
         }
       }
-    // o plugin fica no corpo caloso, na altura média das peças dele
+    // the plugin sits in the corpus callosum, at the average height of its pieces
     else {
       const mid = h => {
           const l = h.near.filter(n => n.hx);
@@ -2426,7 +2437,7 @@ const build = (raw, keep) => {
   $('sub').textContent =
     `${G.title}: ${G.nodes.length - 1} peças, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains').length} sinapses entre elas` +
     (tk
-      ? `, cerca de ${tk.toLocaleString('pt-BR')} tokens fixos no contexto${G.apps.length > 1 ? ` do ${APP[G.app]}` : ''}`
+      ? `, cerca de ${tk.toLocaleString("pt-BR")} tokens fixos no contexto${G.apps.length > 1 ? ` ${T("do", 'app')} ${APP[G.app]}` : ''}`
       : '');
   if (keep && was) sel = byId.get(was) || null;
   bar();
@@ -2436,7 +2447,7 @@ const build = (raw, keep) => {
     flow();
     return panel();
   }
-  // atualização ao vivo: mantém a rolagem, o que estava aberto e o campo em edição
+  // live update: keeps the scroll position, what was open and the field being edited
   const side = $('side'),
     y = side.scrollTop,
     open = [...side.querySelectorAll('details[open]>summary')].map(x => x.textContent.replace(/\d+/g, '')),
@@ -2458,14 +2469,14 @@ const since = () => {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
 };
 const usage = now => {
-  // recalcula uso e tamanho para o período escolhido
+  // recomputes use and size for the chosen period
   const s = since(),
     sum = o => Object.entries(o || {}).reduce((t, [d, n]) => (d >= s ? t + (+n || 0) : t), 0);
   for (const n of G.nodes) n.uses = s ? sum(n.days) : n.all;
   for (const e of G.edges) e.weight = s && e.kind === 'usage' ? sum(e.days) : e.all;
   const top = {};
   for (const n of G.nodes) top[n.type] = Math.max(1, top[n.type] || 0, n.uses);
-  G.top = top; // escala por tipo: senão o Bash achata todas as skills
+  G.top = top; // scale per type: otherwise Bash flattens every skill
   for (const n of G.nodes) {
     const m = top[n.type];
     n.R =
@@ -2484,20 +2495,20 @@ const usage = now => {
 };
 const shown = e => e.weight > 0 && (!kind || e.kind === kind);
 
-/* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
+/* ---- Pulses: light that runs along every visible connection, and stops by itself ---- */
 const PULSE = { trip: 2.4, card: 7.2, train: 3, pick: 7.2, tail: 0.07, steps: 6, most: 600, glow: 0.55 };
 let pulses = [],
   began = 0,
   ends = 0;
 const inert = () => calm.matches || inList() || onBoard();
 const CALLED = /^(skill|command|agent|workflow|plugin|mcp|tool)$/;
-// sentido do pulso: de quem chama para quem é chamado; sem chamada, de quem age para quem recebe
+// direction of the pulse: from the caller to the called; with no call, from the one that acts to the one that receives
 const course = ({ kind, a, b }) => {
-  if (kind === 'triggers') return [b, a]; // a tool roda e chama o hook que a vigia
-  if (kind === 'core' && !CALLED.test(b.type)) return [b, a]; // memória, configurações e hooks agem sobre o modelo
+  if (kind === 'triggers') return [b, a]; // the tool runs and calls the hook that watches it
+  if (kind === 'core' && !CALLED.test(b.type)) return [b, a]; // memory, settings and hooks act on the model
   return [a, b];
 };
-// todas as conexões pulsam; só em mapas enormes ficam as peças mais chamadas
+// every connection pulses; only on huge maps the most called pieces are kept
 const courses = edges =>
   [...edges]
     .sort((x, y) => course(y)[1].uses - course(x)[1].uses)
@@ -2506,7 +2517,7 @@ const courses = edges =>
 const fire = (list, seconds) => {
   pulses = [];
   if (inert()) return;
-  // vários por conexão, em ondas: cada onda sai e chega ao mesmo tempo em todas, perto ou longe
+  // several per connection, in waves: each wave leaves and arrives at the same time on all of them, near or far
   const train = Math.max(1, Math.min(PULSE.train, Math.floor(PULSE.most / list.length)));
   pulses = Array.from({ length: train }, (_, i) => ({ list, wait: i / train }));
   if (!list.length) return;
@@ -2520,7 +2531,7 @@ const along = ({ e, back }, u) => {
     w = 1 - u;
   return [w * w * e.a.x + 2 * w * u * x + u * u * e.b.x, w * w * e.a.y + 2 * w * u * y + u * u * e.b.y];
 };
-// um traço por faixa da cauda: o custo não cresce com o número de pulsos
+// one stroke per band of the tail: the cost does not grow with the number of pulses
 const drawPulses = (now, px) => {
   if (!pulses.length) return false;
   if (now >= ends || inert()) {
@@ -2529,12 +2540,12 @@ const drawPulses = (now, px) => {
   }
   const seconds = (now - began) / 1000,
     fade = PULSE.glow * Math.min(1, seconds / 0.2, (ends - now) / 300),
-    dot = (on ? 1.3 : 0.9) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
+    dot = (on ? 1.3 : 0.9) * px, // over a line that is already red, the head has to be larger to show
     points = [];
   const trips = (ends - began) / 1000 / PULSE.trip,
     waves = pulses.flatMap(({ list, wait }) => {
       const turn = seconds / PULSE.trip - wait;
-      // só sai a onda que ainda dá tempo de chegar
+      // a wave only leaves if it still has time to arrive
       return turn < 0 || Math.floor(turn) + wait + 1 > trips
         ? []
         : [{ list, u: (turn % 1) * (1 + PULSE.tail) }];
@@ -2557,7 +2568,7 @@ const drawPulses = (now, px) => {
     c.lineWidth = px * (2 - 0.2 * s);
     c.stroke(band);
   }
-  // halo em volta da cabeça de cada pulso, menor quando há muitos
+  // halo around the head of each pulse, smaller when there are many
   const discs = (r, color, alpha) => {
     const p = new Path2D();
     for (const [x, y] of points) {
@@ -2575,7 +2586,7 @@ const drawPulses = (now, px) => {
   return true;
 };
 
-/* ---- Vista: v é o que se vê, t é o alvo; o laço aproxima um do outro ---- */
+/* ---- View: v is what is seen, t is the target; the loop brings one closer to the other ---- */
 const v = { x: 0, y: 0, k: 1 },
   t = { x: 0, y: 0, k: 1 };
 let dim = 0,
@@ -2600,7 +2611,7 @@ const fit = now => {
   scale = Math.min(W / 930, H / 820);
   fling = null;
   const free = (H - 820 * scale) / 2,
-    up = W < 500 ? Math.min(28, free) : 0; // em tela estreita, os botões de baixo pedem espaço
+    up = W < 500 ? Math.min(28, free) : 0; // on a narrow screen, the bottom buttons need room
   Object.assign(t, { k: 1, x: (W - 1000 * scale) / 2, y: free - up + 4 * scale });
   if (now || calm.matches) jump();
   touch();
@@ -2608,7 +2619,7 @@ const fit = now => {
 };
 const touch = () => {
   cv.style.touchAction = t.k > 1.05 ? 'none' : 'pan-y';
-}; // com o cérebro inteiro à vista, o dedo ainda rola a página
+}; // with the whole brain in view, the finger still scrolls the page
 const zoom = (f, cx = W / 2, cy = H / 2, now) => {
   const k = Math.min(MAX, Math.max(0.8, t.k * f));
   f = k / t.k;
@@ -2646,7 +2657,7 @@ const colors = () => {
 };
 
 const physics = dt => {
-  // cada nó volta para casa por uma mola; vizinhos puxam uns aos outros
+  // each node returns home on a spring; neighbors pull each other
   let live = !!grab;
   const h = dt / 2;
   for (let q = 0; q < 2; q++)
@@ -2746,14 +2757,14 @@ const bend = e => {
     f = e.kind === 'contains' ? 0 : 0.28;
   return [mx + (CORE[0] - mx) * f, my + (CORE[1] - my) * f];
 };
-// 0 com o mapa inteiro à vista, 1 de perto: as linhas de cada peça só aparecem ao tocar ou aproximar
+// 0 with the whole map in view, 1 up close: the lines of each piece only show on touch or zoom
 const closeUp = () => Math.max(0, Math.min(1, (v.k - 1.5) * 2.5));
 const curve = (p, e) => {
   p.moveTo(e.a.x, e.a.y);
   p.quadraticCurveTo(...bend(e), e.b.x, e.b.y);
 };
 let dpr = 1;
-// raio desenhado: quem tem ícone próprio nunca fica pequeno demais para reconhecer
+// drawn radius: a piece with its own icon never gets too small to recognize
 const radius = (n, px) => Math.max(n.r, BADGE.test(n.type) ? 7.5 * px : 0) * (n === sel ? 1.35 : 1);
 const faces = {};
 const drawRobot = (n, f) => {
@@ -2779,7 +2790,7 @@ const drawIcon = (n, px) => {
   const f = r / 17.5;
   c.save();
   if (n.type === 'agent' && !n.off && r > 17 * px) {
-    drawRobot(n, r / 42); // de perto, há espaço para o robô inteiro
+    drawRobot(n, r / 42); // up close, there is room for the whole robot
     c.restore();
     return;
   }
@@ -2808,7 +2819,7 @@ const draw = (ease, now) => {
     c.stroke(PATH[l][1]);
   }
   const detail = closeUp();
-  // arestas em poucos traços: um por estilo
+  // edges in few strokes: one per style
   const weak = new Path2D(),
     mid = new Path2D(),
     hot = new Path2D(),
@@ -2866,7 +2877,7 @@ const draw = (ease, now) => {
       c.stroke();
     }
   }
-  // anel cheio: declaração quebrada; tracejado: texto duplicado ou parecido
+  // solid ring: broken declaration; dashed: duplicate or similar text
   c.strokeStyle = C.hot;
   c.lineWidth = 2 * px;
   for (const n of G.by) {
@@ -2895,12 +2906,12 @@ const wide = (s, f) => {
   }
   return w;
 };
-// a largura medida antes de a fonte chegar não vale mais
+// the width measured before the font arrived is no longer valid
 document.fonts.addEventListener('loadingdone', () => {
   widths.clear();
   wake();
 });
-// pontos dentro de uma área, em grade
+// points inside an area, on a grid
 const grid = path => {
   const out = [];
   c.save();
@@ -2910,12 +2921,12 @@ const grid = path => {
   c.restore();
   return out;
 };
-// de perto, o nome da área anda para a parte dela que está na tela, sem cobrir outro nome
+// up close, the name of the area moves to the part of it that is on screen, without covering another name
 const tagSpot = (q, k, half, up, h, box, ease) => {
   if (!tags.has(q)) tags.set(q, { all: grid(PATH[q][0]), at: null });
   const tag = tags.get(q),
     [ax, ay] = LOBES[q].at,
-    foot = H - 72, // os botões do mapa ficam embaixo
+    foot = H - 72, // the map buttons sit at the bottom
     fits = ([mx, my]) => {
       const x = mx * k + v.x,
         y = my * k + v.y;
@@ -2988,7 +2999,7 @@ const labels = (k, ease) => {
       c.restore();
     }
   }
-  // nome nenhum cobre o ícone de outra peça
+  // no name covers the icon of another piece
   for (const n of G.nodes) {
     if (!BADGE.test(n.type) || !visible(n) || (on && !on.has(n))) continue;
     const r = radius(n, 1 / k) * k * 0.8,
@@ -3007,7 +3018,7 @@ const labels = (k, ease) => {
             ? 40
             : n.uses
               ? 10 + n.uses / G.top[n.type]
-              : n.links.length / 9) + (n.la > 0.3 ? 0.4 : 0); // quem já está visível tem preferência: evita piscar
+              : n.links.length / 9) + (n.la > 0.3 ? 0.4 : 0); // a name that is already visible has priority: avoids flicker
   const crowd = G.count[reach];
   for (const n of [...G.nodes].sort((a, b) => pr(b) - pr(a))) {
     let ok = visible(n) && (!on || on.has(n));
@@ -3045,8 +3056,8 @@ const labels = (k, ease) => {
   return live;
 };
 
-/* ---- Seleção ---- */
-// conexões em destaque na seleção atual
+/* ---- Selection ---- */
+// connections highlighted in the current selection
 const lit = e =>
   shown(e) &&
   visible(e.a) &&
@@ -3057,7 +3068,7 @@ const lit = e =>
       !hits &&
       (lobeSel ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel) : !!kind));
 let lit0 = '';
-// na seleção, pulsam as conexões dela
+// in a selection, its connections pulse
 const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.pick);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
@@ -3085,18 +3096,18 @@ const focus = () => {
   }
   wake();
 };
-const inList = () => narrow.matches && $('main').dataset.view === 'lista';
-// no celular quem rola é a página; no desktop, o painel ao lado
+const inList = () => narrow.matches && $('main').dataset.view === 'list';
+// on the phone the page scrolls; on the desktop, the panel beside the map
 const place = () => (narrow.matches ? scrollY : $('side').scrollTop);
 const putBack = y => {
   if (narrow.matches) scrollTo(0, y);
   else $('side').scrollTop = y;
 };
-// no celular, os detalhes ficam abaixo do mapa: a página sobe até ele, e o resto se lê rolando
+// on the phone, the details sit below the map: the page scrolls up to it, and the rest is read by scrolling
 const reveal = () => {
   $('side').scrollTop = 0;
   if (!narrow.matches) return;
-  if ($('main').dataset.view === 'mapa')
+  if ($('main').dataset.view === 'map')
     document.querySelector('.stage').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
   else $('side').scrollIntoView();
 };
@@ -3108,7 +3119,7 @@ const pick = n => {
   panel();
   reveal();
   if (inList() || onBoard()) return;
-  // leva o nó para a parte visível, sem mudar o zoom
+  // brings the node into the visible part, without changing the zoom
   const k = scale * t.k,
     sx = n.hx * k + t.x,
     sy = n.hy * k + t.y;
@@ -3142,11 +3153,11 @@ const back = () => {
   panel();
   if (t.k <= 1.2) fit();
   putBack(back0);
-}; // volta à lista de onde a peça foi aberta
-// no desktop, o mapa ocupa o lugar da lista, que fica sempre ao lado
+}; // back to the list the piece was opened from
+// on the desktop, the map takes the place of the list, which is always beside it
 const pressed = () => {
   const k = $('main').dataset.view,
-    shownAs = !narrow.matches && k === 'lista' ? 'mapa' : k;
+    shownAs = !narrow.matches && k === 'list' ? 'map' : k;
   for (const b of document.querySelectorAll('.vw button'))
     b.setAttribute('aria-pressed', b.dataset.v === shownAs);
 };
@@ -3158,13 +3169,13 @@ const view = k => {
   size();
   board();
   panel();
-  if (k === 'mapa') flow();
-  if (k === 'mapa' && sel) pick(sel);
-  else if (k === 'mapa') document.querySelector('.vw').scrollIntoView();
+  if (k === 'map') flow();
+  if (k === 'map' && sel) pick(sel);
+  else if (k === 'map') document.querySelector('.vw').scrollIntoView();
 };
 
-/* ---- Ficha: o que a peça faz, quando entra e quando não entra, com o texto do próprio arquivo ---- */
-// campos simples do frontmatter; listas em YAML viram texto separado por vírgula
+/* ---- Sheet: what the piece does, when it applies and when it does not, in the file's own words ---- */
+// simple frontmatter fields; YAML lists become comma-separated text
 const fields = front => {
   const all = {};
   let key = '';
@@ -3181,11 +3192,11 @@ const LIMIT =
   /^(do not|don['’]t|never|not (for|if|when|a)\b|skip\b|avoid\b|however\b.*\b(instead|do not|don['’]t)|não\b|nunca\b)/i;
 const ENTRY =
   /^(when|whenever|quando|sempre que|triggers?\b|acion)|\b(also |always |must )?use (only|this|it|when|whenever|for|if|after|before|proactively|any time)\b|\buse (quando|para|sempre|ao)\b|\b(trigger (with|on|when|especially)|read this (skill )?(before|first)|before (any|the first)|when (the user|they|you|asked|building|creating|working)|antes de)\b/i;
-// cada frase da descrição vai para uma das três partes; a separação é por palavras-chave
+// each sentence of the description goes to one of the three parts; keywords decide which
 const roles = n => {
   const out = { does: [], when: [], not: [] },
     text =
-      n.note === 'subagente' ? '' : [n.description, fields(n.front).when_to_use].filter(Boolean).join('\n');
+      n.note === 'subagent' ? '' : [n.description, fields(n.front).when_to_use].filter(Boolean).join('\n');
   if (!text) out.does.push(n.description);
   for (const raw of text.split(/(?<=[.!?])(?<!\b(?:e\.g|i\.e|vs|etc|ex)\.)\s+(?=[A-ZÀ-Ý"“(])|\n+/)) {
     const s = raw.trim();
@@ -3194,7 +3205,7 @@ const roles = n => {
   return out;
 };
 const SHEET = /^(skill|agent|command)$/;
-const NOTED = /^(app|subagente|sumido|remoto)$/; // o texto destas é do scanner, não de um arquivo: nada a cobrar
+const NOTED = /^(app|subagent|missing|remote)$/; // the text of these comes from the scanner, not from a file: nothing to ask for
 const judged = n => SHEET.test(n.type) && n.description && !NOTED.test(n.note);
 const silent = n =>
   judged(n) && n.type !== 'command' && n.vis !== 'user-invocable-only' && !n.manual && !roles(n).when.length;
@@ -3205,21 +3216,21 @@ const sheet = n => {
     none = why => `<b class="no">Não declara.</b> ${why}`,
     text = list => list.map(esc).join(' '),
     by = n.manual || n.vis === 'user-invocable-only' || n.type === 'command';
-  return `<dl class="sheet">${row('O que faz', text(p.does))}${row(
-    'Quando entra',
+  return `<dl class="sheet">${row("O que faz", text(p.does))}${row(
+    "Quando entra",
     text(p.when) ||
       (judged(n) &&
         (by
-          ? 'Quando você chama, por /comando.'
-          : none('O modelo decide pela descrição. Sem isto, ele pode não chamar a peça.'))),
-  )}${row('Quando não entra', text(p.not) || (judged(n) && !by && none('Sem limite, ela pode entrar em pedidos de outra peça.')))}${
+          ? "Quando você chama, por /comando."
+          : none("O modelo decide pela descrição. Sem isto, ele pode não chamar a peça."))),
+  )}${row("Quando não entra", text(p.not) || (judged(n) && !by && none("Sem limite, ela pode entrar em pedidos de outra peça.")))}${
     n.type === 'agent'
-      ? row('Só pode usar', esc(f.tools || ''))
-      : row('Usa sem pedir permissão', esc(f['allowed-tools'] || ''))
-  }${row('Não pode usar', esc(f.disallowedTools || f['disallowed-tools'] || ''))}${row('Modelo', esc(f.model || ''))}</dl>`;
+      ? row("Só pode usar", esc(f.tools || ''))
+      : row("Usa sem pedir permissão", esc(f['allowed-tools'] || ''))
+  }${row("Não pode usar", esc(f.disallowedTools || f['disallowed-tools'] || ''))}${row("Modelo", esc(f.model || ''))}</dl>`;
 };
 
-/* ---- Galeria: um robô por agente. O acessório diz o assunto, a cor diz a família e os óculos marcam quem revisa ---- */
+/* ---- Gallery: one robot per agent. The accessory tells the subject, the color tells the family and the glasses mark a reviewer ---- */
 const reviews = n => /review|critique|audit/.test(n.name.split(/[:/]/).pop());
 const hueOf = n => {
   if (reviews(n)) return 'occipital';
@@ -3241,7 +3252,7 @@ const robot = n =>
 const gallery = list =>
   `<div class="gal">${list
     .map(n => {
-      const from = n.note === 'subagente' && n.name.replace(/\/[^/]*$/, ''),
+      const from = n.note === 'subagent' && n.name.replace(/\/[^/]*$/, ''),
         line = from
           ? `Subagente de ${esc(from.split(':').pop())}`
           : esc(roles(n).does[0] || n.description || '');
@@ -3250,25 +3261,25 @@ const gallery = list =>
     .join('')}</div>`;
 const agentTab = () => {
   const list = G.nodes.filter(n => inReach(n) && n.type === 'agent').sort((a, b) => b.uses - a.uses);
-  return `<div class="det"><h2 class="sec">${pl(list.length, 'agente', 'agentes')}</h2><p class="meta">O acessório mostra o assunto, a cor mostra a família, e os óculos marcam quem revisa.</p>${gallery(list)}</div>`;
+  return `<div class="det"><h2 class="sec">${pl(list.length, "agente", "agentes")}</h2><p class="meta">O acessório mostra o assunto, a cor mostra a família, e os óculos marcam quem revisa.</p>${gallery(list)}</div>`;
 };
 
-/* ---- Conexões: o trecho original que liga uma peça à outra. As regras são as mesmas do scanner ---- */
+/* ---- Connections: the original passage that links one piece to another. The rules are the scanner's ---- */
 const literal = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// como a peça n pode ser citada no texto de outra; do sinal mais claro para o mais fraco
+// how piece n may be mentioned in the text of another; from the clearest sign to the weakest
 const citedAs = n => {
   const name = literal(n.plain),
     last = n.plain.split(/[:/]/).pop();
   if (n.type === 'mcp') return [`mcp__${name}__[\\w-]*`, `(?<![\\w-])${name}(?![\\w-])`];
   if (n.type === 'tool') return [`\`${name}\``, `\\b${name}(?= tool\\b|\\()`, `\\b${name}\\b`];
   if (!SHEET.test(n.type)) return [`(?<![\\w-])${name}(?![\\w-])`];
-  // nome de uma palavra só, sem o prefixo do plugin, daria falso positivo
+  // a one-word name, without the plugin prefix, would give false positives
   return [
     `(?<![\\w:-])${name}(?![\\w-])`,
     last.includes('-') ? `(?<![\\w-])${literal(last)}(?![\\w-])` : `(?<![\\w-])${literal(last)}\\.md\\b`,
   ];
 };
-// divide o texto em parágrafos, itens, linhas de tabela e código, cada um com o título acima dele
+// splits the text into paragraphs, items, table rows and code, each with the heading above it
 const blocks = text => {
   const out = [];
   let title = '',
@@ -3299,7 +3310,7 @@ const blocks = text => {
   }
   return out;
 };
-const AROUND = 3; // linhas de código em volta da citação
+const AROUND = 3; // lines of code around the mention
 const quotes = (from, to) => {
   for (const text of [from.body, from.front || from.description]) {
     if (!text) continue;
@@ -3318,7 +3329,7 @@ const quotes = (from, to) => {
   }
   return [];
 };
-// hooks: o comando de cada bloco, com o dono e o matcher que o scan anotou
+// hooks: the command of each block, with the owner and the matcher noted by the scan
 const handlers = (hook, fits) =>
   hook.body
     .split(/^(?=### )/m)
@@ -3346,11 +3357,11 @@ const proof = e => {
 };
 const missing = ({ a, b }) =>
   a.note === 'app' || a.type === 'tool'
-    ? 'A ligação faz parte do app. Não há arquivo para citar.'
+    ? "A ligação faz parte do app. Não há arquivo para citar."
     : a.body
       ? `O texto lido no scan não cita ${b.label} pelo nome. A ligação pode vir de um script ou de outro arquivo da pasta.`
-      : 'O texto desta peça não veio no scan, então não há trecho para mostrar.';
-let cited = []; // trechos na tela, para abrir o arquivo no ponto certo
+      : "O texto desta peça não veio no scan, então não há trecho para mostrar.";
+let cited = []; // passages on screen, to open the file at the right spot
 const quote = q => {
   const marked = q.rule ? q.text.replace(new RegExp(q.rule, 'g'), '\ue000$&\ue001') : q.text,
     html = (q.code ? esc(marked) : inline(marked)).replace(/\ue000/g, '<mark>').replace(/\ue001/g, '</mark>');
@@ -3362,19 +3373,19 @@ const interaction = (o, e) => {
     [first, ...rest] = found;
   return `<div class="ix">${btn(o)}${first ? quote(first) : `<p class="meta">${esc(missing(e))}</p>`}${
     rest.length
-      ? `<details><summary>${pl(rest.length, 'outro trecho', 'outros trechos')}</summary>${rest.map(quote).join('')}</details>`
+      ? `<details><summary>${pl(rest.length, "outro trecho", "outros trechos")}</summary>${rest.map(quote).join('')}</details>`
       : ''
   }</div>`;
 };
 const REVERSE = {
-  contains: 'faz parte de',
-  references: 'usado por',
-  triggers: 'disparado por',
-  governs: 'regulado por',
-  declares: 'declarado em',
-  usage: 'precedido por',
+  contains: "faz parte de",
+  references: "usado por",
+  triggers: "disparado por",
+  governs: "regulado por",
+  declares: "declarado em",
+  usage: "precedido por",
 };
-// um grupo por tipo e sentido; pasta e sequência de uso não têm texto, então ficam só os nomes
+// one group per kind and direction; folder and usage sequence have no text, so only the names remain
 const interactions = n => {
   cited = [];
   const groups = new Map();
@@ -3388,7 +3399,7 @@ const interactions = n => {
     groups.get(key).list.push([out ? e.b : e.a, e]);
   }
   if (!groups.size) return '';
-  return `<section class="ixs"><h2 class="sec">Como interage</h2>${[...groups.values()].some(g => !g.plain) ? '<p class="meta">Toque em um trecho para abrir o texto completo nele.</p>' : ''}${[
+  return `<section class="ixs"><h2 class="sec">Como interage</h2>${[...groups.values()].some(g => !g.plain) ? "<p class=\"meta\">Toque em um trecho para abrir o texto completo nele.</p>" : ''}${[
     ...groups.values(),
   ]
     .sort((x, y) => x.plain - y.plain)
@@ -3410,7 +3421,7 @@ const interactions = n => {
     })
     .join('')}</section>`;
 };
-// abre o texto completo e rola até o trecho
+// opens the full text and scrolls to the passage
 const bare = s => s.replace(/[\s`*_#>|[\]()-]/g, '');
 const openAt = async q => {
   await openDoc(q.from);
@@ -3425,7 +3436,7 @@ const openAt = async q => {
   box.scrollTop += at.getBoundingClientRect().top - box.getBoundingClientRect().top + within - 60;
 };
 
-/* ---- Painel leitor ---- */
+/* ---- Reading panel ---- */
 const inline = s =>
   s
     .split(/(`[^`]+`)/)
@@ -3438,15 +3449,15 @@ const inline = s =>
     )
     .join('');
 const md = src => {
-  // markdown mínimo; tudo passa por esc antes de virar HTML
+  // minimal markdown; everything goes through esc before it becomes HTML
   const out = [];
-  let para = [],
+  let paragraph = [],
     list = [],
     code = null;
   const end = () => {
-    if (para.length) out.push(`<p>${inline(para.join(' '))}</p>`);
+    if (paragraph.length) out.push(`<p>${inline(paragraph.join(' '))}</p>`);
     if (list.length) out.push(`<ul>${list.map(x => `<li>${inline(x)}</li>`).join('')}</ul>`);
-    para = [];
+    paragraph = [];
     list = [];
   };
   for (const l of src.split('\n')) {
@@ -3477,13 +3488,13 @@ const md = src => {
       end();
       out.push(`<h4>${inline(h[1])}</h4>`);
     } else if (i) {
-      if (para.length) end();
+      if (paragraph.length) end();
       list.push(i[1]);
     } else if (!l.trim() || /^\s*([-*_])\1{2,}\s*$/.test(l)) end();
     else if (list.length && /^\s/.test(l)) list[list.length - 1] += ' ' + l.trim();
     else {
       if (list.length) end();
-      para.push(l.trim());
+      paragraph.push(l.trim());
     }
   }
   if (code) out.push(`<pre><code>${esc(code.t.join('\n'))}</code></pre>`);
@@ -3501,11 +3512,11 @@ const editor = p => {
 };
 const btn = (n, x = '') => `<button data-id="${esc(n.id)}">${icon(n)}${esc(n.name)}${x}</button>`;
 const cmd = x => `<div class="cmd"><code>${esc(x)}</code><button data-cp="${esc(x)}">Copiar</button></div>`;
-const EDITS = 'Abra o arquivo aqui no modo local (<code>--serve</code>) para editar.',
+const EDITS = "Abra o arquivo aqui no modo local (<code>--serve</code>) para editar.",
   LOCALDEL =
-    'Abra o arquivo aqui no modo local (<code>--serve</code>) para editar, mover entre usuário e projeto ou excluir.';
+    "Abra o arquivo aqui no modo local (<code>--serve</code>) para editar, mover entre usuário e projeto ou excluir.";
 const how = n => {
-  // como modificar ou remover cada tipo, segundo a documentação do Claude Code
+  // how to change or remove each type, according to the Claude Code documentation
   if (!n.apps.includes('claude')) return elsewhere(n);
   const plug =
       n.type === 'plugin'
@@ -3514,25 +3525,25 @@ const how = n => {
     nm = n.called;
   const synced = p => p.key.endsWith('@synced') || p.paths.some(x => x.includes('/synced/'));
   if (n.hid && !plug)
-    return 'Outra peça de mesmo nome vale no lugar desta. Renomeie uma delas, mova ou exclua a que não usa, no modo local (<code>--serve</code>).';
+    return "Outra peça de mesmo nome vale no lugar desta. Renomeie uma delas, mova ou exclua a que não usa, no modo local (<code>--serve</code>).";
   if (plug && n.type !== 'hook' && n.type !== 'mcp') {
     const key =
       plug.key || (synced(plug) && plug.type === 'plugin' ? plug.name.replace(/ .*/, '') + '@synced' : '');
     if (/anthropic-skills/.test(plug.name))
-      return 'Vem da sua conta. Ligue ou desligue em claude.ai, nas configurações de skills. Editar a cópia local não adianta: ela é sincronizada de novo.';
-    return `${n === plug ? '' : `Faz parte do plugin ${esc(plug.name)}, que liga e desliga por inteiro. `}${plug.off ? 'Está desativado. Para voltar a usar:' : 'Para parar de usar sem apagar:'}${key ? cmd(`claude plugin ${plug.off ? 'enable' : 'disable'} ${key}`) : ' use <code>/plugin</code>.'}${n === plug ? '' : 'Mudanças no arquivo se perdem quando o plugin atualiza.'}`;
+      return "Vem da sua conta. Ligue ou desligue em claude.ai, nas configurações de skills. Editar a cópia local não adianta: ela é sincronizada de novo.";
+    return `${n === plug ? '' : `Faz parte do plugin ${esc(plug.name)}, que liga e desliga por inteiro. `}${plug.off ? "Está desativado. Para voltar a usar:" : "Para parar de usar sem apagar:"}${key ? cmd(`claude plugin ${plug.off ? 'enable' : 'disable'} ${key}`) : ' use <code>/plugin</code>.'}${n === plug ? '' : "Mudanças no arquivo se perdem quando o plugin atualiza."}`;
   }
   switch (n.type) {
     case 'skill':
-      if (n.note === 'nativa' || !n.paths.length)
+      if (n.note === 'native' || !n.paths.length)
         return `Para esconder, ponha em settings.json:${cmd(`"skillOverrides": {"${nm}": "off"}`)}`;
       return `${LOCALDEL} Para desligar sem apagar, ponha em settings.json:${cmd(`"skillOverrides": {"${nm}": "off"}`)}`;
     case 'agent':
-      if (n.note === 'subagente') return 'É um texto interno da skill. Edite o arquivo da skill.';
+      if (n.note === 'subagent') return "É um texto interno da skill. Edite o arquivo da skill.";
       if (n.note === 'app')
         return `Não tem arquivo para editar ou excluir. Para bloquear, ponha em permissions.deny:${cmd(`Agent(${nm})`)}`;
-      return n.note === 'sumido'
-        ? 'O arquivo não existe mais. O nó some quando o histórico de uso expirar.'
+      return n.note === 'missing'
+        ? "O arquivo não existe mais. O nó some quando o histórico de uso expirar."
         : LOCALDEL;
     case 'command':
     case 'style':
@@ -3545,23 +3556,23 @@ const how = n => {
         return `Declarado pelo plugin ${esc(plug.name)}. Desative o plugin, ou desligue só o servidor em <code>/mcp</code>.`;
       return n.paths.length
         ? `Para desligar neste projeto, use <code>/mcp</code>. Para remover:${cmd('claude mcp remove ' + nm + ({ local: ' --scope local', project: ' --scope project', user: ' --scope user' }[n.scope] || ''))}Para mudar de escopo, remova e adicione de novo com <code>claude mcp add --scope</code>.`
-        : 'É um conector da sua conta. Desligue neste projeto com <code>/mcp</code>, ou remova em claude.ai, nas configurações de conectores.';
+        : "É um conector da sua conta. Desligue neste projeto com <code>/mcp</code>, ou remova em claude.ai, nas configurações de conectores.";
     case 'hook':
-      return `Não existe exclusão de hook por aqui. Edite o arquivo que o declara: ${n.paths.some(p => /settings/.test(p)) ? 'o settings.json, no modo local' : 'ele vem de um plugin, então desative o plugin'}. Para desligar todos:${cmd('"disableAllHooks": true')}`;
+      return `Não existe exclusão de hook por aqui. Edite o arquivo que o declara: ${n.paths.some(p => /settings/.test(p)) ? "o settings.json, no modo local" : "ele vem de um plugin, então desative o plugin"}. Para desligar todos:${cmd('"disableAllHooks": true')}`;
     case 'permission':
-      return 'Edite a lista no settings.json, no modo local, ou use <code>/permissions</code>.';
+      return "Edite a lista no settings.json, no modo local, ou use <code>/permissions</code>.";
     case 'memory':
-      return n.note === 'memoria'
-        ? 'Fica na sua conta. Mude em claude.ai, nas configurações.'
+      return n.note === 'memory'
+        ? "Fica na sua conta. Mude em claude.ai, nas configurações."
         : /\/rules\//.test(n.paths[0])
           ? LOCALDEL
-          : 'Abra o arquivo aqui no modo local (<code>--serve</code>) para editar ou excluir.';
+          : "Abra o arquivo aqui no modo local (<code>--serve</code>) para editar ou excluir.";
     case 'config':
       return /^\.claude\.json$/.test(nm)
-        ? 'Só leitura aqui: o Claude Code regrava este arquivo e ele guarda dados da conta. Use <code>/config</code> e <code>/mcp</code>.'
+        ? "Só leitura aqui: o Claude Code regrava este arquivo e ele guarda dados da conta. Use <code>/config</code> e <code>/mcp</code>."
         : /managed|remote/.test(nm)
-          ? 'É da organização. Só o administrador muda.'
-          : EDITS + ' Este arquivo não pode ser excluído por aqui.';
+          ? "É da organização. Só o administrador muda."
+          : EDITS + " Este arquivo não pode ser excluído por aqui.";
   }
   return '';
 };
@@ -3576,13 +3587,13 @@ const panel = () => {
         : [];
     const meta = [
       TYPE[sel.type],
-      sel.hid ? 'escondida por outra de mesmo nome' : sel.off && 'desativada',
+      sel.hid ? "escondida por outra de mesmo nome" : sel.off && T("desativada"),
       sel.type !== 'core' && G.apps.length > 1 && allOf(sel.apps.map(k => APP[k])),
       (sel.scope || sel.from?.length) &&
-        `escopo: ${sel.scope ? (SCOPE[sel.scope] ?? sel.scope) : sel.from.map(k => SCOPE[k]).join(' e ')}`,
-      sel.uses && pl(sel.uses, 'chamada', 'chamadas'),
-      sel.count && `${sel.count} ${sel.type === 'hook' ? 'handlers' : 'itens'}`,
-      sel.tokens && `~${sel.tokens.toLocaleString('pt-BR')} tokens fixos`,
+        `escopo: ${sel.scope ? (SCOPE[sel.scope] ?? sel.scope) : sel.from.map(k => SCOPE[k]).join(" e ")}`,
+      sel.uses && pl(sel.uses, "chamada", "chamadas"),
+      sel.count && `${sel.count} ${sel.type === 'hook' ? 'handlers' : "itens"}`,
+      sel.tokens && `~${sel.tokens.toLocaleString("pt-BR")} tokens fixos`,
     ]
       .filter(Boolean)
       .join(', ');
@@ -3592,46 +3603,46 @@ const panel = () => {
           `<div class="path"><code title="${esc(p)}">${esc(tiny(p)).replace(/\//g, '/<wbr>')}</code>${isFile(sel, p) ? `<button data-file="${esc(p)}">Ler</button>` : ''}${G.home && G.editor && /^[~/]|^[A-Za-z]:/.test(p) && !sel.note ? `<a href="${esc(editor(p))}">Editor</a>` : ''}<button data-p="${i}" aria-label="Copiar caminho completo">Copiar</button></div>`,
       )
       .join('');
-    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'resumo' ? 'Voltar' : 'Fechar'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Ler e editar' : sel.body || sel.front ? 'Ler na íntegra' : 'Abrir'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Mapa</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
+    s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'summary' ? "Voltar" : "Fechar"}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? "Ler e editar" : sel.body || sel.front ? "Ler na íntegra" : "Abrir"}</button>` : ''}${narrow.matches || onBoard() ? "<button class=\"gomap\" data-map>Mapa</button>" : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problema:</b> ${esc(x)}</p>`).join('')}
   ${todo(tasks().filter(x => x.list.includes(sel) && x.id !== 'cost'))}
   ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Descrição</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risco</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
-  ${sel.type !== 'core' && !G.repo && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Tirar da simulação' : unit(sel) === sel ? 'Simular remoção' : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
-  ${sel.paths.length > 2 ? `<details><summary>Arquivos (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Arquivos' : sel.type === 'plugin' ? 'Pasta' : 'Arquivo'}</h3>${files}`}
+  ${sel.type !== 'core' && !G.repo && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? "Tirar da simulação" : unit(sel) === sel ? "Simular remoção" : `Simular sem ${esc(unit(sel).name)}`}</button></div>` : ''}
+  ${sel.paths.length > 2 ? `<details><summary>Arquivos (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? "Arquivos" : sel.type === 'plugin' ? "Pasta" : "Arquivo"}</h3>${files}`}
   ${sel.files.length ? `<details><summary>Outros arquivos (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
-  ${NOTE[sel.note] && sel.note !== 'arquivo' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memoria' && !sel.body ? ' O texto não veio neste scan.' : ''}</p>` : ''}
-  ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? 'O modelo vê só o nome desta skill.' : 'Só você chama esta skill, por /comando.'}</p>` : ''}
+  ${NOTE[sel.note] && sel.note !== 'file' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memory' && !sel.body ? " O texto não veio neste scan." : ''}</p>` : ''}
+  ${sel.vis && sel.vis !== 'off' ? `<p class="meta">${sel.vis === 'name-only' ? "O modelo vê só o nome desta skill." : "Só você chama esta skill, por /comando."}</p>` : ''}
   ${sel.type !== 'core' && !G.repo && how(sel) ? `<details class="how"><summary>Como modificar ou remover</summary><p>${how(sel)}</p></details>` : ''}
   ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
-  ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'arquivo' ? `<p class="meta">${NOTE.arquivo}</p>` : ''}</div>`;
+  ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'file' ? `<p class="meta">${NOTE.file}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
     const l = hits ? [...hits] : G.nodes.filter(n => inReach(n) && n.lobe === lobeSel);
     l.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
-    s.innerHTML = `<div class="det"><button id="back">Todas as áreas</button><h2>${hits ? `${l.length} ${l.length === 1 ? 'resultado' : 'resultados'}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
+    s.innerHTML = `<div class="det"><button id="back">Todas as áreas</button><h2>${hits ? `${l.length} ${l.length === 1 ? "resultado" : "resultados"}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
       l
         .filter(n => hits || n.type !== 'agent')
         .map(n => btn(n, n.uses ? ` ×${n.uses}` : ''))
-        .join('') || (hits ? 'Nada encontrado. Tente parte do nome.' : '')
+        .join('') || (hits ? "Nada encontrado. Tente parte do nome." : '')
     }</div></div>`;
   } else if (look)
     s.innerHTML = `<div class="det"><button id="back">Voltar</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Ver no mapa</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
-  else if (tab === 'resumo') s.innerHTML = tabs() + repoCard() + summary();
+  else if (tab === 'summary') s.innerHTML = tabs() + repoCard() + summary();
   else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
   else if (tab === 'dup') s.innerHTML = tabs() + dupTab();
-  else if (tab === 'risco') s.innerHTML = tabs() + riskTab();
-  else if (tab === 'plano') s.innerHTML = tabs() + planTab();
-  else if (tab === 'custo') s.innerHTML = tabs() + costTab();
+  else if (tab === 'risk') s.innerHTML = tabs() + riskTab();
+  else if (tab === 'plan') s.innerHTML = tabs() + planTab();
+  else if (tab === 'cost') s.innerHTML = tabs() + costTab();
   else if (tab === 'sim') s.innerHTML = tabs() + simTab();
-  else if (tab === 'perfil') s.innerHTML = tabs() + profTab();
+  else if (tab === 'profiles') s.innerHTML = tabs() + profTab();
   else if (tab === 'prompt') {
     s.innerHTML = tabs() + promptTab();
     $('pq').value = asked;
     ask();
   } else if (tab === 'repo') s.innerHTML = tabs() + repoTab();
-  else if (tab === 'estr') s.innerHTML = tabs() + structTab();
-  else if (tab === 'nome') s.innerHTML = tabs() + clashTab();
-  else if (tab === 'acao') s.innerHTML = tabs() + actionTab();
+  else if (tab === 'struct') s.innerHTML = tabs() + structTab();
+  else if (tab === 'names') s.innerHTML = tabs() + clashTab();
+  else if (tab === 'action') s.innerHTML = tabs() + actionTab();
   else if (tab === 'diag') s.innerHTML = tabs() + diag();
   else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
@@ -3649,89 +3660,89 @@ const panel = () => {
 };
 
 const UNDER = {
-  perfil: 'lobos',
-  custo: 'plano',
-  sim: 'plano',
-  risco: 'diag',
-  plug: 'lobos',
-  agt: 'lobos',
+  profiles: 'areas',
+  cost: 'plan',
+  sim: 'plan',
+  risk: 'diag',
+  plug: 'areas',
+  agt: 'areas',
   dup: 'diag',
-  nome: 'diag',
-  estr: 'diag',
-  acao: 'diag',
+  names: 'diag',
+  struct: 'diag',
+  action: 'diag',
   repo: 'prompt',
-}; // listas que moram dentro de outra aba
+}; // lists that live inside another tab
 const seg = l =>
   `<div class="fl sg" role="group">${l.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
 const tabs = () => {
   const up = UNDER[tab] || tab;
   return (
     `<div class="tabs" role="tablist">${[
-      ['resumo', 'Resumo'],
-      ['lobos', 'Peças'],
-      ['diag', 'Diagnóstico'],
-      ['plano', 'Limpar'],
-      ['prompt', 'Testar'],
-      ['diff', alarms().length ? `Comparar ${alarms().length}` : 'Comparar'],
+      ['summary', "Resumo"],
+      ['areas', "Peças"],
+      ['diag', "Diagnóstico"],
+      ['plan', "Limpar"],
+      ['prompt', "Testar"],
+      ['diff', alarms().length ? `Comparar ${alarms().length}` : "Comparar"],
     ]
-      .filter(([k]) => !G.repo || !/plano|diff/.test(k))
+      .filter(([k]) => !G.repo || !/plan|diff/.test(k))
       .map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${up === k}">${l}</button>`)
       .join('')}</div>${appTabs()}` +
-    (up === 'lobos' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
+    (up === 'areas' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
       ? seg([
-          ['lobos', 'Por área'],
-          ['plug', 'Por plugin'],
-          ['agt', 'Agentes'],
-          ['perfil', 'Perfis'],
+          ['areas', "Por área"],
+          ['plug', "Por plugin"],
+          ['agt', "Agentes"],
+          ['profiles', "Perfis"],
         ])
-      : up === 'plano'
+      : up === 'plan'
         ? seg([
-            ['plano', 'Plano'],
-            ['custo', 'Custo e uso'],
+            ['plan', "Plano"],
+            ['cost', "Custo e uso"],
             ['sim', `Simular${cut.size ? ` ${cut.size}` : ''}`],
           ])
         : up === 'diag'
           ? seg([
-              ['diag', 'Achados'],
-              ['acao', planLabel()],
-              ['estr', `Estrutura ${faults()}`],
+              ['diag', "Achados"],
+              ['action', planLabel()],
+              ['struct', `Estrutura ${faults()}`],
               ['dup', `Duplicatas ${G.dup.n}`],
-              ...(G.clash ? [['nome', `Conflitos ${G.clash.length}`]] : []),
-              ...(G.audit ? [['risco', `Risco ${audits().length}`]] : []),
+              ...(G.clash ? [['names', `Conflitos ${G.clash.length}`]] : []),
+              ...(G.audit ? [['risk', `Risco ${audits().length}`]] : []),
             ])
           : up === 'prompt'
             ? seg([
-                ['prompt', 'Pedido'],
-                ['repo', 'Repositório'],
+                ['prompt', "Pedido"],
+                ['repo', "Repositório"],
               ])
             : '') +
-    (up === 'lobos' ? reachTabs() : '')
+    (up === 'areas' ? reachTabs() : '')
   );
 };
-const nf = x => x.toLocaleString('pt-BR'),
+const nf = x => x.toLocaleString("pt-BR"),
   pl = (n, a, b) => `${nf(n)} ${n === 1 ? a : b}`;
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k));
   $('bar').innerHTML =
-    `${appBar()}${reachBar()}<small class="kx">Conexões</small>${[['', 'Todas'], ...ks.map(k => [k, k === 'core' ? 'Aciona' : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
+    `${appBar()}${reachBar()}<small class="kx">Conexões</small>${[['', "Todas"], ...ks.map(k => [k, k === 'core' ? T("Aciona", 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
     (G.dated
       ? `<span class="gap"></span><small>Uso</small><select id="per" aria-label="Período de uso">${[
-          [7, '7 dias'],
-          [30, '30 dias'],
-          [90, '90 dias'],
-          [0, 'Tudo'],
+          [7, "7 dias"],
+          [30, "30 dias"],
+          [90, "90 dias"],
+          [0, T("Tudo", 'scope')],
         ]
           .map(([v, l]) => `<option value="${v}"${v === period ? ' selected' : ''}>${l}</option>`)
           .join(
             '',
-          )}</select><small>histórico desde ${new Date(G.first).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</small>`
+          )}</select><small>histórico desde ${new Date(G.first).toLocaleDateString("pt-BR", { timeZone: 'UTC' })}</small>`
       : '') +
     (G.nodes.some(n => n.issues.length) || G.dup.ring.size
-      ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>quebrada</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicada ou parecida</small>' : ''}`
+      ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? "<small><i class=\"key\"></i>quebrada</small>" : ''}${G.dup.ring.size ? "<small><i class=\"key dup\"></i>duplicada ou parecida</small>" : ''}`
       : '') +
-    (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>desativada</small>' : '') +
-    (G.mixed ? '<small><i class="key pj"></i>do projeto</small>' : '') +
-    (live && !G.repo ? '<span class="gap"></span><button data-fresh>Reescanear</button>' : '');
+    (G.nodes.some(n => n.off) ? "<small><i class=\"key off\"></i>desativada</small>" : '') +
+    (G.mixed ? "<small><i class=\"key pj\"></i>do projeto</small>" : '') +
+    (live && !G.repo ? "<span class=\"gap\"></span><button data-fresh>Reescanear</button>" : '');
 };
 $('bar').onclick = e => {
   const b = e.target.closest('button');
@@ -3758,7 +3769,7 @@ $('bar').onchange = e => {
   panel();
 };
 
-/* ---- Diagnóstico ---- */
+/* ---- Diagnosis ---- */
 const chips = l =>
   `<div class="chips">${l
     .slice(0, 24)
@@ -3785,7 +3796,7 @@ const matches = (m, t) => {
     return false;
   }
 };
-// o problema de um grupo de peças
+// the problem of a group of pieces
 const fixOf = (kind, l) =>
   having(kind).filter(x => x.list.length === l.length && l.every(n => x.list.includes(n)));
 const diag = () => {
@@ -3801,7 +3812,7 @@ const diag = () => {
     fix.push(
       item(
         `${l[0].label}: texto idêntico em ${l.length} lugares`,
-        'As descrições ocupam contexto em dobro. Mantenha uma e desative a outra.',
+        "As descrições ocupam contexto em dobro. Mantenha uma e desative a outra.",
         l,
         '',
         fixOf('dup:same', l),
@@ -3813,8 +3824,8 @@ const diag = () => {
       item(
         `${pl(
           iss.reduce((t, n) => t + n.issues.length, 0),
-          'declaração quebrada',
-          'declarações quebradas',
+          "declaração quebrada",
+          "declarações quebradas",
         )}`,
         '',
         iss,
@@ -3830,7 +3841,7 @@ const diag = () => {
       rev.push(
         item(
           `${l[0].label}: mesmo nome, textos diferentes`,
-          'O modelo pode escolher a errada.',
+          "O modelo pode escolher a errada.",
           l,
           '',
           fixOf('dup:name', l),
@@ -3842,7 +3853,7 @@ const diag = () => {
   if (rep.length)
     rev.push(
       item(
-        `${pl(rep.length, 'servidor MCP declarado', 'servidores MCP declarados')} em mais de um plugin`,
+        `${pl(rep.length, "servidor MCP declarado", "servidores MCP declarados")} em mais de um plugin`,
         rep.map(([k, v]) => `${k} (${v.size})`).join(', '),
         [...new Set(rep.flatMap(([, v]) => [...v]))],
         '',
@@ -3853,8 +3864,8 @@ const diag = () => {
   if (imp.length)
     rev.push(
       item(
-        `${pl(imp.length, 'descrição com ordem', 'descrições com ordens')} em maiúsculas`,
-        'MUST, ALWAYS e afins disputam com as suas instruções. Veja se cada uma deve mesmo ter esse peso.',
+        `${pl(imp.length, "descrição com ordens", "descrições com ordens")} em maiúsculas`,
+        "MUST, ALWAYS e afins disputam com as suas instruções. Veja se cada uma deve mesmo ter esse peso.",
         imp,
         '',
         having('desc:loud'),
@@ -3862,12 +3873,12 @@ const diag = () => {
     );
   if (G.used) {
     const idle = N.filter(
-      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagente' && n.note !== 'app' && !n.uses,
+      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app' && !n.uses,
     ).sort((a, b) => b.tokens - a.tokens);
     if (idle.length)
       rev.push(
         item(
-          `${pl(idle.length, 'peça sem uso', 'peças sem uso')} ${period ? `em ${period} dias` : 'no histórico'}`,
+          `${pl(idle.length, "peça sem uso", "peças sem uso")} ${period ? `em ${period} dias` : "no histórico"}`,
           `Somam ~${nf(idle.reduce((t, n) => t + n.tokens, 0))} tokens fixos. Os transcripts só cobrem o que o Claude Code ainda guarda.`,
           idle,
           '',
@@ -3892,10 +3903,10 @@ const diag = () => {
     if (rows.length)
       cost.push(
         item(
-          'Hooks por chamada de tool',
-          'Os síncronos seguram a execução; os async rodam em paralelo.',
+          "Hooks por chamada de tool",
+          "Os síncronos seguram a execução; os async rodam em paralelo.",
           hk.filter(n => /ToolUse$/.test(n.plain)),
-          `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} antes, ${x.b} depois, ${pl(x.sy, 'síncrono', 'síncronos')}</li>`).join('')}</ul>`,
+          `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} antes, ${x.b} depois, ${pl(x.sy, "síncrono", T("síncronos", 'plural'))}</li>`).join('')}</ul>`,
           having('hook'),
         ),
       );
@@ -3924,10 +3935,10 @@ const diag = () => {
       `<div class="fd"><h3>Peças mais caras</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
   const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : '');
-  return `<div class="det">${appNote()}${reachNote()}${sec('Corrigir', fix) || '<p>Nenhuma duplicata nem declaração quebrada.</p>'}${sec('Revisar', rev)}${sec('Custo', cost)}${G.used ? '' : '<p class="meta">Para ver peças sem uso, escaneie com --uso.</p>'}</div>`;
+  return `<div class="det">${appNote()}${reachNote()}${sec("Corrigir", fix) || "<p>Nenhuma duplicata nem declaração quebrada.</p>"}${sec("Revisar", rev)}${sec("Custo", cost)}${G.used ? '' : "<p class=\"meta\">Para ver peças sem uso, escaneie com --uso.</p>"}</div>`;
 };
 
-/* ---- Duplicatas ---- */
+/* ---- Duplicates ---- */
 const grams = (s, k) => {
   const w = s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [],
     o = new Set();
@@ -3940,15 +3951,15 @@ const common = (a, b) => {
   for (const x of a) if (b.has(x)) n++;
   return n;
 };
-// o plugin de onde a peça vem; a que não é de plugin responde por si mesma
+// the plugin a piece comes from; one that is not from a plugin answers for itself
 const origin = n => {
   while (n.type !== 'plugin' && owner(n)) n = owner(n);
   return n;
 };
-// repetição dentro de um mesmo plugin é escolha de quem o fez, e só sairia com ele inteiro
+// repetition inside a single plugin is its author's choice, and would only go away with the whole plugin
 const apart = l => origin(l[0]).type !== 'plugin' || new Set(l.map(origin)).size > 1;
 const dups = () => {
-  // idênticos por hash; parecidos por sequências de 4 palavras em comum; descrições por vocabulário
+  // identical by hash; similar by shared sequences of 4 words; descriptions by vocabulary
   const txt = G.main.filter(n => !n.off && /skill|agent|command|memory/.test(n.type)),
     twin = by(txt, n => n.hash),
     same = twin.filter(apart),
@@ -3960,10 +3971,10 @@ const dups = () => {
     pair = new Set();
   const B = one.map(n => [n, grams(n.body, 4)]).filter(x => x[1].size >= 40),
     D = one
-      .filter(n => n.type !== 'memory' && n.note !== 'subagente')
+      .filter(n => n.type !== 'memory' && n.note !== 'subagent')
       .map(n => [n, new Set(n.description.toLowerCase().match(/\p{L}{4,}/gu) || [])])
       .filter(x => x[1].size >= 5);
-  // de cada texto entra uma cópia só: se ela é do mesmo plugin, procura outra que não seja
+  // only one copy of each text is used: if it comes from the same plugin, looks for one that does not
   const cross = (a, b) => {
     for (const x of copies.get(a) || [a])
       for (const y of copies.get(b) || [b]) if (apart([x, y])) return [x, y];
@@ -4025,13 +4036,13 @@ const twins = n => {
     ...G.dup.same
       .filter(g => g.includes(n))
       .flatMap(g => g.filter(x => x !== n))
-      .map(x => [x, 'idêntico']),
+      .map(x => [x, "idêntico"]),
     ...G.dup.near
       .filter(x => x[0] === n || x[1] === n)
       .map(x => [x[0] === n ? x[1] : x[0], `${Math.round(x[2] * 100)}% igual`]),
   ];
   return l.length
-    ? `<h3>Duplicidade</h3><div class="chips">${l.map(([o, x]) => `<button data-cmp="${esc(n.id)}" data-with="${esc(o.id)}">${esc(o.name)}, ${x}: comparar</button>`).join('')}</div>`
+    ? `<h3>Duplicatas</h3><div class="chips">${l.map(([o, x]) => `<button data-cmp="${esc(n.id)}" data-with="${esc(o.id)}">${esc(o.name)}, ${x}: comparar</button>`).join('')}</div>`
     : '';
 };
 const rival = n =>
@@ -4039,21 +4050,21 @@ const rival = n =>
     .filter(x => x.ids.includes(n.id))
     .map(x => {
       const o = x.ids.filter(i => i !== n.id).map(i => byId.get(i));
-      return `<h3>Conflito de nome</h3><p>${x.win ? `<b>${x.win === n.id ? 'Esta é a que vale.' : 'Esta não é usada.'}</b> ` : ''}${esc(x.rule)}</p>${o.length ? `<div class="chips">${o.map(y => btn(y)).join('')}</div>` : ''}`;
+      return `<h3>Conflito de nome</h3><p>${x.win ? `<b>${x.win === n.id ? "Esta é a que vale." : "Esta não é usada."}</b> ` : ''}${esc(x.rule)}</p>${o.length ? `<div class="chips">${o.map(y => btn(y)).join('')}</div>` : ''}`;
     })
     .join('');
 const clashTab = () => {
   if (!G.clash)
-    return '<div class="det"><p>Este scan é de uma versão anterior e não traz os conflitos. Escaneie de novo.</p></div>';
+    return "<div class=\"det\"><p>Este scan é de uma versão anterior e não traz os conflitos. Escaneie de novo.</p></div>";
   if (!G.clash.length)
-    return `<div class="det"><p><b>Nenhum conflito de nome.</b></p><p class="meta">${session && raw0 === session ? 'Esta sessão não tinha um projeto aberto, então só há peças do usuário.' : 'Nenhuma peça sua esconde outra.'}</p></div>`;
-  return `<div class="det"><h2 class="sec">${pl(G.clash.length, 'conflito de nome', 'conflitos de nome')}</h2><ul class="du">${G.clash
+    return `<div class="det"><p><b>Nenhum conflito de nome.</b></p><p class="meta">${session && raw0 === session ? "Esta sessão não tinha um projeto aberto, então só há peças do usuário." : "Nenhuma peça sua esconde outra."}</p></div>`;
+  return `<div class="det"><h2 class="sec">${pl(G.clash.length, "conflito de nome", "conflitos de nome")}</h2><ul class="du">${G.clash
     .map(
       x =>
         `<li><p><b>${esc(x.name)}</b></p><p><span>${esc(x.rule)}</span></p>${x.ids
           .map(i => {
             const n = byId.get(i);
-            return `<button class="dn" data-id="${esc(i)}">${esc(n.name)} <small>${TYPE[n.type]}${n.scope ? `, ${esc(SCOPE[n.scope] ?? n.scope)}` : ''}${x.win ? (i === x.win ? ', <b>vale</b>' : ', escondida') : ''}</small></button>`;
+            return `<button class="dn" data-id="${esc(i)}">${esc(n.name)} <small>${TYPE[n.type]}${n.scope ? `, ${esc(SCOPE[n.scope] ?? n.scope)}` : ''}${x.win ? (i === x.win ? ", <b>vale</b>" : ", escondida") : ''}</small></button>`;
           })
           .join(
             '',
@@ -4062,20 +4073,16 @@ const clashTab = () => {
     .join('')}</ul></div>`;
 };
 const DUP = {
-  same: ['Texto idêntico', 'Idênticas', 'Cada cópia ocupa contexto com a mesma descrição. Fique com uma.'],
-  near: ['Texto parecido', 'Parecidas', 'Percentual do texto menor que também está no maior.'],
+  same: ["Texto idêntico", "Idênticas", "Cada cópia ocupa contexto com a mesma descrição. Fique com uma."],
+  near: ["Texto parecido", "Parecidas", "Percentual do texto menor que também está no maior."],
   desc: [
-    'Descrição parecida',
-    'Descrições',
-    'Percentual de palavras em comum. O modelo escolhe a peça pela descrição: se elas se confundem, ele pode errar.',
+    "Descrição parecida",
+    "Descrições",
+    "Percentual de palavras em comum. O modelo escolhe a peça pela descrição: se elas se confundem, ele pode errar.",
   ],
-  name: ['Mesmo nome', 'Mesmo nome', 'Textos diferentes com o mesmo nome: o modelo pode escolher a errada.'],
-  mcp: ['MCP repetido', 'MCP', 'O mesmo servidor declarado em mais de um plugin.'],
-  file: [
-    'Arquivo idêntico',
-    'Arquivos',
-    'Arquivos de apoio com o mesmo conteúdo. Não ocupam contexto, só disco.',
-  ],
+  name: ["Mesmo nome", "Mesmo nome", "Textos diferentes com o mesmo nome: o modelo pode escolher a errada."],
+  mcp: ["MCP repetido", 'MCP', "O mesmo servidor declarado em mais de um plugin."],
+  file: ["Arquivo idêntico", "Arquivos", "Arquivos de apoio com o mesmo conteúdo. Não ocupam contexto, só disco."],
 };
 let dupKind = '';
 const dupTab = () => {
@@ -4083,7 +4090,7 @@ const dupTab = () => {
   const ks = Object.keys(DUP).filter(k => G.dup.list.some(x => x.k === k));
   if (!ks.includes(dupKind)) dupKind = '';
   if (!ks.length)
-    return '<div class="det"><p><b>Nenhuma duplicidade encontrada.</b></p><p class="meta">Só entram na comparação os textos que vieram no scan.</p></div>';
+    return "<div class=\"det\"><p><b>Nenhuma duplicidade encontrada.</b></p><p class=\"meta\">Só entram na comparação os textos que vieram no scan.</p></div>";
   const list = G.dup.list.filter(x => !dupKind || x.k === dupKind);
   const row = x => {
     const i = groups.push(x.l) - 1;
@@ -4091,15 +4098,15 @@ const dupTab = () => {
   ${x.f ? x.f.map(p => `<button class="dn" data-file="${esc(p)}" data-of="${esc(G.owner.get(p).id)}">${esc(G.owner.get(p).name)}/${esc(rel(G.owner.get(p), p))}</button>`).join('') : x.l.map(n => `<button class="dn" data-doc="${esc(n.id)}">${esc(n.name)}</button>`).join('')}
   <div class="da">${/file|mcp/.test(x.k) ? '' : `<button data-cmp="${esc(x.l[0].id)}" data-with="${esc(x.l[1].id)}">Comparar</button>`}<button data-mark="${i}">Ver no mapa</button></div>${todo(having(`dup:${x.k}:${x.l.map(n => n.id).join()}`))}</li>`;
   };
-  return `<div class="det"><h2 class="sec">${pl(G.dup.n, 'duplicidade', 'duplicidades')}</h2><div class="fl" role="group" aria-label="Tipo de duplicidade">${[['', 'Todas', G.dup.n], ...ks.map(k => [k, DUP[k][1], G.dup.list.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
- <p class="meta">${dupKind ? DUP[dupKind][2] : 'Toque em um nome para abrir o arquivo. Repetições dentro de um mesmo plugin não entram.'}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">e mais ${nf(list.length - 200)}</p>` : ''}</div>`;
+  return `<div class="det"><h2 class="sec">${pl(G.dup.n, "duplicidade", "duplicidades")}</h2><div class="fl" role="group" aria-label="Tipo de duplicidade">${[['', "Todas", G.dup.n], ...ks.map(k => [k, DUP[k][1], G.dup.list.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
+ <p class="meta">${dupKind ? DUP[dupKind][2] : "Toque em um nome para abrir o arquivo. Repetições dentro de um mesmo plugin não entram."}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">e mais ${nf(list.length - 200)}</p>` : ''}</div>`;
 };
 
-/* ---- Estrutura: delegação quebrada ou circular, peça órfã e revisor que escreve. São heurísticas sobre o texto ---- */
+/* ---- Structure: broken or circular delegation, orphan piece and a reviewer that writes. These are heuristics over the text ---- */
 const listOf = value => (value || '').match(/[\w:*-]+(?:\([^)]*\))?/g) || [];
 const CANWRITE = /^(\*|all|write|edit|multiedit|notebookedit|create|apply_patch|write_file|replace)$/i;
 const REVIEWER = /review|revis|audit|critique/i;
-// pode alterar arquivos? No Codex decide o sandbox; nos demais, a lista de tools, e sem lista o agente herda todas
+// can it change files? In Codex the sandbox decides; elsewhere, the tool list, and without a list the agent inherits all of them
 const writes = n => {
   const f = fields(n.front),
     banned = listOf(f.disallowedTools);
@@ -4109,7 +4116,7 @@ const writes = n => {
   return !f.tools || listOf(f.tools).some(t => CANWRITE.test(t));
 };
 const SAMPLE = /^(name|type|skill|agent|skill-name|agent-name|your-.*|my-.*|example.*|nome|x+)$/i;
-// o que uma peça declara que vai chamar: [tipo ou vazio, nome]
+// what a piece says it will call: [type or empty, name]
 const targets = n => {
   const f = fields(n.front),
     out = [
@@ -4126,7 +4133,7 @@ const targets = n => {
     ([, name]) => !SAMPLE.test(name.split(':').pop()),
   );
 };
-// chamada de verdade, e não só menção: um verbo de ação antes do nome, na mesma frase
+// a real call, not just a mention: an action verb before the name, in the same sentence
 const ORDER =
   '\\b(?:use|using|invoke|call|dispatch|launch|spawn|run|delegate|sub-skill|chame|invoque|acione|delegue|dispare)\\b[^.\\n]{0,60}';
 const delegates = e =>
@@ -4135,7 +4142,7 @@ const delegates = e =>
       .split('\n')
       .some(l => new RegExp(ORDER + q.rule, 'i').test(l) && !/\b(not|never|instead|não|nunca)\b/i.test(l)),
   );
-// o menor caminho de volta à própria peça
+// the shortest path back to the piece itself
 const loops = next => {
   const out = new Map();
   for (const start of next.keys()) {
@@ -4164,7 +4171,7 @@ const loops = next => {
 };
 const structure = () => {
   if (G.struct) return G.struct;
-  const N = G.main.filter(n => SHEET.test(n.type) && !n.off && n.note !== 'app' && n.note !== 'sumido'),
+  const N = G.main.filter(n => SHEET.test(n.type) && !n.off && n.note !== 'app' && n.note !== 'missing'),
     all = G.main.filter(n => SHEET.test(n.type)),
     names = new Map(),
     plugins = new Set(G.main.filter(n => n.type === 'plugin').map(n => n.plain));
@@ -4176,9 +4183,10 @@ const structure = () => {
     for (const [type, name] of targets(n)) {
       if (!type && !plugins.has(name.split(':')[0])) continue;
       const found = (names.get(name) || []).filter(o => !type || o.type === type);
-      if (!found.length) broken.push([n, name, `${n.name} chama ${name}, que não está no mapa.`]);
+      if (!found.length)
+        broken.push([n, name, `${n.name} ${T("chama", 'verb')} ${name}, que não está no mapa.`]);
       else if (found.every(o => o.off))
-        broken.push([n, name, `${n.name} chama ${name}, que está desativada.`]);
+        broken.push([n, name, `${n.name} ${T("chama", 'verb')} ${name}, que está desativada.`]);
     }
   const next = new Map();
   for (const e of G.edges)
@@ -4215,7 +4223,7 @@ const structTab = () => {
     out.push(
       item(
         `Delegação quebrada (${s.broken.length})`,
-        'A peça manda chamar outra que não existe ou está desligada.',
+        "A peça manda chamar outra que não existe ou está desligada.",
         [...new Set(s.broken.map(x => x[0]))],
         `<ul>${s.broken.map(x => `<li>${esc(x[2])}</li>`).join('')}</ul>`,
         having('broken'),
@@ -4225,7 +4233,7 @@ const structTab = () => {
     out.push(
       item(
         `Ninguém consegue chamar (${s.locked.length})`,
-        'O modelo não pode chamar a skill, e ela também não aparece para você.',
+        "O modelo não pode chamar a skill, e ela também não aparece para você.",
         s.locked,
         '',
         having('locked'),
@@ -4235,7 +4243,7 @@ const structTab = () => {
     out.push(
       item(
         `Delegação circular (${s.loops.length})`,
-        'Uma chama a outra e o caminho volta ao começo. Confira se há uma condição para parar.',
+        "Uma chama a outra e o caminho volta ao começo. Confira se há uma condição para parar.",
         [...new Set(s.loops.flat())],
         `<ul>${s.loops.map(l => `<li>${[...l, l[0]].map(n => esc(n.label)).join(' → ')}</li>`).join('')}</ul>`,
         having('loop'),
@@ -4245,7 +4253,7 @@ const structTab = () => {
     out.push(
       item(
         `Revisor que pode escrever (${s.reviewer.length})`,
-        'Quem só revisa não precisa alterar arquivos. Limite as tools dele à leitura.',
+        "Quem só revisa não precisa alterar arquivos. Limite as tools dele à leitura.",
         s.reviewer,
         '',
         having('reviewer'),
@@ -4255,27 +4263,27 @@ const structTab = () => {
     out.push(
       item(
         `Skill órfã (${s.orphan.length})`,
-        'Nenhuma peça a cita, não há uso registrado e a descrição não diz quando ela entra.',
+        "Nenhuma peça a cita, não há uso registrado e a descrição não diz quando ela entra.",
         s.orphan,
         '',
         having('orphan'),
       ),
     );
-  return `<div class="det">${out.join('') || '<p><b>Nenhum erro de estrutura encontrado.</b></p>'}<p class="meta">A análise lê o texto das peças e procura nomes e verbos. É uma heurística: confira antes de mudar. Não entra na nota.</p></div>`;
+  return `<div class="det">${out.join('') || "<p><b>Nenhum erro de estrutura encontrado.</b></p>"}<p class="meta">A análise lê o texto das peças e procura nomes e verbos. É uma heurística: confira antes de mudar. Não entra na nota.</p></div>`;
 };
 
-/* ---- Saúde ---- */
+/* ---- Health ---- */
 const health = (ex = new Set()) => {
-  // cada critério perde pontos por achado, até um teto; o que o scan não mediu sai da conta
+  // each criterion loses points per finding, up to a cap; what the scan did not measure is left out
   const N = G.main.filter(n => n.type !== 'core' && !n.off && !ex.has(n)),
     left = l => l.filter(n => !ex.has(n)).length > 1,
-    sk = N.filter(n => /skill|agent|command/.test(n.type) && n.note !== 'subagente' && n.note !== 'sumido'),
+    sk = N.filter(n => /skill|agent|command/.test(n.type) && n.note !== 'subagent' && n.note !== 'missing'),
     tk = N.reduce((t, n) => t + n.tokens, 0),
     hk = N.filter(onTool)
       .flatMap(n => n.handlers)
       .filter(h => !h.async);
   const use = N.filter(
-      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagente' && n.note !== 'app',
+      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app',
     ),
     n1 = l => l.length,
     txt = sk.filter(n => n.type !== 'command'),
@@ -4283,31 +4291,31 @@ const health = (ex = new Set()) => {
   const L = [
     [
       'fix',
-      'Declarações íntegras',
+      "Declarações íntegras",
       20,
       1,
       4 * N.reduce((t, n) => t + n.issues.length, 0),
-      '4 pontos por declaração quebrada',
+      "4 pontos por declaração quebrada",
     ],
     [
       'cost',
-      'Custo fixo',
+      "Custo fixo",
       20,
       tk > 0,
       Math.max(0, (tk / CTX) * 100 - 5) * 2,
-      '2 pontos por 1% da janela de 200 mil tokens acima de 5%',
+      "2 pontos por 1% da janela de 200 mil tokens acima de 5%",
     ],
     [
       'dup',
-      'Textos sem repetição',
+      "Sem textos repetidos",
       15,
       sk.some(n => n.hash),
       3 * (G.dup.same.filter(left).length + G.dup.near.filter(x => left(x.slice(0, 2))).length),
-      '3 pontos por texto idêntico ou parecido',
+      "3 pontos por texto idêntico ou parecido",
     ],
     [
       'name',
-      'Nomes sem conflito',
+      "Sem conflito de nome",
       10,
       !!G.clash,
       5 *
@@ -4316,39 +4324,39 @@ const health = (ex = new Set()) => {
             x => x.kind !== 'app' && x.kind !== 'synced' && left(x.ids.map(i => byId.get(i))),
           ),
         ),
-      '5 pontos por conflito de nome',
+      "5 pontos por conflito de nome",
     ],
     [
       'mute',
-      'Descrições suficientes',
+      "Descrições suficientes",
       10,
       n1(txt),
       n1(txt) ? (20 * n1(txt.filter(n => n.description.length < 40))) / n1(txt) : 0,
-      'proporcional às descrições vazias ou curtas',
+      "proporcional às descrições vazias ou curtas",
     ],
     [
       'loud',
-      'Descrições sem ordens',
+      "Descrições sem ordens",
       5,
       n1(sk),
       n1(sk.filter(n => LOUD.test(n.description))),
-      '1 ponto por descrição com MUST, ALWAYS e afins',
+      "1 ponto por descrição com MUST, ALWAYS e afins",
     ],
     [
       'hook',
-      'Hooks leves',
+      "Hooks leves",
       10,
       1,
       2 * Math.max(0, busy - 2),
-      '2 pontos por hook síncrono acima de 2 na mesma tool',
+      "2 pontos por hook síncrono acima de 2 na mesma tool",
     ],
     [
       'idle',
-      'Peças em uso',
+      "Peças em uso",
       10,
       G.used,
       n1(use) ? (10 * n1(use.filter(n => !n.all))) / n1(use) : 0,
-      'proporcional às peças sem nenhum uso no histórico',
+      "proporcional às peças sem nenhum uso no histórico",
     ],
   ];
   const on = L.filter(x => x[3]),
@@ -4370,17 +4378,17 @@ const health = (ex = new Set()) => {
 };
 const LOUD = /\b(MUST|ALWAYS|NEVER|MANDATORY|REQUIRED|before ANY)\b/;
 
-/* ---- Limpar: simular, custo contra uso e plano ---- */
-let cut = new Set(); // ids das peças marcadas para simular
+/* ---- Clean up: simulate, cost against use and plan ---- */
+let cut = new Set(); // ids of the pieces marked for the simulation
 const owner = n => n.links.find(e => e.kind === 'contains' && e.b === n)?.a;
-const loosePlug = p => /anthropic-skills/.test(p.name); // as skills da conta ligam e desligam uma a uma
+const loosePlug = p => /anthropic-skills/.test(p.name); // the account's skills turn on and off one by one
 const unit = n => {
-  // o menor pedaço que dá para remover: peça de plugin só sai com o plugin
+  // the smallest unit that can be removed: a plugin piece only leaves with the plugin
   const o = n.type === 'plugin' ? null : owner(n);
   if (o && !(o.type === 'plugin' && loosePlug(o))) return unit(o);
   return (/^(plugin|skill|agent|command|mcp|style|workflow)$/.test(n.type) &&
-    !/^(app|sumido)$/.test(n.note)) ||
-    (n.type === 'memory' && n.note !== 'memoria' && n.paths.length)
+    !/^(app|missing)$/.test(n.note)) ||
+    (n.type === 'memory' && n.note !== 'memory' && n.paths.length)
     ? n
     : null;
 };
@@ -4400,39 +4408,39 @@ const members = u => {
 const all = us => new Set([...us].flatMap(u => [...members(u)]));
 const weigh = l => [...l].reduce((t, n) => t + (n.off ? 0 : n.tokens), 0);
 const act1 = u => {
-  // o que dá para fazer com a peça: desativar, excluir ou só orientar
+  // what can be done with the piece: disable, delete or only advise
   if (u.type === 'plugin')
     return u.key
-      ? { k: 'off', label: 'Desativar plugin', cmd: `claude plugin disable ${u.key}` }
-      : { k: 'how', label: 'Como remover' };
+      ? { k: 'off', label: "Desativar plugin", cmd: `claude plugin disable ${u.key}` }
+      : { k: 'how', label: "Como remover" };
   if (u.type === 'mcp')
     return u.paths.length && !owner(u) && u.apps.includes('claude')
       ? { k: 'cmd', cmd: `claude mcp remove ${u.called}` }
-      : { k: 'how', label: 'Como remover' };
+      : { k: 'how', label: "Como remover" };
   return isFile(u, u.paths[0] || '') && !owner(u)
-    ? { k: 'del', label: 'Excluir' }
-    : { k: 'how', label: 'Como remover' };
+    ? { k: 'del', label: "Excluir" }
+    : { k: 'how', label: "Como remover" };
 };
 const can = () => live && G.token && !G.readonly;
 const doBtns = u => {
   const a = act1(u);
-  return `<button data-cut="${esc(u.id)}" aria-pressed="${cut.has(u.id)}">${cut.has(u.id) ? 'Tirar da simulação' : 'Simular'}</button>${can() && /off|del/.test(a.k) ? `<button data-apply="${esc(u.id)}">${a.label}</button>` : a.cmd ? `<button data-cp="${esc(a.cmd)}">Copiar comando</button>` : `<button data-id="${esc(u.id)}">Como remover</button>`}`;
+  return `<button data-cut="${esc(u.id)}" aria-pressed="${cut.has(u.id)}">${cut.has(u.id) ? "Tirar da simulação" : "Simular"}</button>${can() && /off|del/.test(a.k) ? `<button data-apply="${esc(u.id)}">${a.label}</button>` : a.cmd ? `<button data-cp="${esc(a.cmd)}">Copiar comando</button>` : `<button data-id="${esc(u.id)}">Como remover</button>`}`;
 };
 const outcome = ex => {
   const a = health(),
     b = health(ex),
     row = (t, x, y, f = nf) => `<div class="hr"><span>${t}</span><b>${f(x)} → ${f(y)}</b></div>`;
   return (
-    row('Tokens fixos por sessão', a.tk, b.tk) +
-    row('Nota de saúde', a.score, b.score) +
-    row('Peças ativas', a.n, b.n)
+    row("Tokens fixos por sessão", a.tk, b.tk) +
+    row("Nota de saúde", a.score, b.score) +
+    row("Peças ativas", a.n, b.n)
   );
 };
 const simTab = () => {
   const U = [...cut].map(i => byId.get(i)).filter(Boolean),
     ex = all(U);
   if (!U.length)
-    return '<div class="det"><p><b>Nada marcado ainda.</b></p><p>Marque peças em Plano, em Custo e uso ou no painel de uma peça. Aqui você vê o que muda antes de mexer em qualquer arquivo.</p></div>';
+    return "<div class=\"det\"><p><b>Nada marcado ainda.</b></p><p>Marque peças em Plano, em Custo e uso ou no painel de uma peça. Aqui você vê o que muda antes de mexer em qualquer arquivo.</p></div>";
   const cites = [
       ...new Set(
         G.edges
@@ -4461,11 +4469,11 @@ const simTab = () => {
   groups = [[...ex]];
   const part = (t, x, l) =>
     l.length ? `<h3>${t} (${l.length})</h3><p class="meta">${x}</p>${chips(l)}` : '';
-  return `<div class="det"><h2 class="sec">Se você remover ${pl(U.length, 'item', 'itens')}</h2>${outcome(ex)}
- ${part('Citam o que sai', 'O texto destas peças menciona algo que você marcou. Revise depois de remover.', cites)}
- ${part('Passam a valer', 'Estavam escondidas pelo nome repetido.', heirs)}
- ${part('Hooks que param', 'Rodavam sem ninguém chamar.', hooks)}
- ${part('Foram usadas no histórico', 'Confirme se você não precisa mais delas.', used)}
+  return `<div class="det"><h2 class="sec">Se você remover ${pl(U.length, 'item', "itens")}</h2>${outcome(ex)}
+ ${part("Citam o que sai", "O texto destas peças menciona algo que você marcou. Revise depois de remover.", cites)}
+ ${part("Passam a valer", "Estavam escondidas pelo nome repetido.", heirs)}
+ ${part("Hooks que param", "Rodavam sem ninguém chamar.", hooks)}
+ ${part("Foram usadas no histórico", "Confirme se você não precisa mais delas.", used)}
  ${kids.length ? `<details><summary>Saem junto (${kids.length})</summary>${chips(kids)}</details>` : ''}
  <h2 class="sec">Marcados</h2><ul class="du">${U.map(u => `<li><p><b>${esc(u.name)}</b> <span>${TYPE[u.type]}, ~${nf(weigh(members(u)))} tokens</span></p><div class="da">${doBtns(u)}</div></li>`).join('')}</ul>
  <div class="acts"><button data-mark="0">Ver no mapa</button> <button data-cut="">Limpar a simulação</button></div>
@@ -4501,7 +4509,7 @@ const costTab = () => {
       .filter(x => x.tk)
       .sort((a, b) => b.tk - a.tk),
     sum = L.reduce((t, x) => t + x.tk, 0);
-  if (!L.length) return '<div class="det"><p>O scan não trouxe tokens.</p></div>';
+  if (!L.length) return "<div class=\"det\"><p>O scan não trouxe tokens.</p></div>";
   let acc = 0;
   const w = weeks(),
     mx = L[0].tk;
@@ -4512,7 +4520,7 @@ const costTab = () => {
     x.rare = G.used && x.call && x.us < w;
   }
   const row = x =>
-    `<li><button class="cost" data-id="${esc(x.u.id)}"><span>${esc(x.u.name)}</span><b>~${nf(x.tk)}</b><i style="width:${(x.tk / mx) * 100}%"></i></button><p><span>${TYPE[x.u.type]}, ${Math.round((x.tk / sum) * 100)}% do custo fixo${!x.call ? ', lida em toda sessão' : G.used ? `, ${x.us ? pl(x.us, 'chamada', 'chamadas') : 'nenhuma chamada'}` : ''}${x.hook ? ', tem hooks que rodam sozinhos' : ''}</span></p><div class="da">${doBtns(x.u)}</div></li>`;
+    `<li><button class="cost" data-id="${esc(x.u.id)}"><span>${esc(x.u.name)}</span><b>~${nf(x.tk)}</b><i style="width:${(x.tk / mx) * 100}%"></i></button><p><span>${TYPE[x.u.type]}, ${Math.round((x.tk / sum) * 100)}% do custo fixo${!x.call ? ", lida em toda sessão" : G.used ? `, ${x.us ? pl(x.us, "chamada", "chamadas") : "nenhuma chamada"}` : ''}${x.hook ? ", tem hooks que rodam sozinhos" : ''}</span></p><div class="da">${doBtns(x.u)}</div></li>`;
   const sec = (t, d, l) =>
     l.length
       ? `<h2 class="sec">${t}</h2><p class="meta">${d}</p><ul class="du">${l.slice(0, 12).map(row).join('')}</ul>${l.length > 12 ? `<p class="meta">e mais ${l.length - 12}, com ~${nf(l.slice(12).reduce((t, x) => t + x.tk, 0))} tokens</p>` : ''}`
@@ -4520,31 +4528,31 @@ const costTab = () => {
   return `<div class="det">${
     G.used
       ? sec(
-          'Pesam e quase não são usadas',
-          `Estão entre as que somam 80% do custo e tiveram menos de uma chamada por semana, em ${pl(Math.round(w), 'semana', 'semanas')} de histórico.`,
+          "Pesam e quase não são usadas",
+          `Estão entre as que somam 80% do custo e tiveram menos de uma chamada por semana, em ${pl(Math.round(w), "semana", "semanas")} de histórico.`,
           L.filter(x => x.big && x.rare),
         ) +
         sec(
-          'Pesam e são usadas',
-          'O custo se paga com uso.',
+          "Pesam e são usadas",
+          "O custo se paga com uso.",
           L.filter(x => x.big && x.call && !x.rare),
         ) +
         sec(
-          'Entram sempre',
-          'São instruções, e não peças chamadas. Encurte o que não muda o comportamento.',
+          "Entram sempre",
+          "São instruções, e não peças chamadas. Encurte o que não muda o comportamento.",
           L.filter(x => x.big && !x.call),
         ) +
         sec(
-          'Leves',
-          'Somadas, ficam nos 20% finais do custo.',
+          "Leves",
+          "Somadas, ficam nos 20% finais do custo.",
           L.filter(x => !x.big),
         )
       : `<p><b>Este scan não contou chamadas.</b> A lista mostra só o custo. Escaneie com <code>--uso</code> para cruzar com o uso.</p>` +
-        sec('Custo fixo', 'Tokens que entram em toda sessão.', L)
+        sec("Custo fixo", "Tokens que entram em toda sessão.", L)
   }<p class="meta">Tokens estimados pelo tamanho das descrições. Schemas de MCP não entram.</p></div>`;
 };
 const plan = () => {
-  // cada item: o que fazer, por quê e quanto rende
+  // each item: what to do, why and how much it saves
   const out = [],
     fix = [],
     got = new Set(),
@@ -4557,7 +4565,7 @@ const plan = () => {
     };
   for (const n of G.main)
     if (n.hid && unit(n) === n)
-      add('hid', n, `Excluir ${n.name}`, 'Outra peça de mesmo nome já vale no lugar dela.');
+      add('hid', n, `Excluir ${n.name}`, "Outra peça de mesmo nome já vale no lugar dela.");
   for (const g of G.dup.same) {
     const own = g.filter(n => unit(n) === n && n.type !== 'mcp'),
       keep = [...g].sort((a, b) => b.all - a.all || own.includes(a) - own.includes(b))[0],
@@ -4568,7 +4576,7 @@ const plan = () => {
     else
       fix.push({
         t: `${g[0].label}: cópias idênticas dentro de plugins`,
-        w: 'Cada cópia sai só com o plugin inteiro. Compare e decida qual plugin manter.',
+        w: "Cada cópia sai só com o plugin inteiro. Compare e decida qual plugin manter.",
         l: g,
         cmp: g,
       });
@@ -4585,40 +4593,40 @@ const plan = () => {
         add(
           'idle',
           x.u,
-          `${x.u.type === 'plugin' ? 'Desativar' : 'Remover'} ${x.u.name}`,
-          `Nenhuma chamada em ${pl(Math.round(weeks()), 'semana', 'semanas')} de histórico.`,
+          `${x.u.type === 'plugin' ? "Desativar" : "Remover"} ${x.u.name}`,
+          `Nenhuma chamada em ${pl(Math.round(weeks()), "semana", "semanas")} de histórico.`,
         );
   out.sort((a, b) => b.tk - a.tk || b.up - a.up);
   for (const [a, b, p] of G.dup.near)
     if (!got.has(unit(a)) && !got.has(unit(b)))
       fix.push({
-        t: `${a.label} e ${b.label}: ${Math.round(p * 100)}% iguais`,
-        w: 'Compare. Se fazem a mesma coisa, fique com uma.',
+        t: `${a.label} e ${b.label}: ${Math.round(p * 100)}${T("% iguais", 'plural')}`,
+        w: "Compare. Se fazem a mesma coisa, fique com uma.",
         l: [a, b],
         cmp: [a, b],
       });
   const iss = G.main.filter(n => !n.off && n.issues.length && !got.has(unit(n)));
   for (const n of iss)
     fix.unshift({
-      t: `${n.name}: ${pl(n.issues.length, 'declaração quebrada', 'declarações quebradas')}`,
+      t: `${n.name}: ${pl(n.issues.length, "declaração quebrada", "declarações quebradas")}`,
       w: n.issues.join('; '),
       l: [n],
     });
   const txt = G.main.filter(
-      n => !n.off && /skill|agent/.test(n.type) && !/subagente|sumido/.test(n.note) && !got.has(unit(n)),
+      n => !n.off && /skill|agent/.test(n.type) && !/subagent|missing/.test(n.note) && !got.has(unit(n)),
     ),
     mute = txt.filter(n => n.description.length < 40),
     loud = txt.filter(n => LOUD.test(n.description));
   if (mute.length)
     fix.push({
-      t: pl(mute.length, 'descrição vazia ou curta', 'descrições vazias ou curtas'),
-      w: 'Escreva quando usar a peça. É só pela descrição que o modelo decide.',
+      t: pl(mute.length, "descrição vazia ou curta", "descrições vazias ou curtas"),
+      w: "Escreva quando usar a peça. É só pela descrição que o modelo decide.",
       l: mute,
     });
   if (loud.length)
     fix.push({
-      t: pl(loud.length, 'descrição com ordens', 'descrições com ordens'),
-      w: 'Troque MUST e ALWAYS pela situação em que a peça ajuda.',
+      t: pl(loud.length, "descrição com ordens", "descrições com ordens"),
+      w: "Troque MUST e ALWAYS pela situação em que a peça ajuda.",
       l: loud,
     });
   return { out, fix };
@@ -4629,11 +4637,11 @@ const planTab = () => {
   groups = [];
   return `<div class="det">${
     out.length
-      ? `<h2 class="sec">Remover, do maior ganho para o menor</h2>${outcome(ex)}<p class="meta">Resultado se você fizer ${out.length > 1 ? `os ${out.length}` : 'este'}. ${can() ? 'Cada ação pode ser desfeita.' : 'Para aplicar daqui, abra o mapa no seu computador com --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simular todos</button>' : ''}
- <ul class="du">${out.map(x => `<li><p><b>${esc(x.title)}</b></p><p><span>${esc(x.why)}</span></p><p>${[x.tk && `−${nf(x.tk)} tokens`, x.up > 0 && `+${x.up} na nota`].filter(Boolean).join(', ') || 'Sem ganho de tokens nem de nota, só menos peças'}</p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
+      ? `<h2 class="sec">Remover, do maior ganho para o menor</h2>${outcome(ex)}<p class="meta">Resultado se você fizer ${out.length > 1 ? `${T("os", 'masculine')} ${out.length}` : "este"}. ${can() ? "Cada ação pode ser desfeita." : "Para aplicar daqui, abra o mapa no seu computador com --serve."}</p>${out.length > 1 ? "<button data-cutall>Simular todos</button>" : ''}
+ <ul class="du">${out.map(x => `<li><p><b>${esc(x.title)}</b></p><p><span>${esc(x.why)}</span></p><p>${[x.tk && `−${nf(x.tk)} tokens`, x.up > 0 && `+${x.up} na nota`].filter(Boolean).join(', ') || "Sem ganho de tokens nem de nota, só menos peças"}</p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
       : `<p><b>Nada que eu recomende remover com os dados deste scan.</b></p>`
   }
- ${G.used ? '' : '<p class="meta">Sem contagem de uso, o plano não aponta peças paradas. Escaneie com <code>--uso</code> para completar a lista.</p>'}
+ ${G.used ? '' : "<p class=\"meta\">Sem contagem de uso, o plano não aponta peças paradas. Escaneie com <code>--uso</code> para completar a lista.</p>"}
  ${fix.length ? `<h2 class="sec">Corrigir ou comparar</h2><ul class="du">${fix.map(x => `<li><p><b>${esc(x.t)}</b></p><p><span>${esc(x.w)}</span></p>${chips(x.l)}${x.cmp ? `<div class="da"><button data-cmp="${esc(x.cmp[0].id)}" data-with="${esc(x.cmp[1].id)}">Comparar</button></div>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
 };
 const png = () =>
@@ -4646,7 +4654,7 @@ const apply = async (u, b) => {
   if (armed !== u.id) {
     armed = u.id;
     const t = b.textContent;
-    b.textContent = a.k === 'del' ? 'Mover para a lixeira?' : 'Confirmar?';
+    b.textContent = a.k === 'del' ? "Mover para a lixeira?" : "Confirmar?";
     b.classList.add('pri');
     setTimeout(() => {
       if (armed === u.id) armed = '';
@@ -4665,13 +4673,15 @@ const apply = async (u, b) => {
     else {
       const p = u.paths[0],
         f = await call('file?path=' + encodeURIComponent(p));
-      if (!f.remove) throw Error('Este arquivo não pode ser excluído por aqui.');
+      if (!f.remove) throw Error("Este arquivo não pode ser excluído por aqui.");
       j = await call('delete', { path: p, sha: f.sha });
     }
     cut.delete(u.id);
     await sync();
     done(
-      a.k === 'off' ? `${u.name} desativado. Vale nas próximas sessões.` : `${u.called} foi para a lixeira.`,
+      a.k === 'off'
+        ? `${u.name} desativado. Vale nas próximas sessões.`
+        : `${u.called} foi para a lixeira.`,
       j.id,
     );
   } catch (e) {
@@ -4684,13 +4694,13 @@ const done = (x, id) =>
     try {
       await call('restore', { id });
       await sync();
-      toast('Desfeito.');
+      toast("Desfeito.");
     } catch (e) {
       toast(e.message);
     }
   });
 
-/* ---- Perfis ---- */
+/* ---- Profiles ---- */
 let prof = null,
   profName = '';
 const plugs = () =>
@@ -4713,29 +4723,28 @@ const profTab = () => {
     on = profSet(),
     d = profDiff(on),
     n = Object.keys(d).length;
-  if (!P.length)
-    return '<div class="det"><p>Nenhum plugin que dê para ligar e desligar neste scan.</p></div>';
+  if (!P.length) return "<div class=\"det\"><p>Nenhum plugin que dê para ligar e desligar neste scan.</p></div>";
   const base = weigh(G.main.filter(n => !P.includes(owner(n)))),
     tk = P.filter(p => on.has(p.key) && !p.off).reduce((t, p) => t + weigh(members(p)), base),
     cold = P.some(p => on.has(p.key) && p.off);
   return `<div class="det"><p>Um perfil é um conjunto de plugins ligados. Escolha, salve com um nome e troque tudo de uma vez.</p>
- ${G.profiles.length ? `<h2 class="sec">Seus perfis</h2><ul class="du">${G.profiles.map((p, i) => `<li><p><b>${esc(p.name)}</b> <span>${pl(p.on.length, 'plugin ligado', 'plugins ligados')}</span></p><div class="da"><button data-pf="${i}">Ver</button><button data-px="${i}">Apagar perfil</button></div></li>`).join('')}</ul>` : ''}
- <h2 class="sec">Plugins ligados: ${on.size} de ${P.length}</h2><p class="meta">~${nf(tk)} tokens fixos por sessão${cold ? ', sem contar os que estão desativados hoje' : ''}.</p>
- ${P.map(p => `<label class="ck"><input type="checkbox" data-pk="${esc(p.key)}"${on.has(p.key) ? ' checked' : ''}><span>${esc(p.name)}<small>${p.off ? 'desativado hoje' : `~${nf(weigh(members(p)))} tokens`}</small></span></label>`).join('')}
+ ${G.profiles.length ? `<h2 class="sec">Seus perfis</h2><ul class="du">${G.profiles.map((p, i) => `<li><p><b>${esc(p.name)}</b> <span>${pl(p.on.length, "plugin ligado", "plugins ligados")}</span></p><div class="da"><button data-pf="${i}">Ver</button><button data-px="${i}">Apagar perfil</button></div></li>`).join('')}</ul>` : ''}
+ <h2 class="sec">Plugins ligados: ${on.size} de ${P.length}</h2><p class="meta">~${nf(tk)} tokens fixos por sessão${cold ? ", sem contar os que estão desativados hoje" : ''}.</p>
+ ${P.map(p => `<label class="ck"><input type="checkbox" data-pk="${esc(p.key)}"${on.has(p.key) ? ' checked' : ''}><span>${esc(p.name)}<small>${p.off ? "desativado hoje" : `~${nf(weigh(members(p)))} tokens`}</small></span></label>`).join('')}
  <label class="fd2">Nome do perfil<input id="pn" maxlength="60" placeholder="Código, escrita…" value="${esc(profName)}"></label>
  <div class="acts">${
    can()
-     ? `<button data-psave>Salvar perfil</button> <button data-papply class="pri"${n ? '' : ' disabled'}>${n ? `Aplicar ${pl(n, 'mudança', 'mudanças')}` : 'Nada a mudar'}</button>`
+     ? `<button data-psave>Salvar perfil</button> <button data-papply class="pri"${n ? '' : ' disabled'}>${n ? `Aplicar ${pl(n, "mudança", "mudanças")}` : "Nada a mudar"}</button>`
      : `<button data-cp="${esc(
          Object.entries(d)
            .map(([k, v]) => `claude plugin ${v ? 'enable' : 'disable'} ${k}`)
            .join('\n'),
-       )}"${n ? '' : ' disabled'}>${n ? `Copiar ${pl(n, 'comando', 'comandos')}` : 'Nada a mudar'}</button>`
+       )}"${n ? '' : ' disabled'}>${n ? `Copiar ${pl(n, "comando", "comandos")}` : "Nada a mudar"}</button>`
  }</div>
- <p class="meta">${can() ? 'Aplicar grava enabledPlugins no settings.json, guarda a versão anterior e pode ser desfeito. Vale nas próximas sessões, ou nesta depois de /reload-plugins.' : 'Salvar e aplicar perfis funciona no seu computador, com --serve. Aqui você copia os comandos.'}</p></div>`;
+ <p class="meta">${can() ? "Aplicar grava enabledPlugins no settings.json, guarda a versão anterior e pode ser desfeito. Vale nas próximas sessões, ou nesta depois de /reload-plugins." : "Salvar e aplicar perfis funciona no seu computador, com --serve. Aqui você copia os comandos."}</p></div>`;
 };
 
-/* ---- Testar um prompt ---- */
+/* ---- Test a prompt ---- */
 let asked = '';
 const STOP = new Set(
   'antes depois entao ainda tudo toda todo todos todas para com uma por que dos das nos nas como mais mas foi ele ela seu sua isso esta este essa esse meu minha quero preciso pode fazer faca favor sobre quando user users when with this that the and for use uses used using from into your you any all are not has have can will should would before after asks ask want wants need needs also only such than then them they their what which while its via etc skill skills claude code'.split(
@@ -4823,7 +4832,7 @@ const VERB = Object.keys(PTEN)
       [w, w.replace(/s$/, ''), VERB.find(([p]) => w.startsWith(p))?.[1]].find(
         k => k && Object.hasOwn(PTEN, k),
       )
-    ]; // revise, revisando e revisar dão no mesmo
+    ]; // "revise", "revisando" and "revisar" come out the same
 const words = (x, mix) => {
   const o = [];
   for (const w of fold(x).match(/[\p{L}\p{N}]{3,}/gu) || []) {
@@ -4834,7 +4843,7 @@ const words = (x, mix) => {
   return o;
 };
 const contest = q => {
-  // TF-IDF: palavra rara em comum vale mais; o nome da peça pesa o dobro
+  // TF-IDF: a rare word in common is worth more; the name of the piece counts double
   const L = G.main
       .filter(
         n =>
@@ -4842,7 +4851,7 @@ const contest = q => {
           !n.off &&
           !n.manual &&
           n.vis !== 'user-invocable-only' &&
-          !/subagente|sumido/.test(n.note),
+          !/subagent|missing/.test(n.note),
       )
       .map(n => ({
         n,
@@ -4876,12 +4885,12 @@ const ask = () => {
   }
   if (!R.length) {
     e.innerHTML =
-      '<p><b>Nenhuma skill ou agente tem palavras em comum com este pedido.</b></p><p class="meta">Se você esperava uma, veja se a descrição dela usa os termos que você usa.</p>';
+      "<p><b>Nenhuma skill ou agente tem palavras em comum com este pedido.</b></p><p class=\"meta\">Se você esperava uma, veja se a descrição dela usa os termos que você usa.</p>";
     return;
   }
   const tie = R.filter(x => x.s >= R[0].s * 0.85),
     m = R[0].s;
-  e.innerHTML = `<h2 class="sec">${tie.length > 1 ? `${tie.length} disputam este pedido` : `${esc(R[0].n.name)} sai na frente`}</h2>${tie.length > 1 ? '<p class="meta">As pontuações estão a menos de 15% da primeira. Descrições mais específicas ajudam o modelo a separar.</p>' : ''}<div class="rk">${R.slice(
+  e.innerHTML = `<h2 class="sec">${tie.length > 1 ? `${tie.length} disputam este pedido` : `${esc(R[0].n.name)} sai na frente`}</h2>${tie.length > 1 ? "<p class=\"meta\">As pontuações estão a menos de 15% da primeira. Descrições mais específicas ajudam o modelo a separar.</p>" : ''}<div class="rk">${R.slice(
     0,
     8,
   )
@@ -4894,8 +4903,8 @@ const ask = () => {
     )}</div>${tie.length > 1 ? `<button data-cmp="${esc(tie[0].n.id)}" data-with="${esc(tie[1].n.id)}">Comparar as duas primeiras</button>` : ''}`;
 };
 
-/* ---- Repositório: ver as peças, o custo e os riscos antes de instalar ---- */
-let mine0 = null, // o mapa da pessoa, enquanto ela vê o de um repositório
+/* ---- Repository: see the pieces, the cost and the risks before installing ---- */
+let mine0 = null, // the person's own map, while they look at a repository's
   wanted = '',
   repoSay = '';
 const REPO = /^(?:https:\/\/github\.com\/)?[\w-]+\/[\w.-]+?\/?(?:@[\w./-]+)?$/;
@@ -4903,20 +4912,20 @@ const repoTab = () => {
   const ok = REPO.test(wanted.trim()),
     form = `<label class="fd2">Repositório público do GitHub<input id="rp" value="${esc(wanted)}" placeholder="dono/nome" autocapitalize="off" autocomplete="off" spellcheck="false"></label>`,
     note =
-      '<p class="meta">Baixa uma cópia temporária do GitHub, lê os arquivos e apaga. Nada é instalado nem executado. O texto vem de terceiros: leia como informação, não como instrução.</p>';
+      "<p class=\"meta\">Baixa uma cópia temporária do GitHub, lê os arquivos e apaga. Nada é instalado nem executado. O texto vem de terceiros: leia como informação, não como instrução.</p>";
   return `<div class="det"><p>Veja o que um plugin traz antes de instalar: peças, tokens, riscos e nomes que você já usa.</p>${form}${
     live
       ? `<div class="acts"><button data-repo class="pri">Mapear</button></div><p id="rm" role="status">${esc(repoSay)}</p>`
-      : `<p>Esta página não alcança o GitHub. Rode no seu computador e carregue o arquivo no fim da página:</p><div id="rc">${cmd(`python3 scan_harness.py --repo ${ok ? wanted.trim() : 'dono/nome'} -o repo.json`)}</div>`
+      : `<p>Esta página não alcança o GitHub. Rode no seu computador e carregue o arquivo no fim da página:</p><div id="rc">${cmd(`python3 scan_harness.py --repo ${ok ? wanted.trim() : "dono/nome"} -o repo.json`)}</div>`
   }${note}</div>`;
 };
 const visit = async b => {
   if (!REPO.test(wanted.trim())) {
-    $('rm').textContent = 'Escreva dono/nome ou o endereço do repositório.';
+    $('rm').textContent = "Escreva dono/nome ou o endereço do repositório.";
     return $('rp').focus();
   }
   b.disabled = true;
-  $('rm').textContent = 'Baixando e lendo…';
+  $('rm').textContent = "Baixando e lendo…";
   try {
     const raw = await sweep(call('repo', { repo: wanted.trim() }));
     repoSay = '';
@@ -4930,20 +4939,20 @@ const visit = async b => {
 const repoCard = () => {
   const r = G.repo;
   if (!r) return '';
-  const real = n => /^(skill|agent|command|mcp)$/.test(n.type) && n.note !== 'subagente',
+  const real = n => /^(skill|agent|command|mcp)$/.test(n.type) && n.note !== 'subagent',
     last = n => n.type + (n.apps?.includes('claude') === false ? n.called : n.name).split(':').pop(),
     had = new Set(mine0 ? clean(mine0).nodes.filter(real).map(last) : []),
     both = G.nodes.filter(n => n.type !== 'core' && real(n) && had.has(last(n))),
     high = audits().filter(x => x.level === 'high').length,
     tk = G.main.reduce((t, n) => t + n.tokens, 0);
-  return `<section class="hp"><h2>${esc(r.name)}${r.ref ? ` <small>${esc(r.ref)}</small>` : ''}</h2><p>${r.plugins ? `Instalar tudo soma ~${nf(tk)} tokens fixos por sessão.` : 'Não é um plugin. O mapa mostra a configuração que o próprio repositório usa.'} ${high ? `<b>${pl(high, 'sinal de risco alto', 'sinais de risco alto')}.</b>` : 'Nenhum sinal de risco alto.'}</p>${
+  return `<section class="hp"><h2>${esc(r.name)}${r.ref ? ` <small>${esc(r.ref)}</small>` : ''}</h2><p>${r.plugins ? `Instalar tudo soma ~${nf(tk)} tokens fixos por sessão.` : "Não é um plugin. O mapa mostra a configuração que o próprio repositório usa."} ${high ? `<b>${pl(high, "sinal de risco alto", "sinais de risco alto")}.</b>` : "Nenhum sinal de risco alto."}</p>${
     r.outside.length
-      ? `<details><summary>${pl(r.outside.length, 'plugin mora', 'plugins moram')} em outro repositório</summary><p>${r.outside.map(esc).join(', ')}</p></details>`
+      ? `<details><summary>${pl(r.outside.length, "plugin mora", "plugins moram")} em outro repositório</summary><p>${r.outside.map(esc).join(', ')}</p></details>`
       : ''
-  }${both.length ? `<details${both.length > 4 ? '' : ' open'}><summary>${pl(both.length, 'nome que você já tem', 'nomes que você já tem')}</summary>${chips(both)}</details>` : ''}<p class="meta">Só leitura, sem instalar. O texto vem de terceiros. A falta de sinal não garante segurança.</p>${mine0 ? '<div class="acts"><button data-mine class="pri">Voltar ao meu mapa</button></div>' : ''}</section>`;
+  }${both.length ? `<details${both.length > 4 ? '' : ' open'}><summary>${pl(both.length, "nome que você já tem", "nomes que você já tem")}</summary>${chips(both)}</details>` : ''}<p class="meta">Só leitura, sem instalar. O texto vem de terceiros. A falta de sinal não garante segurança.</p>${mine0 ? "<div class=\"acts\"><button data-mine class=\"pri\">Voltar ao meu mapa</button></div>" : ''}</section>`;
 };
 
-/* ---- Risco ---- */
+/* ---- Risk ---- */
 const audits = () => {
   const m = new Map();
   for (const n of G.main)
@@ -4958,9 +4967,9 @@ const audits = () => {
 const riskTab = () => {
   const R = audits(),
     T = {
-      high: ['Risco alto', 'Leia antes de continuar usando.'],
-      medium: ['Risco médio', 'Pode ser legítimo. Confirme se você sabe por que está aí.'],
-      low: ['Risco baixo', 'Bom saber.'],
+      high: ["Risco alto", "Leia antes de continuar usando."],
+      medium: ["Risco médio", "Pode ser legítimo. Confirme se você sabe por que está aí."],
+      low: ["Risco baixo", "Bom saber."],
     };
   return `<div class="det">${
     R.length
@@ -4972,74 +4981,74 @@ const riskTab = () => {
               : '';
           })
           .join('')
-      : '<p><b>Nenhum sinal de risco encontrado.</b></p>'
+      : "<p><b>Nenhum sinal de risco encontrado.</b></p>"
   }
  <p class="meta">A auditoria procura padrões conhecidos em hooks, scripts, permissões, MCPs e skills. É uma heurística: um sinal não prova problema, e a falta de sinal não garante segurança. Os riscos não entram na nota.</p></div>`;
 };
 
-/* ---- Plano de ação: os problemas escolhidos viram um prompt para o agente corrigir ---- */
-// a ordem é a do prompt: o que sai vem antes do que se reescreve, para não gastar trabalho à toa
+/* ---- Action plan: the chosen problems become a prompt for the agent to fix them ---- */
+// the order is the prompt's: what leaves comes before what is rewritten, so no work is wasted
 const TASK = {
   risk: [
-    'Sinais de risco',
-    'Leia o trecho e diga se ele é legítimo. Se não for, faça o menor ajuste: restrinja a permissão ao que é usado, fixe a versão do pacote ou tire a linha. Se for, não mude e explique em uma frase.',
+    "Sinais de risco",
+    "Leia o trecho e diga se ele é legítimo. Se não for, faça o menor ajuste: restrinja a permissão ao que é usado, fixe a versão do pacote ou tire a linha. Se for, não mude e explique em uma frase.",
   ],
   news: [
-    'Mudanças que não passaram pelo mapa',
-    'Só investigue: mostre o que há no arquivo hoje e diga se parece legítimo. Não altere nada.',
+    "Mudanças que não passaram pelo mapa",
+    "Só investigue: mostre o que há no arquivo hoje e diga se parece legítimo. Não altere nada.",
   ],
   issue: [
-    'Declarações quebradas',
-    'Ache a causa no arquivo que declara a peça e corrija o caminho, o comando ou o campo. Se o alvo não existir mais, proponha tirar a declaração.',
+    "Declarações quebradas",
+    "Ache a causa no arquivo que declara a peça e corrija o caminho, o comando ou o campo. Se o alvo não existir mais, proponha tirar a declaração.",
   ],
   broken: [
-    'Chamadas a peças que não existem ou estão desligadas',
-    'Se a peça existir com outro nome, corrija o nome. Se não existir, tire a chamada. Se estiver desligada, pergunte se ela volta.',
+    "Chamadas a peças que não existem ou estão desligadas",
+    "Se a peça existir com outro nome, corrija o nome. Se não existir, tire a chamada. Se estiver desligada, pergunte se ela volta.",
   ],
   loop: [
-    'Delegações em círculo',
-    'Veja se há uma condição de parada. Se não houver, corte a chamada de volta na peça que deveria terminar o trabalho.',
+    "Delegações em círculo",
+    "Veja se há uma condição de parada. Se não houver, corte a chamada de volta na peça que deveria terminar o trabalho.",
   ],
   locked: [
-    'Skills que ninguém consegue chamar',
-    'Escolha quem deve chamar e ajuste disable-model-invocation ou user-invocable. Se ninguém precisar dela, proponha excluir.',
+    "Skills que ninguém consegue chamar",
+    "Escolha quem deve chamar e ajuste disable-model-invocation ou user-invocable. Se ninguém precisar dela, proponha excluir.",
   ],
   cut: [
-    'Peças para remover',
-    'Procure quem ainda cita a peça e me avise. Depois use o comando indicado ou mova para a cópia de segurança. No caso de skill, mova a pasta inteira.',
+    "Peças para remover",
+    "Procure quem ainda cita a peça e me avise. Depois use o comando indicado ou mova para a cópia de segurança. No caso de skill, mova a pasta inteira.",
   ],
   clash: [
-    'Conflitos de nome',
-    'Mantenha o nome na peça que vale hoje, renomeie a outra e atualize quem a cita. Se a outra não servir mais, proponha excluir.',
+    "Conflitos de nome",
+    "Mantenha o nome na peça que vale hoje, renomeie a outra e atualize quem a cita. Se a outra não servir mais, proponha excluir.",
   ],
   dup: [
-    'Peças repetidas ou parecidas',
-    'Compare. Se fazem o mesmo, mantenha a mais completa e proponha remover as outras. Se não fazem, deixe a diferença clara na descrição de cada uma.',
+    "Peças repetidas ou parecidas",
+    "Compare. Se fazem o mesmo, mantenha a mais completa e proponha remover as outras. Se não fazem, deixe a diferença clara na descrição de cada uma.",
   ],
   desc: [
-    'Descrições que não ajudam o modelo a escolher',
-    'Reescreva só a description, em até duas frases: o que a peça faz e em que situação usar. Troque MUST, ALWAYS e NEVER pela situação. Não mude o corpo.',
+    "Descrições que não ajudam o modelo a escolher",
+    "Reescreva só a description, em até duas frases: o que a peça faz e em que situação usar. Troque MUST, ALWAYS e NEVER pela situação. Não mude o corpo.",
   ],
   reviewer: [
-    'Revisores que podem alterar arquivos',
-    'Limite as tools à leitura e mantenha só o que o texto da peça usa de fato.',
+    "Revisores que podem alterar arquivos",
+    "Limite as tools à leitura e mantenha só o que o texto da peça usa de fato.",
   ],
   orphan: [
-    'Skills órfãs',
-    'Diga na descrição quando ela entra. Se ela não tiver mais uso, proponha excluir.',
+    "Skills órfãs",
+    "Diga na descrição quando ela entra. Se ela não tiver mais uso, proponha excluir.",
   ],
   hook: [
-    'Hooks que seguram as tools',
-    'Restrinja o matcher ao necessário, junte os que fazem o mesmo e use async nos que só registram. Não mude os que bloqueiam ou validam.',
+    "Hooks que seguram as tools",
+    "Restrinja o matcher ao necessário, junte os que fazem o mesmo e use async nos que só registram. Não mude os que bloqueiam ou validam.",
   ],
   cost: [
-    'Custo fixo alto',
-    'Encurte as descrições mais longas sem perder quando usar. Para plugins pesados e pouco usados, proponha desativar.',
+    "Custo fixo alto",
+    "Encurte as descrições mais longas sem perder quando usar. Para plugins pesados e pouco usados, proponha desativar.",
   ],
 };
 const PLAN_KEY = 'harness-plan-v1';
-let picked = new Set(), // ids dos problemas no plano
-  todos = []; // os problemas de cada botão à vista
+let picked = new Set(), // ids of the problems in the plan
+  todos = []; // the problems of each button in view
 try {
   picked = new Set(JSON.parse(localStorage.getItem(PLAN_KEY)) || []);
 } catch {}
@@ -5049,7 +5058,7 @@ const keepPlan = () => {
   } catch {}
 };
 const fromPlugin = n => n.type !== 'plugin' && origin(n).type === 'plugin';
-// todo problema que o mapa mostra e que um agente consegue tratar: { id, list, say }
+// every problem the map shows and an agent can handle: { id, list, say }
 const tasks = () => {
   if (G.tasks) return G.tasks;
   const out = [],
@@ -5079,13 +5088,13 @@ const tasks = () => {
         x.l,
         `${DUP[x.k][0]}${x.k !== 'same' && x.p ? `, ${Math.round(x.p * 100)}%` : ''}${x.t ? `: ${x.t}` : ''}`,
       );
-  // o texto de plugin volta na próxima atualização, então só entram as peças que a pessoa pode editar
+  // a plugin's text comes back in the next update, so only pieces the person can edit are included
   const own = N.filter(n => SHEET.test(n.type) && !NOTED.test(n.note) && n.paths.length && !fromPlugin(n));
   for (const n of own) {
     if (n.type !== 'command' && n.description.length < 40)
-      add(`desc:mute:${n.id}`, [n], 'a descrição está vazia ou curta');
-    else if (silent(n)) add(`desc:vague:${n.id}`, [n], 'a descrição não diz quando usar');
-    if (LOUD.test(n.description)) add(`desc:loud:${n.id}`, [n], 'a descrição dá ordens em maiúsculas');
+      add(`desc:mute:${n.id}`, [n], "a descrição está vazia ou curta");
+    else if (silent(n)) add(`desc:vague:${n.id}`, [n], "a descrição não diz quando usar");
+    if (LOUD.test(n.description)) add(`desc:loud:${n.id}`, [n], "a descrição dá ordens em maiúsculas");
   }
   for (const n of s.reviewer) if (own.includes(n)) add(`reviewer:${n.id}`, [n], '');
   for (const n of s.orphan) if (own.includes(n)) add(`orphan:${n.id}`, [n], '');
@@ -5098,15 +5107,15 @@ const tasks = () => {
     at = x => rank.indexOf(x.id.split(':')[0]);
   return (G.tasks = out.sort((a, b) => at(a) - at(b)));
 };
-// os problemas de um ou mais tipos, como "dup:same"; com uma peça, só os dela
+// the problems of one or more kinds, such as "dup:same"; with a piece, only its own
 const having = (...kinds) => tasks().filter(x => kinds.some(k => x.id === k || x.id.startsWith(k + ':')));
 const inPlan = () => tasks().filter(x => picked.has(x.id));
 const todoRow = i => {
   const l = todos[i],
     on = l.every(x => picked.has(x.id));
-  return `<button data-todo="${i}" aria-pressed="${on}">${on ? 'No plano de ação. Tirar' : 'Adicionar ao plano de ação'}</button>${on ? `<button data-tab="acao">Ver plano (${inPlan().length})</button>` : ''}`;
+  return `<button data-todo="${i}" aria-pressed="${on}">${on ? "No plano de ação. Tirar" : "Adicionar ao plano de ação"}</button>${on ? `<button data-tab="action">Ver plano (${inPlan().length})</button>` : ''}`;
 };
-// l: problemas que o botão adiciona; sem nenhum, a correção não está ao alcance da pessoa
+// l: problems the button adds; with none, the fix is out of the person's reach
 const todo = l => (l.length ? `<div class="da td">${todoRow(todos.push(l) - 1)}</div>` : '');
 const toggleTask = (l, on) => {
   for (const x of l) on ? picked.add(x.id) : picked.delete(x.id);
@@ -5124,13 +5133,13 @@ const where = n => {
 const actionPrompt = () => {
   const picks = inPlan(),
     gone = new Set(picks.filter(x => x.id.startsWith('cut:')).flatMap(x => x.list)),
-    // a cópia que já vai sair não precisa ser comparada
+    // a copy that is already leaving does not need to be compared
     l = picks.filter(x => !x.id.startsWith('dup:') || x.list.filter(n => !gone.has(n)).length > 1),
     parts = [];
   for (const k in TASK) {
     const mine = l.filter(x => x.id.split(':')[0] === k);
     if (!mine.length) continue;
-    // os problemas das mesmas peças viram uma linha só, para o prompt não repetir caminhos
+    // problems of the same pieces become a single line, so the prompt does not repeat paths
     const groups = new Map();
     for (const x of mine) {
       const key = x.list.map(n => n.id).join('\n') || x.id;
@@ -5148,8 +5157,8 @@ const actionPrompt = () => {
   }
   const where0 = G.repo ? `no repositório ${flat(G.repo.name)}` : `no meu harness do ${APP[G.app]}`,
     safe = G.repo
-      ? 'Trabalhe em um branch novo.'
-      : 'Antes de editar ou excluir, copie o arquivo para uma pasta nova em ~/.claude-trash e me diga qual.';
+      ? "Trabalhe em um branch novo."
+      : "Antes de editar ou excluir, copie o arquivo para uma pasta nova em ~/.claude-trash e me diga qual.";
   return `Corrija os problemas abaixo ${where0}. A lista vem do harness-xray${G.at ? `, scan de ${G.at.slice(0, 10)}` : ''}, que usa heurísticas: confirme cada um no arquivo antes de mudar e pule o que já estiver certo.
 
 ## Regras
@@ -5170,13 +5179,11 @@ const actionTab = () => {
   const l = inPlan(),
     every = tasks(),
     left = every.length - l.length,
-    fill = left
-      ? `<button data-fill>${l.length ? 'Adicionar os outros' : 'Adicionar todos'} (${nf(left)})</button>`
-      : '';
+    fill = left ? `<button data-fill>${l.length ? "Adicionar os outros" : "Adicionar todos"} (${nf(left)})</button>` : '';
   if (!l.length)
-    return `<div class="det"><h2 class="sec">Plano de ação</h2><p><b>${every.length ? 'Nenhum problema no plano ainda.' : 'Nenhum problema para corrigir.'}</b></p><p>Toque em Adicionar ao plano de ação nos problemas que quer resolver. O plano vira um prompt pronto para o agente corrigir tudo de uma vez.</p><div class="acts">${fill}</div></div>`;
+    return `<div class="det"><h2 class="sec">Plano de ação</h2><p><b>${every.length ? "Nenhum problema no plano ainda." : "Nenhum problema para corrigir."}</b></p><p>Toque em Adicionar ao plano de ação nos problemas que quer resolver. O plano vira um prompt pronto para o agente corrigir tudo de uma vez.</p><div class="acts">${fill}</div></div>`;
   const kinds = Object.keys(TASK).filter(k => l.some(x => x.id.split(':')[0] === k));
-  return `<div class="det"><h2 class="sec">Plano de ação: ${pl(l.length, 'problema', 'problemas')}</h2><p>Copie o prompt e cole em uma sessão do ${APP[G.app]}, no computador onde estão os arquivos. O agente corrige o que é simples e pede um ok só para excluir, desativar ou renomear.</p>
+  return `<div class="det"><h2 class="sec">Plano de ação: ${pl(l.length, "problema", "problemas")}</h2><p>Copie o prompt e cole em uma sessão do ${APP[G.app]}, no computador onde estão os arquivos. O agente corrige o que é simples e pede um ok só para excluir, desativar ou renomear.</p>
  <div class="acts"><button data-prompt class="pri">Copiar prompt</button>${fill}<button data-empty>Esvaziar</button></div>
  ${kinds
    .map(k => {
@@ -5197,17 +5204,17 @@ const actionTab = () => {
    .join('')}
  <details open><summary>Prompt</summary><pre class="ap0">${esc(actionPrompt())}</pre></details></div>`;
 };
-// devolve true quando o toque era de um botão do plano
+// returns true when the touch was on a plan button
 const planClick = b => {
   const d = b.dataset;
   if (d.todo) {
     const l = todos[d.todo];
     toggleTask(l, !l.every(x => picked.has(x.id)));
-    // só os botões mudam, para a página não sair do lugar sob o dedo
+    // only the buttons change, so the page does not move under the finger
     for (const x of $('side').querySelectorAll('.td'))
       x.innerHTML = todoRow(x.querySelector('[data-todo]').dataset.todo);
     $('side').querySelector(`[data-todo="${d.todo}"]`).focus({ preventScroll: true });
-    for (const x of $('side').querySelectorAll('.sg [data-tab=acao]')) x.textContent = planLabel();
+    for (const x of $('side').querySelectorAll('.sg [data-tab=action]')) x.textContent = planLabel();
     return true;
   }
   if ('prompt' in d) copy(b, actionPrompt());
@@ -5221,7 +5228,7 @@ const planClick = b => {
 };
 const planLabel = () => `Plano de ação${inPlan().length ? ` ${inPlan().length}` : ''}`;
 
-/* ---- Cartão ---- */
+/* ---- Card ---- */
 const card = () => {
   const k = document.createElement('canvas'),
     x = k.getContext('2d'),
@@ -5265,11 +5272,11 @@ const card = () => {
   t(`Meu harness do ${APP[G.app]}`, 92, '800 34px');
   t(String(h.score), 250, '800 150px', C.hot);
   const w = ((x.font = '800 150px ' + F), x.measureText(String(h.score)).width);
-  t('de 100', 250, '500 34px', C.ink, 76 + w);
+  t("de 100", 250, '500 34px', C.ink, 76 + w);
   const n = q => G.main.filter(q).length,
     L = [
-      ['skills e comandos', a => /skill|command/.test(a.type)],
-      ['agentes', a => a.type === 'agent'],
+      ["skills e comandos", a => /skill|command/.test(a.type)],
+      [T("agentes"), a => a.type === 'agent'],
       ['MCPs', a => a.type === 'mcp'],
       ['plugins', a => a.type === 'plugin'],
       ['hooks', a => a.type === 'hook'],
@@ -5284,13 +5291,13 @@ const card = () => {
 };
 
 const gauge =
-  h => `<section class="hp"><div class="hn"><b>${h.score}</b><span>de 100<br><strong>${h.score >= 85 ? 'Saúde boa' : h.score >= 65 ? 'Saúde regular' : 'Precisa de atenção'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plano">Ver plano de limpeza</button> <button data-card>Criar cartão</button></div>'}
- <details><summary>Como a nota é calculada</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'sem perda'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Fora da conta, por falta de dado neste scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">Critério desta ferramenta, não uma medida oficial. Serve para comparar o seu harness com ele mesmo.</p></details></section>`;
+  h => `<section class="hp"><div class="hn"><b>${h.score}</b><span>de 100<br><strong>${h.score >= 85 ? "Saúde boa" : h.score >= 65 ? "Saúde regular" : "Precisa de atenção"}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : "<div class=\"acts\"><button data-tab=\"plan\">Ver plano de limpeza</button> <button data-card>Criar cartão</button></div>"}
+ <details><summary>Como a nota é calculada</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : "sem perda"}</b></div>`).join('')}${h.out.length ? `<p class="meta">Fora da conta, por falta de dado neste scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">Critério desta ferramenta, não uma medida oficial. Serve para comparar o seu harness com ele mesmo.</p></details></section>`;
 
-/* ---- Resumo: pontos fortes e fracos ---- */
+/* ---- Summary: strong and weak points ---- */
 const CTX = 200000;
 let points = [];
-// os problemas do plano de ação que resolvem cada ponto fraco
+// the action plan problems that solve each weak point
 const SOLVES = {
   cost: ['cost'],
   fix: ['issue'],
@@ -5308,7 +5315,7 @@ const SOLVES = {
 const rank = (n, m) =>
   `<button class="cost" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.name)}</span><b>${G.used && m ? nf(n.uses) : n.tokens ? `~${nf(n.tokens)}` : ''}</b>${G.used && m ? `<i style="width:${(n.uses / m) * 100}%"></i>` : ''}</button>`;
 const summary = () => {
-  // cada ponto sai de um dado do scan; o que o scan não mede vai para "Sem dados", não vira nota
+  // each point comes from a fact in the scan; what the scan does not measure goes to "No data", not into the score
   points = [];
   const N = G.main.filter(n => n.type !== 'core' && !n.off),
     offs = G.main.filter(n => n.off && !n.hid),
@@ -5317,14 +5324,14 @@ const summary = () => {
     none = [],
     sum = (l, k) => l.reduce((t, n) => t + n[k], 0),
     pct = x =>
-      x < 0.1 ? (x * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : Math.round(x * 100);
+      x < 0.1 ? (x * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : Math.round(x * 100);
   const hp = health(),
     lose = k => hp.rows.find(x => x.k === k)?.lost || 0,
     add = (l, title, text, go, k) =>
       l.push([title, text, go, l === bad && k ? lose(k) : 0, l === bad ? k : '']),
-    span = period ? `em ${period} dias` : 'no histórico';
+    span = period ? `em ${period} dias` : "no histórico";
   const sk = N.filter(
-      n => /skill|agent|command/.test(n.type) && n.note !== 'subagente' && n.note !== 'sumido',
+      n => /skill|agent|command/.test(n.type) && n.note !== 'subagent' && n.note !== 'missing',
     ),
     tk = sum(N, 'tokens');
   if (tk) {
@@ -5332,7 +5339,7 @@ const summary = () => {
       l = N.filter(n => n.tokens).sort((a, b) => b.tokens - a.tokens);
     add(
       p <= 0.05 ? good : bad,
-      p <= 0.05 ? 'Custo fixo baixo' : 'Custo fixo alto',
+      p <= 0.05 ? "Custo fixo baixo" : "Custo fixo alto",
       `~${nf(tk)} tokens entram em toda sessão, ${pct(p)}% de uma janela de 200 mil. Não inclui os schemas de MCP.`,
       { list: l },
       'cost',
@@ -5348,59 +5355,51 @@ const summary = () => {
         `${pct(own[2] / tk)}% dos tokens fixos vêm de ${own[1].length} peças deste grupo.`,
         { list: own[1].filter(n => n.tokens).sort((a, b) => b.tokens - a.tokens) },
       );
-  } else none.push('Custo fixo: o scan não trouxe tokens.');
+  } else none.push("Custo fixo: o scan não trouxe tokens.");
   const iss = N.filter(n => n.issues.length),
     ni = iss.reduce((t, n) => t + n.issues.length, 0);
   iss.length
     ? add(
         bad,
-        pl(ni, 'declaração quebrada', 'declarações quebradas'),
+        pl(ni, "declaração quebrada", "declarações quebradas"),
         [...new Set(iss.flatMap(n => n.issues))].slice(0, 2).join('; ') + (ni > 2 ? '…' : ''),
         { list: iss },
         'fix',
       )
-    : add(
-        good,
-        'Nenhuma declaração quebrada',
-        'Todo MCP tem endereço e todo script de hook existe no disco.',
-      );
+    : add(good, "Nenhuma declaração quebrada", "Todo MCP tem endereço e todo script de hook existe no disco.");
   const twin = G.dup.same.length + G.dup.near.length;
   if (sk.some(n => n.hash))
     twin
       ? add(
           bad,
-          pl(twin, 'texto repetido ou parecido', 'textos repetidos ou parecidos'),
+          pl(twin, "texto repetido ou parecido", "textos repetidos ou parecidos"),
           [
-            G.dup.same.length && pl(G.dup.same.length, 'idêntico', 'idênticos'),
-            G.dup.near.length && pl(G.dup.near.length, 'par parecido', 'pares parecidos'),
+            G.dup.same.length && pl(G.dup.same.length, "idêntico", T("idênticos", 'plural')),
+            G.dup.near.length && pl(G.dup.near.length, "par parecido", "pares parecidos"),
           ]
             .filter(Boolean)
-            .join(' e ') + '. Peças que se sobrepõem disputam a escolha do modelo.',
+            .join(" e ") + ". Peças que se sobrepõem disputam a escolha do modelo.",
           { tab: 'dup' },
           'dup',
         )
-      : add(good, 'Sem textos repetidos', 'Nenhuma skill, agente ou comando repete o texto de outro.');
+      : add(good, "Sem textos repetidos", "Nenhuma skill, agente ou comando repete o texto de outro.");
   const mute = sk.filter(n => n.type !== 'command' && n.description.length < 40);
   if (sk.length)
     mute.length
       ? add(
           bad,
-          `${pl(mute.length, 'descrição vazia ou curta', 'descrições vazias ou curtas')}`,
-          'O modelo decide pela descrição se usa a peça. Com menos de 40 caracteres, ele tem pouco para decidir.',
+          `${pl(mute.length, "descrição vazia ou curta", "descrições vazias ou curtas")}`,
+          "O modelo decide pela descrição se usa a peça. Com menos de 40 caracteres, ele tem pouco para decidir.",
           { list: mute },
           'mute',
         )
-      : add(
-          good,
-          'Todas as peças têm descrição',
-          'O modelo consegue decidir quando usar cada skill e agente.',
-        );
+      : add(good, "Todas as peças têm descrição", "O modelo consegue decidir quando usar cada skill e agente.");
   const vague = sk.filter(n => silent(n) && n.description.length >= 40);
   if (vague.length)
     add(
       bad,
-      pl(vague.length, 'peça não diz quando entrar', 'peças não dizem quando entrar'),
-      'A descrição conta o que a peça faz, mas não quando usar. É uma estimativa por palavras-chave.',
+      pl(vague.length, "peça não diz quando entrar", "peças não dizem quando entrar"),
+      "A descrição conta o que a peça faz, mas não quando usar. É uma estimativa por palavras-chave.",
       { list: vague },
       'vague',
     );
@@ -5408,8 +5407,8 @@ const summary = () => {
   if (loud.length)
     add(
       bad,
-      pl(loud.length, 'descrição que dá ordens', 'descrições que dão ordens'),
-      'MUST, ALWAYS e afins disputam com as suas instruções.',
+      pl(loud.length, "descrição que dá ordens", "descrições que dão ordens"),
+      "MUST, ALWAYS e afins disputam com as suas instruções.",
       { list: loud },
       'loud',
     );
@@ -5417,12 +5416,12 @@ const summary = () => {
   if (cl.length)
     add(
       bad,
-      pl(cl.length, 'conflito de nome', 'conflitos de nome'),
-      'Peças com o mesmo nome: uma pode esconder a outra.',
-      { tab: 'nome' },
+      pl(cl.length, "conflito de nome", "conflitos de nome"),
+      "Peças com o mesmo nome: uma pode esconder a outra.",
+      { tab: 'names' },
       'name',
     );
-  else if (G.clash) add(good, 'Sem conflito de nome', 'Nenhuma peça sua esconde outra de mesmo nome.');
+  else if (G.clash) add(good, "Sem conflito de nome", "Nenhuma peça sua esconde outra de mesmo nome.");
   const cited = N.filter(n => /skill|agent|command/.test(n.type))
     .map(n => [
       n,
@@ -5437,7 +5436,7 @@ const summary = () => {
   if (cited.length > 2)
     add(
       good,
-      'Peças que se apoiam',
+      "Peças que se apoiam",
       `${cited.length} são citadas por outras. A mais citada é ${cited[0][0].name}, por ${cited[0][1]}.`,
       { list: cited.map(x => x[0]) },
     );
@@ -5456,72 +5455,66 @@ const summary = () => {
         )
       : add(
           good,
-          'Hooks leves',
+          "Hooks leves",
           w[1]
-            ? `No máximo ${pl(w[1], 'hook síncrono', 'hooks síncronos')} por chamada de tool.`
-            : 'Nenhum hook síncrono segura as tools.',
+            ? `No máximo ${pl(w[1], "hook síncrono", "hooks síncronos")} por chamada de tool.`
+            : "Nenhum hook síncrono segura as tools.",
           { list: hk },
         );
   }
   const deny = N.find(n => n.type === 'permission' && n.name === 'deny');
   if (deny)
-    add(good, 'Limites declarados', `${pl(deny.count, 'regra', 'regras')} de bloqueio em deny.`, {
+    add(good, "Limites declarados", `${pl(deny.count, "regra", "regras")} de bloqueio em deny.`, {
       list: [deny],
     });
   const mem = N.filter(n => n.type === 'memory' && n.body);
   if (mem.length)
     add(
       good,
-      'Instruções escritas',
-      `${pl(mem.length, 'arquivo', 'arquivos')} de memória e preferências com texto no scan.`,
+      "Instruções escritas",
+      `${pl(mem.length, 'file', "arquivos")} de memória e preferências com texto no scan.`,
       { list: mem },
     );
   if (offs.length)
     add(
       good,
-      pl(offs.length, 'peça desativada', 'peças desativadas'),
-      'Estão no disco, mas não carregam nem ocupam contexto.',
+      pl(offs.length, "peça desativada", "peças desativadas"),
+      "Estão no disco, mas não carregam nem ocupam contexto.",
       { list: offs },
     );
   const cfgs = N.filter(n => n.type === 'config' && /settings|\.json/.test(n.name) && n.paths.length);
-  if (!cfgs.length) none.push('Configurações: este scan não trouxe nenhum settings.json.');
+  if (!cfgs.length) none.push("Configurações: este scan não trouxe nenhum settings.json.");
   none.push(
-    'Fora do alcance do scan: políticas da organização enviadas por MDM, memória guardada em claude.ai e o prompt interno de cada app.',
+    "Fora do alcance do scan: políticas da organização enviadas por MDM, memória guardada em claude.ai e o prompt interno de cada app.",
   );
   const used = sk.filter(n => n.type === 'skill' && n.uses).sort((a, b) => b.uses - a.uses);
   if (G.used) {
     const idle = N.filter(
-      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagente' && n.note !== 'app' && !n.uses,
+      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app' && !n.uses,
     );
     if (idle.length)
       add(
         bad,
-        `${pl(idle.length, 'peça sem uso', 'peças sem uso')} ${span}`,
+        `${pl(idle.length, "peça sem uso", "peças sem uso")} ${span}`,
         `Somam ~${nf(sum(idle, 'tokens'))} tokens fixos.`,
         { list: idle.sort((a, b) => b.tokens - a.tokens) },
         'idle',
       );
   } else if (G.app === 'claude' && !G.repo)
     none.push(
-      'Uso: este scan não contou chamadas. Escaneie com --uso para ver as skills mais usadas e as peças paradas.',
+      "Uso: este scan não contou chamadas. Escaneie com --uso para ver as skills mais usadas e as peças paradas.",
     );
   const hi = G.audit ? audits().filter(x => x.level === 'high') : [];
   if (hi.length)
-    add(
-      bad,
-      pl(hi.length, 'sinal de risco alto', 'sinais de risco alto'),
-      hi[0].text,
-      { tab: 'risco' },
-      'risk',
-    );
+    add(bad, pl(hi.length, "sinal de risco alto", "sinais de risco alto"), hi[0].text, { tab: 'risk' }, 'risk');
   const st = structure(),
     cracks = st.broken.length + st.loops.length + st.locked.length;
   if (cracks)
     add(
       bad,
-      pl(cracks, 'delegação com erro', 'delegações com erro'),
-      'Peças que chamam o que não existe, que voltam ao começo ou que ninguém consegue chamar.',
-      { tab: 'estr' },
+      pl(cracks, "delegação com erro", "delegações com erro"),
+      "Peças que chamam o que não existe, que voltam ao começo ou que ninguém consegue chamar.",
+      { tab: 'struct' },
       'struct',
     );
   bad.sort((a, b) => b[3] - a[3]);
@@ -5529,8 +5522,8 @@ const summary = () => {
   if (odd) {
     add(
       bad,
-      pl(odd, 'mudança para conferir', 'mudanças para conferir'),
-      'Hooks, MCPs ou peças de plugin mudaram fora deste mapa.',
+      pl(odd, "mudança para conferir", "mudanças para conferir"),
+      "Hooks, MCPs ou peças de plugin mudaram fora deste mapa.",
       { tab: 'diff' },
       'news',
     );
@@ -5541,7 +5534,7 @@ const summary = () => {
       h = `<b>${esc(t)}${lost ? ` <em>−${lost}</em>` : ''}</b><span>${esc(x)}</span>`;
     return `${
       go
-        ? `<button class="pt" data-pt="${i}">${h} <u>Ver ${go.tab ? 'a lista' : pl(go.list.length, 'peça', 'peças')}</u></button>`
+        ? `<button class="pt" data-pt="${i}">${h} <u>Ver ${go.tab ? "a lista" : pl(go.list.length, "peça", "peças")}</u></button>`
         : `<div class="pt">${h}</div>`
     }${k ? todo(having(...(SOLVES[k] || []))) : ''}`;
   };
@@ -5551,43 +5544,43 @@ const summary = () => {
         .map(n => rank(n, used[0].uses))
         .join(
           '',
-        )}</div><button data-pt="${points.push({ title: 'Skills mais usadas', text: `Chamadas ${span}.`, list: used, max: used[0].uses }) - 1}">Ver ${used.length > 5 ? `todas as ${used.length}` : 'como lista'}</button>`
+        )}</div><button data-pt="${points.push({ title: "Skills mais usadas", text: `Chamadas ${span}.`, list: used, max: used[0].uses }) - 1}">Ver ${used.length > 5 ? `todas as ${used.length}` : "como lista"}</button>`
     : G.used
       ? `<h2>Skills mais usadas</h2><p class="meta">Nenhuma skill foi chamada ${span}.</p>`
       : '';
-  return `<div class="det sum">${appNote()}${reachNote()}${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || '<p class="meta">Nenhum encontrado.</p>'}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || '<p class="meta">Nenhum que o scan consiga comprovar.</p>'}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
+  return `<div class="det sum">${appNote()}${reachNote()}${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || "<p class=\"meta\">Nenhum encontrado.</p>"}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || "<p class=\"meta\">Nenhum que o scan consiga comprovar.</p>"}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
 };
 
-/* ---- Cartões: a mesma leitura do mapa em uma planta, com um cartão por área ligado ao centro ---- */
+/* ---- Cards: the same reading as the map on a floor plan, with one card per area linked to the center ---- */
 const COLUMNS = [
-  ['frontal', 'temporal', 'amigdala', 'tronco'],
-  ['caloso', 'talamo'],
-  ['parietal', 'occipital', 'cerebelo'],
+  ['frontal', 'temporal', 'amygdala', 'brainstem'],
+  ['callosum', 'thalamus'],
+  ['parietal', 'occipital', 'cerebellum'],
 ];
 const AREA_ICON = {
   frontal: 'skill',
   parietal: 'mcp',
   occipital: 'agent',
-  caloso: 'plugin',
-  talamo: 'config',
-  amigdala: 'permission',
+  callosum: 'plugin',
+  thalamus: 'config',
+  amygdala: 'permission',
   temporal: 'memory',
-  cerebelo: 'tool',
-  tronco: 'hook',
+  cerebellum: 'tool',
+  brainstem: 'hook',
 };
-const onBoard = () => $('main').dataset.view === 'cartoes';
+const onBoard = () => $('main').dataset.view === 'cards';
 let alerts = [];
 const alertsOf = list => {
   const idle = n => G.used && n.main && !n.off && !n.uses && /^(skill|command|agent|mcp)$/.test(n.type);
   return [
-    ['Quebradas', 'O scan achou um problema na declaração.', list.filter(n => n.issues.length)],
+    ["Quebradas", "O scan achou um problema na declaração.", list.filter(n => n.issues.length)],
     [
-      'Duplicadas ou parecidas',
-      'O texto ou o endereço se repete em outra peça.',
+      "Duplicadas ou parecidas",
+      "O texto ou o endereço se repete em outra peça.",
       list.filter(n => G.dup.ring.has(n)),
     ],
-    ['Sem uso', 'Nenhuma chamada no período escolhido.', list.filter(idle)],
-    ['Desativadas', 'Estão instaladas, mas não entram na sessão.', list.filter(n => n.off)],
+    ["Sem uso", "Nenhuma chamada no período escolhido.", list.filter(idle)],
+    ["Desativadas", "Estão instaladas, mas não entram na sessão.", list.filter(n => n.off)],
   ].filter(([, , l]) => l.length);
 };
 const rows = list => {
@@ -5598,14 +5591,14 @@ const rows = list => {
       .sort((a, b) => value(b) - value(a))
       .slice(0, 4);
   if (!top.length) return '';
-  return `<h3>${used ? 'Mais usadas' : 'Mais conectadas'}</h3>${top
+  return `<h3>${used ? "Mais usadas" : "Mais conectadas"}</h3>${top
     .map(
       n =>
         `<button class="br" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.label)}</span><b>${nf(value(n))}</b><i style="width:${(value(n) / value(top[0])) * 100}%"></i></button>`,
     )
     .join('')}`;
 };
-// as outras áreas ligadas a estas peças, da mais ligada para a menos
+// the other areas linked to these pieces, from the most linked to the least
 const nearby = list => {
   const count = {};
   for (const n of list)
@@ -5630,7 +5623,7 @@ const tile = k => {
   <div class="tb">${
     list.length
       ? `${tokens ? `<p>~${nf(tokens)} tokens fixos</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${joined.length ? `<p>Ligada a ${joined.join(', ')}</p>` : ''}`
-      : `<p>${reach ? 'Nenhuma peça neste escopo.' : 'Nenhuma peça no scan.'}</p>`
+      : `<p>${reach ? "Nenhuma peça neste escopo." : "Nenhuma peça no scan."}</p>`
   }</div></section>`;
 };
 const board = () => {
@@ -5638,7 +5631,7 @@ const board = () => {
   if (!onBoard()) return;
   alerts = [];
   const h = health(),
-    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.count[reach], 'peça', 'peças')}${{ user: ' do usuário', project: ' do projeto' }[reach] ?? ''}</small><!--review--></button>`;
+    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.count[reach], "peça", "peças")}${{ user: " do usuário", project: " do projeto" }[reach] ?? ''}</small><!--review--></button>`;
   const page = COLUMNS.map(
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
   ).join('');
@@ -5646,16 +5639,16 @@ const board = () => {
   $('tiles').innerHTML = page.replace('<!--review-->', review ? `<em>${nf(review)} para revisar</em>` : '');
   wires();
 };
-// os pulsos dos cartões têm o desenho dos do mapa: três faixas de cauda, dois halos e a cabeça branca
+// the cards' pulses look like the map's: three tail bands, two halos and the white head
 const LAYERS = ['halo', 'halo near', 'tail', 'tail mid', 'tail end', 'head'];
-// correm enquanto os cartões estão na tela; o navegador já para tudo com a aba escondida
+// they run while the cards are on screen; the browser already stops everything when the tab is hidden
 new IntersectionObserver(l => $('wires').classList.toggle('live', l.at(-1).isIntersecting)).observe(
   $('board'),
 );
 const trace = line => 'M' + line.map(p => p.join(' ')).join('L');
 const span = line =>
   line.slice(1).reduce((t, [x, y], i) => t + Math.abs(x - line[i][0]) + Math.abs(y - line[i][1]), 0);
-// fios em ângulo reto entre o centro e cada cartão; em tela estreita, um trilho à esquerda para cada sentido
+// right-angle wires between the center and each card; on a narrow screen, one rail on the left per direction
 const wires = () => {
   const box = $('board').getBoundingClientRect();
   if (!box.width) return;
@@ -5677,9 +5670,9 @@ const wires = () => {
   const base = tiles
     .map(q => {
       const y = q.top + 24;
-      // como no mapa: o modelo chama a área, ou a área age sobre o modelo
+      // as on the map: the model calls the area, or the area acts on the model
       const inward = !LOBES[q.k].types.some(type => CALLED.test(type));
-      let line; // do centro ao cartão
+      let line; // from the center to the card
       if (rail) {
         const x = q.left - (inward ? 13 : 27),
           from = hub.bottom - (inward ? 24 : 48);
@@ -5715,7 +5708,7 @@ const wires = () => {
       return `<g style="--a:var(--${q.k})"><path d="${d}"/><circle cx="${px}" cy="${py}" r="6"/></g>`;
     })
     .join('');
-  // o tracejado de cada fio divide o comprimento dele em partes iguais: todos levam o mesmo número de pulsos, que saem e chegam juntos
+  // the dashes of each wire split its length into equal parts: all carry the same number of pulses, which leave and arrive together
   const pulse = (layer, line) =>
     `<path class="go ${layer}" style="--n:${span(line) / PULSE.train}px;animation-duration:${PULSE.card / PULSE.train}s" d="${trace(line)}"/>`;
   $('wires').innerHTML = base + LAYERS.map(x => lines.map(line => pulse(x, line)).join('')).join('');
@@ -5729,8 +5722,8 @@ $('board').onclick = e => {
   if (b.dataset.lobe) lobeSel = b.dataset.lobe;
   else if (b.dataset.alert) look = alerts[b.dataset.alert];
   else {
-    tab = 'resumo';
-    if (narrow.matches) view('lista');
+    tab = 'summary';
+    if (narrow.matches) view('list');
   }
   focus();
   panel();
@@ -5743,12 +5736,12 @@ const plugTab = () => {
   groups = [];
   const many = {
       skill: 'skills',
-      command: 'comandos',
-      agent: 'agentes',
+      command: "comandos",
+      agent: T("agentes"),
       mcp: 'MCPs',
-      hook: 'eventos de hook',
+      hook: "eventos de hook",
     },
-    one = { skill: 'skill', command: 'comando', agent: 'agente', mcp: 'MCP', hook: 'evento de hook' };
+    one = { skill: 'skill', command: T("comando"), agent: T("agente"), mcp: 'MCP', hook: "evento de hook" };
   const L = G.nodes
     .filter(n => n.type === 'plugin')
     .map(p => {
@@ -5764,34 +5757,34 @@ const plugTab = () => {
     })
     .sort((a, b) => a.p.off - b.p.off || b.tk - a.tk || b.kids.length - a.kids.length);
   const m = Math.max(1, ...L.map(x => x.tk));
-  return `<div class="det"><h2 class="sec">${pl(L.length, 'plugin', 'plugins')}</h2><p class="meta">Somam ~${nf(L.reduce((t, x) => t + x.tk, 0))} tokens fixos por sessão. ${L.some(x => x.p.off) ? 'Os desativados aparecem no fim e não somam.' : ''}</p><ul class="du">${L.map(
+  return `<div class="det"><h2 class="sec">${pl(L.length, 'plugin', 'plugins')}</h2><p class="meta">Somam ~${nf(L.reduce((t, x) => t + x.tk, 0))} tokens fixos por sessão. ${L.some(x => x.p.off) ? "Os desativados aparecem no fim e não somam." : ''}</p><ul class="du">${L.map(
     ({ p, kids, tk, us }) => {
       const i = groups.push([p, ...kids]) - 1,
         by = {};
       for (const n of kids) by[n.type] = (by[n.type] || 0) + 1;
-      return `<li><button class="cost" data-id="${esc(p.id)}"><span><b>${icon(p)}${esc(p.name)}</b></span><b>${p.off ? 'desativado' : tk ? '~' + nf(tk) : 'sem custo medido'}</b><i style="width:${(tk / m) * 100}%"></i></button><p><span>${
+      return `<li><button class="cost" data-id="${esc(p.id)}"><span><b>${icon(p)}${esc(p.name)}</b></span><b>${p.off ? T("desativado", 'plugin') : tk ? '~' + nf(tk) : "sem custo medido"}</b><i style="width:${(tk / m) * 100}%"></i></button><p><span>${
         Object.keys(many)
           .filter(k => by[k])
           .map(k => `${by[k]} ${by[k] === 1 ? one[k] : many[k]}`)
-          .join(', ') || 'Nenhuma peça no scan'
-      }${G.used ? `, ${pl(us, 'chamada', 'chamadas')}${period ? ` em ${period} dias` : ''}` : ''}${p.issues.length ? `, <b>${pl(p.issues.length, 'problema', 'problemas')}</b>` : ''}</span></p>
+          .join(', ') || "Nenhuma peça no scan"
+      }${G.used ? `, ${pl(us, "chamada", "chamadas")}${period ? ` em ${period} dias` : ''}` : ''}${p.issues.length ? `, <b>${pl(p.issues.length, "problema", "problemas")}</b>` : ''}</span></p>
   ${kids.length ? `<details><summary>Ver peças</summary>${kids.map(n => `<button class="dn" data-id="${esc(n.id)}">${icon(n)}${esc(n.name.startsWith(p.name + ':') ? n.name.slice(p.name.length + 1) : n.name)} <small>${TYPE[n.type]}${n.tokens ? `, ~${nf(n.tokens)} tokens` : ''}</small></button>`).join('')}</details>` : ''}<div class="da"><button data-doc="${esc(p.id)}">Ler arquivos</button><button data-mark="${i}">Ver no mapa</button></div></li>`;
     },
   ).join('')}</ul></div>`;
 };
 
-/* ---- Modal: ler, comparar, editar e excluir ---- */
+/* ---- Modal: read, compare, edit and delete ---- */
 const dlg = $('dlg');
 let M = null;
-const isFile = (n, p) => n.type !== 'plugin' && n.note !== 'memoria' && /\.[a-z]+$/i.test(p); // plugin e memória automática apontam para pastas
+const isFile = (n, p) => n.type !== 'plugin' && n.note !== 'memory' && /\.[a-z]+$/i.test(p); // plugin and auto memory point to folders
 const filesOf = n => [...n.paths.filter(p => isFile(n, p)), ...n.files];
 const disk = n => (live && G.token ? filesOf(n) : []);
 const rel = (n, p) => {
   const r = n.type === 'plugin' ? n.paths[0] : (n.paths[0] || '').replace(/\/[^/]*$/, '');
   return tiny(r && p.startsWith(r + '/') ? p.slice(r.length + 1) : p.split('/').slice(-2).join('/'));
 };
-const digested = n => /hook|permission|config/.test(n.type) && !!n.body; // o texto destas é um resumo do scan, não um arquivo
-const loose = n => digested(n) || (!!n.body && !isFile(n, n.paths[0] || '')); // o texto do scan não corresponde a um arquivo da lista
+const digested = n => /hook|permission|config/.test(n.type) && !!n.body; // the text of these is a summary made by the scan, not a file
+const loose = n => digested(n) || (!!n.body && !isFile(n, n.paths[0] || '')); // the text from the scan does not match a file in the list
 const readable = n => !!(n.body || n.front || disk(n).length || n.type === 'agent');
 const parts = new Map(),
   json = u =>
@@ -5799,7 +5792,7 @@ const parts = new Map(),
     parts
       .set(
         u,
-        fetch('sessao-arquivos/' + u)
+        fetch('session-files/' + u)
           .then(r => {
             if (!r.ok) throw 0;
             return r.json();
@@ -5812,11 +5805,11 @@ const parts = new Map(),
       .get(u);
 const textOf = async p => {
   if (!raw0 || raw0 !== session) return '';
-  const i = await json('indice.json');
+  const i = await json('index.json');
   if (!Object.hasOwn(i, p)) return '';
   const t = await json(+i[p] + '.json');
   return Object.hasOwn(t, p) ? String(t[p]) : '';
-}; // baixa só a pasta da peça aberta
+}; // downloads only the folder of the open piece
 const call = async (u, b) => {
   let r;
   try {
@@ -5830,14 +5823,13 @@ const call = async (u, b) => {
       body: b && JSON.stringify(b),
     });
   } catch {
-    throw Error('O servidor local não respondeu. Ele ainda está rodando?');
+    throw Error("O servidor local não respondeu. Ele ainda está rodando?");
   }
   const j = await r.json().catch(() => null);
   if (!r.ok)
     throw Object.assign(
       Error(
-        j?.error ||
-          (r.status === 403 ? 'O servidor foi reiniciado. Recarregue a página.' : `Erro ${r.status}.`),
+        j?.error || (r.status === 403 ? "O servidor foi reiniciado. Recarregue a página." : `Erro ${r.status}.`),
       ),
       { status: r.status },
     );
@@ -5873,8 +5865,8 @@ const openDoc = async (n, path, ask) => {
     m.wait = false;
     if (!m.text && !(m.path === n.paths[0] && !digested(n)))
       m.miss = /(^|\/)(settings(\.local)?\.json|\.mcp\.json|\.claude\.json|plugin\.json)$/.test(m.path)
-        ? 'Este arquivo de configuração pode guardar URLs e credenciais, então o texto dele não vem no scan. No modo local (--serve), ele abre aqui.'
-        : 'O scan não trouxe o texto deste arquivo. No modo local (--serve), ele abre aqui.';
+        ? "Este arquivo de configuração pode guardar URLs e credenciais, então o texto dele não vem no scan. No modo local (--serve), ele abre aqui."
+        : "O scan não trouxe o texto deste arquivo. No modo local (--serve), ele abre aqui.";
   } else m.text = whole;
   modal();
   $('db').scrollTop = 0;
@@ -5886,19 +5878,19 @@ const compare = (a, b) => {
 };
 const chooser = m =>
   m.paths.length + (loose(m.n) ? 1 : 0) > 1
-    ? `<select id="dp" aria-label="Arquivo">${loose(m.n) ? `<option value=""${m.path ? '' : ' selected'}>${digested(m.n) ? 'Resumo do scan' : 'Texto do scan'}</option>` : ''}${m.paths.map(p => `<option value="${esc(p)}"${p === m.path ? ' selected' : ''}>${esc(rel(m.n, p))}</option>`).join('')}</select>`
+    ? `<select id="dp" aria-label="Arquivo">${loose(m.n) ? `<option value=""${m.path ? '' : ' selected'}>${digested(m.n) ? "Resumo do scan" : "Texto do scan"}</option>` : ''}${m.paths.map(p => `<option value="${esc(p)}"${p === m.path ? ' selected' : ''}>${esc(rel(m.n, p))}</option>`).join('')}</select>`
     : '';
 const modal = () => {
   const m = M;
   if (!m) return;
   if (m.mode === 'card') {
     m.src = card();
-    $('dn').textContent = 'Cartão';
+    $('dn').textContent = "Cartão";
     $('dt').innerHTML = '';
     $('db').innerHTML =
       `<img class="cd" src="${m.src}" alt="Desenho do cérebro com a nota de saúde e a contagem de peças"><p>A imagem leva só a nota, as contagens e o desenho. Nenhum nome, caminho ou texto seu.</p>`;
     $('df').innerHTML =
-      `<button data-do="png">Baixar imagem</button>${navigator.canShare ? '<button data-do="share">Compartilhar</button>' : ''}`;
+      `<button data-do="png">Baixar imagem</button>${navigator.canShare ? "<button data-do=\"share\">Compartilhar</button>" : ''}`;
     if (!dlg.open) dlg.showModal();
     return;
   }
@@ -5909,18 +5901,18 @@ const modal = () => {
       f = narrow.matches
         ? (x, y) => `<p>− só em ${esc(a.name)}<br>+ só em ${esc(b.name)}</p>${lines(x, y)}`
         : (x, y) => beside(x, y, a.name, b.name);
-    $('dn').textContent = 'Comparar';
+    $('dn').textContent = "Comparar";
     $('dt').innerHTML = '';
     $('db').innerHTML =
       (a.description !== b.description
         ? `<h3>Descrição</h3>${f(a.description, b.description)}`
-        : '<p>As descrições são iguais.</p>') +
+        : "<p>As descrições são iguais.</p>") +
       `<h3>Texto</h3>` +
       (eq
-        ? '<p>Os textos são idênticos.</p>'
+        ? "<p>Os textos são idênticos.</p>"
         : body
           ? f(a.body, b.body)
-          : '<p>O scan não trouxe o texto das duas peças, então só dá para comparar as descrições.</p>');
+          : "<p>O scan não trouxe o texto das duas peças, então só dá para comparar as descrições.</p>");
     $('df').innerHTML =
       [a, b]
         .map(
@@ -5930,57 +5922,59 @@ const modal = () => {
         .join('') +
       (live && G.token
         ? ''
-        : '<p>Para excluir uma cópia, abra o mapa no seu computador com <code>--serve</code>.</p>');
+        : "<p>Para excluir uma cópia, abra o mapa no seu computador com <code>--serve</code>.</p>");
   } else if (!m.disk && !m.text && !m.err) {
     $('dn').textContent = m.n.name;
     $('dt').innerHTML = chooser(m);
     $('df').innerHTML = '';
     $('db').innerHTML = m.wait
-      ? '<p>Carregando…</p>'
-      : `<div class="txt"><p>${esc(m.n.description) || 'Sem descrição no scan.'}</p><h4>Por que não há mais texto</h4><p>${m.miss ? esc(m.miss) : m.n.note === 'app' && m.n.type === 'agent' ? 'Este agente é embutido no app. O prompt dele faz parte do programa e não existe como arquivo, então não há o que abrir, editar ou excluir.' : NOTE[m.n.note] || (m.n.type === 'tool' ? 'Tool nativa: faz parte do app e não tem arquivo.' : m.n.type === 'mcp' && !m.n.paths.length ? NOTE.remoto : '') || 'O scan não trouxe o texto desta peça.'}</p>${m.n.note === 'app' && m.n.type === 'agent' ? '<p>Agentes seus, em <code>~/.claude/agents</code> ou <code>.claude/agents</code>, e os de plugins abrem aqui com o arquivo completo.</p>' : ''}</div>`;
+      ? "<p>Carregando…</p>"
+      : `<div class="txt"><p>${esc(m.n.description) || "Sem descrição no scan."}</p><h4>Por que não há mais texto</h4><p>${m.miss ? esc(m.miss) : m.n.note === 'app' && m.n.type === 'agent' ? "Este agente é embutido no app. O prompt dele faz parte do programa e não existe como arquivo, então não há o que abrir, editar ou excluir." : NOTE[m.n.note] || (m.n.type === 'tool' ? "Tool nativa: faz parte do app e não tem arquivo." : m.n.type === 'mcp' && !m.n.paths.length ? NOTE.remote : '') || "O scan não trouxe o texto desta peça."}</p>${m.n.note === 'app' && m.n.type === 'agent' ? "<p>Agentes seus, em <code>~/.claude/agents</code> ou <code>.claude/agents</code>, e os de plugins abrem aqui com o arquivo completo.</p>" : ''}</div>`;
   } else {
     const isMd = !m.path || /\.mdx?$/.test(m.path);
     if (!isMd && m.mode === 'read') m.mode = 'raw';
     $('dn').textContent = m.n.name;
     $('dt').innerHTML =
       chooser(m) +
-      [...(isMd ? [['read', 'Formatado']] : []), ['raw', 'Original'], ...(m.edit ? [['edit', 'Editar']] : [])]
+      [
+        ...(isMd ? [['read', "Formatado"]] : []),
+        ['raw', 'Original'],
+        ...(m.edit ? [['edit', T("Editar")]] : []),
+      ]
         .map(([k, l]) => `<button data-m="${k}" aria-pressed="${m.mode === k}">${l}</button>`)
         .join('') +
-      '<button data-do="copy">Copiar tudo</button>';
+      "<button data-do=\"copy\">Copiar tudo</button>";
     const fm = m.text.match(/^---\s*\n[\s\S]*?\n---[ \t]*(?:\n|$)/)?.[0] || '';
     if (m.mode === 'edit') {
-      $('db').innerHTML = '<textarea id="ed" spellcheck="false" aria-label="Conteúdo do arquivo"></textarea>';
+      $('db').innerHTML = "<textarea id=\"ed\" spellcheck=\"false\" aria-label=\"Conteúdo do arquivo\"></textarea>";
       $('ed').value = m.draft ?? m.text;
     } else
       $('db').innerHTML =
         m.mode === 'raw'
           ? `<pre class="raw">${esc(m.text)}</pre>`
-          : `<div class="txt">${fm ? `<pre><code>${esc(fm.trim())}</code></pre>` : ''}${md(m.text.slice(fm.length)) || '<p>Arquivo vazio.</p>'}</div>`;
+          : `<div class="txt">${fm ? `<pre><code>${esc(fm.trim())}</code></pre>` : ''}${md(m.text.slice(fm.length)) || "<p>Arquivo vazio.</p>"}</div>`;
     const say = m.err
       ? `<p class="bad" role="alert">${esc(m.err)}</p>`
       : m.ask
-        ? `<p>Mover ${m.count > 1 ? `a pasta com ${nf(m.count)} arquivos` : /\/[^/.]+$/.test(m.remove) ? 'a pasta' : 'o arquivo'} <code>${esc(m.remove)}</code> para <code>${esc(m.trash)}</code>?</p>`
+        ? `<p>Mover ${m.count > 1 ? `a pasta com ${nf(m.count)} ${T("arquivos")}` : /\/[^/.]+$/.test(m.remove) ? "a pasta" : "o arquivo"} <code>${esc(m.remove)}</code> para <code>${esc(m.trash)}</code>?</p>`
         : m.go
-          ? `<p>Mover ${m.count > 1 ? `a pasta com ${nf(m.count)} arquivos` : 'o arquivo'} para <code>${esc(m.dest)}</code>? ${m.scope === 'project' ? 'A peça passa a valer só neste projeto. Se ele usa git, ela aparece como arquivo novo.' : 'A peça passa a valer em todos os seus projetos e sai da pasta deste.'}</p>`
+          ? `<p>Mover ${m.count > 1 ? `a pasta com ${nf(m.count)} ${T("arquivos")}` : "o arquivo"} para <code>${esc(m.dest)}</code>? ${m.scope === 'project' ? "A peça passa a valer só neste projeto. Se ele usa git, ela aparece como arquivo novo." : "A peça passa a valer em todos os seus projetos e sai da pasta deste."}</p>`
           : m.disk
-            ? `<p>${m.note ? `<b>${esc(m.note)}</b> ${m.disable ? `Para parar de usar, prefira desativar: <code>claude plugin disable ${esc(m.disable)}</code> ` : ''}` : ''}${m.edit ? '' : 'Servidor em modo somente leitura.'}${!m.note && m.edit ? `<code>${esc(m.path)}</code>` : ''}</p>`
-            : `<p>${live ? '' : 'Leitura do scan. '}Valores com cara de segredo aparecem como [oculto].${live ? '' : ' Para editar ou excluir, abra o mapa no seu computador com <code>--serve</code>.'}</p>`;
+            ? `<p>${m.note ? `<b>${esc(m.note)}</b> ${m.disable ? `Para parar de usar, prefira desativar: <code>claude plugin disable ${esc(m.disable)}</code> ` : ''}` : ''}${m.edit ? '' : "Servidor em modo somente leitura."}${!m.note && m.edit ? `<code>${esc(m.path)}</code>` : ''}</p>`
+            : `<p>${live ? '' : "Leitura do scan. "}Valores com cara de segredo aparecem como [oculto].${live ? '' : " Para editar ou excluir, abra o mapa no seu computador com <code>--serve</code>."}</p>`;
     $('df').innerHTML =
       say +
       (m.go
-        ? '<button data-do="no">Cancelar</button><button data-do="mv" class="pri">Mover</button>'
+        ? "<button data-do=\"no\">Cancelar</button><button data-do=\"mv\" class=\"pri\">Mover</button>"
         : m.ask
-          ? '<button data-do="no">Cancelar</button><button data-do="del" class="pri">Excluir</button>'
+          ? "<button data-do=\"no\">Cancelar</button><button data-do=\"del\" class=\"pri\">Excluir</button>"
           : m.quit
-            ? '<button data-do="stay">Continuar editando</button><button data-do="drop" class="pri">Descartar mudanças</button>'
-            : (m.stale ? '<button data-do="reload">Recarregar do disco</button>' : '') +
+            ? "<button data-do=\"stay\">Continuar editando</button><button data-do=\"drop\" class=\"pri\">Descartar mudanças</button>"
+            : (m.stale ? "<button data-do=\"reload\">Recarregar do disco</button>" : '') +
               (m.disable && !m.err ? `<button data-do="off">Copiar comando</button>` : '') +
-              (m.dest && m.mode !== 'edit'
-                ? `<button data-do="go">Mover para o ${SCOPE[m.scope]}</button>`
-                : '') +
-              (m.remove && m.mode !== 'edit' ? '<button data-do="ask">Excluir</button>' : '') +
-              (m.mode === 'edit' ? '<button data-do="save" class="pri">Salvar</button>' : ''));
+              (m.dest && m.mode !== 'edit' ? `<button data-do="go">Mover para o ${SCOPE[m.scope]}</button>` : '') +
+              (m.remove && m.mode !== 'edit' ? "<button data-do=\"ask\">Excluir</button>" : '') +
+              (m.mode === 'edit' ? "<button data-do=\"save\" class=\"pri\">Salvar</button>" : ''));
   }
   if (!dlg.open) dlg.showModal();
 };
@@ -5991,7 +5985,7 @@ const shut = force => {
   if (!force && dirty()) {
     keepDraft();
     M.quit = () => shut(true);
-    M.err = 'Há mudanças que você não salvou.';
+    M.err = "Há mudanças que você não salvou.";
     return modal();
   }
   M = null;
@@ -6012,12 +6006,12 @@ const swap = f => {
   if (dirty()) {
     keepDraft();
     M.quit = f;
-    M.err = 'Há mudanças que você não salvou.';
+    M.err = "Há mudanças que você não salvou.";
     modal();
   } else f();
 };
 const act = {
-  // no artifact, o download passa pelo próprio claude.ai; no arquivo local, por um link comum
+  // in the artifact, the download goes through claude.ai itself; in the local file, through a plain link
   png: async () => {
     try {
       const d = await window.claude?.use('downloads');
@@ -6027,7 +6021,7 @@ const act = {
       a.download = 'harness.png';
       a.click();
     } catch {
-      toast('A imagem não foi salva. Segure a imagem para salvar.');
+      toast("A imagem não foi salva. Segure a imagem para salvar.");
     }
   },
   share: async () => {
@@ -6035,7 +6029,7 @@ const act = {
       const f = png();
       await navigator.share({ files: [f] });
     } catch (e) {
-      if (e.name !== 'AbortError') toast('Este navegador não compartilhou. Segure a imagem para salvar.');
+      if (e.name !== 'AbortError') toast("Este navegador não compartilhou. Segure a imagem para salvar.");
     }
   },
   see: b => openDoc(+b.dataset.i ? M.b : M.a),
@@ -6077,7 +6071,7 @@ const act = {
       m.draft = m.err = m.stale = null;
       m.mode = 'read';
       if (M === m) modal();
-      toast(j.backup ? `Salvo. Versão anterior em ${j.backup}` : 'Nada mudou.');
+      toast(j.backup ? `Salvo. Versão anterior em ${j.backup}` : "Nada mudou.");
       sync();
     } catch (e) {
       m.draft = text;
@@ -6096,7 +6090,7 @@ const act = {
       toast(`${m.n.called} agora é do ${SCOPE[j.scope]}.`, async () => {
         try {
           await call('restore', { id: j.id });
-          toast('Voltou para o lugar.');
+          toast("Voltou para o lugar.");
           sync();
         } catch (e) {
           toast(e.message);
@@ -6119,7 +6113,7 @@ const act = {
       toast(`${m.n.called} foi para a lixeira.`, async () => {
         try {
           await call('restore', { id: j.id });
-          toast('Restaurado.');
+          toast("Restaurado.");
           sync();
         } catch (e) {
           toast(e.message);
@@ -6154,7 +6148,7 @@ dlg.addEventListener('click', e => {
     M.ask = M.go = false;
     if (M.mode !== 'edit' && M.draft != null && M.draft !== M.text) {
       M.mode = 'edit';
-      M.err = 'Salve ou descarte antes de sair da edição.';
+      M.err = "Salve ou descarte antes de sair da edição.";
       M.quit = () => {
         M.draft = M.quit = M.err = null;
         M.mode = 'raw';
@@ -6173,15 +6167,15 @@ $('dt').onchange = e => {
   }
 };
 
-/* ---- O que mudou desde a última vez que a pessoa marcou como visto (só no modo local) ---- */
+/* ---- What changed since the person last marked it as seen (local mode only) ---- */
 const PART = {
-  desc: 'descrição',
-  text: 'texto',
-  mark: 'comando, script ou endereço',
-  risk: 'sinais de risco',
-  off: 'ligada ou desligada',
+  desc: "descrição",
+  text: T("texto"),
+  mark: "comando, script ou endereço",
+  risk: "sinais de risco",
+  off: "ligada ou desligada",
 };
-// hook, MCP e peça de plugin mudam o que roda na máquina sem que a pessoa abra um arquivo
+// a hook, an MCP or a plugin piece changes what runs on the machine without the person opening a file
 const alarming = x => !x.updated && (/^(hook|mcp)$/.test(x.type) || (!!x.plugin && x.how !== 'gone'));
 const alarms = () => (G.news?.items || []).filter(alarming);
 const newsBlock = () => {
@@ -6193,26 +6187,26 @@ const newsBlock = () => {
   const row = x => {
       const what =
         x.how === 'new'
-          ? 'nova'
+          ? T("nova")
           : x.how === 'gone'
-            ? 'removida'
+            ? "removida"
             : `mudou: ${x.what.map(k => PART[k]).join(', ')}`;
-      return `<li>${byId.has(x.id) ? btn(byId.get(x.id)) : `<b>${esc(x.name)}</b>`}<p><span>${TYPE[x.type]}, ${what}${x.updated ? '. O plugin foi atualizado' : ''}</span></p></li>`;
+      return `<li>${byId.has(x.id) ? btn(byId.get(x.id)) : `<b>${esc(x.name)}</b>`}<p><span>${TYPE[x.type]}, ${what}${x.updated ? ". O plugin foi atualizado" : ''}</span></p></li>`;
     },
     part = (title, text, l) =>
       l.length
         ? `<h3>${title} (${l.length})</h3><p class="meta">${text}</p><ul class="du">${l.slice(0, 80).map(row).join('')}</ul>${l.length > 80 ? `<p class="meta">e mais ${nf(l.length - 80)}</p>` : ''}`
         : '';
-  return `${since}${part('Confira', 'Hooks, MCPs e peças de plugin que mudaram fora deste mapa. Se não foi você, leia antes de usar.', all.filter(alarming))}${part(
-    'Outras mudanças',
-    'Edições suas em outro programa, atualizações de plugin e peças removidas.',
+  return `${since}${part("Confira", "Hooks, MCPs e peças de plugin que mudaram fora deste mapa. Se não foi você, leia antes de usar.", all.filter(alarming))}${part(
+    "Outras mudanças",
+    "Edições suas em outro programa, atualizações de plugin e peças removidas.",
     all.filter(x => !alarming(x)),
   )}<div class="acts"><button data-seen class="pri">Marcar como visto</button></div>`;
 };
 
-/* ---- Comparação ---- */
+/* ---- Comparison ---- */
 const ops = (a, b) => {
-  // diff por LCS, com 2 linhas de contexto; devolve texto quando é grande demais
+  // LCS diff with 2 lines of context; returns text when it is too large
   a = a.split('\n');
   b = b.split('\n');
   let i = 0,
@@ -6224,8 +6218,7 @@ const ops = (a, b) => {
     B = b.slice(i, y),
     n = A.length,
     m = B.length;
-  if (n * m > 4e6)
-    return `<p class="meta">Mudança grande demais para detalhar: ${nf(n)} linhas viraram ${nf(m)}.</p>`;
+  if (n * m > 4e6) return `<p class="meta">Mudança grande demais para detalhar: ${nf(n)} linhas viraram ${nf(m)}.</p>`;
   const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let p = n - 1; p >= 0; p--)
     for (let q = m - 1; q >= 0; q--)
@@ -6256,7 +6249,7 @@ const lines = (a, b) => {
     : `<div class="dl">${o.map(([k, t]) => (k === 's' ? '<div class="s">…</div>' : `<div class="${k}">${k === 'a' ? '+' : k === 'd' ? '−' : ' '} ${esc(t) || ' '}</div>`)).join('')}</div>`;
 };
 const beside = (a, b, A, B) => {
-  // a mesma comparação em duas colunas
+  // the same comparison in two columns
   const o = ops(a, b);
   if (typeof o === 'string') return o;
   const out = [];
@@ -6280,15 +6273,15 @@ const beside = (a, b, A, B) => {
 };
 const when = x => {
   const d = new Date(x);
-  return x && !isNaN(d) ? d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'sem data';
+  return x && !isNaN(d) ? d.toLocaleString("pt-BR", { dateStyle: 'short', timeStyle: 'short' }) : "sem data";
 };
 const change = (o, n) => {
   const w = [];
-  if (o.description !== n.description) w.push('descrição');
-  if (o.hash && n.hash ? o.hash !== n.hash : o.body && n.body && o.body !== n.body) w.push('texto');
+  if (o.description !== n.description) w.push("descrição");
+  if (o.hash && n.hash ? o.hash !== n.hash : o.body && n.body && o.body !== n.body) w.push(T("texto"));
   if (JSON.stringify(o.handlers) !== JSON.stringify(n.handlers)) w.push('hooks');
-  else if (o.count !== n.count && n.type !== 'hook') w.push('quantidade');
-  if (o.issues.join() !== n.issues.join()) w.push('problemas');
+  else if (o.count !== n.count && n.type !== 'hook') w.push("quantidade");
+  if (o.issues.join() !== n.issues.join()) w.push("problemas");
   return w;
 };
 const diff = () => {
@@ -6312,15 +6305,15 @@ const diff = () => {
   const tk = l => l.reduce((t, n) => t + n.tokens, 0),
     dt = tk(N) - tk(old.nodes),
     mk = groups.push([...add, ...ch.map(x => x[0])]) - 1;
-  return `<div class="det">${newsBlock()}${G.news ? '<h2 class="sec">Comparar dois scans</h2>' : ''}<p class="meta">Base: ${esc(base.title)}, ${when(base.at)}. Atual: ${esc(G.title)}, ${when(G.at)}.</p>${pickr}<p id="bm" class="meta"></p>
- ${add.length + gone.length + ch.length + ea + ed ? `<p><b>${pl(add.length, 'peça nova', 'peças novas')}, ${pl(gone.length, 'removida', 'removidas')}, ${pl(ch.length, 'alterada', 'alteradas')}.</b> Conexões: +${nf(ea)}, −${nf(ed)}. Tokens fixos: ${dt > 0 ? '+' : dt < 0 ? '−' : ''}${nf(Math.abs(dt))}.</p>${add.length + ch.length ? `<button data-mark="${mk}">Ver no mapa</button>` : ''}` : '<p><b>Nenhuma diferença.</b></p>'}
+  return `<div class="det">${newsBlock()}${G.news ? "<h2 class=\"sec\">Comparar dois scans</h2>" : ''}<p class="meta">Base: ${esc(base.title)}, ${when(base.at)}. Atual: ${esc(G.title)}, ${when(G.at)}.</p>${pickr}<p id="bm" class="meta"></p>
+ ${add.length + gone.length + ch.length + ea + ed ? `<p><b>${pl(add.length, "peça nova", "peças novas")}, ${pl(gone.length, "removida", T("removidas", 'plural'))}, ${pl(ch.length, "alterada", T("alteradas", 'plural'))}.</b> Conexões: +${nf(ea)}, −${nf(ed)}. Tokens fixos: ${dt > 0 ? '+' : dt < 0 ? '−' : ''}${nf(Math.abs(dt))}.</p>${add.length + ch.length ? `<button data-mark="${mk}">Ver no mapa</button>` : ''}` : "<p><b>Nenhuma diferença.</b></p>"}
  ${
    ch.length
      ? `<h2 class="sec">Alteradas</h2>${ch
          .slice(0, 60)
          .map(
            ([n, o, w]) =>
-             `<div class="fd"><h3>${esc(n.name)}</h3><p>Mudou: ${w.join(', ')}</p>${chips([n])}${w.includes('descrição') ? `<details><summary>Descrição</summary>${lines(o.description, n.description)}</details>` : ''}${w.includes('texto') || w.includes('hooks') ? (o.body && n.body ? `<details><summary>Texto</summary>${lines(o.body, n.body)}</details>` : '<p>Um dos scans não tem o texto, então só dá para saber que mudou.</p>') : ''}</div>`,
+             `<div class="fd"><h3>${esc(n.name)}</h3><p>Mudou: ${w.join(', ')}</p>${chips([n])}${w.includes("descrição") ? `<details><summary>Descrição</summary>${lines(o.description, n.description)}</details>` : ''}${w.includes('text') || w.includes('hooks') ? (o.body && n.body ? `<details><summary>Texto</summary>${lines(o.body, n.body)}</details>` : "<p>Um dos scans não tem o texto, então só dá para saber que mudou.</p>") : ''}</div>`,
          )
          .join('')}${ch.length > 60 ? `<p>e mais ${ch.length - 60}</p>` : ''}`
      : ''
@@ -6359,7 +6352,7 @@ $('side').addEventListener('change', async e => {
     base = clean(JSON.parse(await e.target.files[0].text()));
     panel();
   } catch (x) {
-    $('bm').textContent = 'Não deu para ler: ' + x.message;
+    $('bm').textContent = "Não deu para ler: " + x.message;
   }
 });
 
@@ -6367,9 +6360,9 @@ const copy = async (b, txt) => {
   const old = b.textContent;
   try {
     await navigator.clipboard.writeText(txt);
-    b.textContent = 'Copiado';
+    b.textContent = "Copiado";
   } catch {
-    b.textContent = 'Selecione e copie';
+    b.textContent = "Selecione e copie";
   }
   setTimeout(() => (b.textContent = old), 1600);
 };
@@ -6385,7 +6378,7 @@ $('side').onclick = e => {
     dupKind = b.dataset.dk;
     return panel();
   }
-  if ('map' in b.dataset) return view('mapa');
+  if ('map' in b.dataset) return view('map');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
   if ('repo' in b.dataset) return visit(b);
@@ -6428,21 +6421,21 @@ $('side').onclick = e => {
       l = G.profiles.filter(x => x !== gone);
     call('profiles', { profiles: l })
       .then(sync)
-      .then(() => toast('Perfil apagado.', () => call('profiles', { profiles: [...l, gone] }).then(sync)))
+      .then(() => toast("Perfil apagado.", () => call('profiles', { profiles: [...l, gone] }).then(sync)))
       .catch(e => toast(e.message));
     return;
   }
   if ('psave' in b.dataset) {
     if (!profName.trim()) {
       $('pn').focus();
-      return toast('Dê um nome ao perfil.');
+      return toast("Dê um nome ao perfil.");
     }
     const on = [...profSet()];
     call('profiles', {
       profiles: [...G.profiles.filter(p => p.name !== profName.trim()), { name: profName.trim(), on }],
     })
       .then(sync)
-      .then(() => toast('Perfil salvo.'))
+      .then(() => toast("Perfil salvo."))
       .catch(e => toast(e.message));
     return;
   }
@@ -6453,7 +6446,7 @@ $('side').onclick = e => {
       .then(async j => {
         prof = null;
         await sync();
-        done('Perfil aplicado. Vale nas próximas sessões.', j.id);
+        done("Perfil aplicado. Vale nas próximas sessões.", j.id);
       })
       .catch(e => {
         toast(e.message);
@@ -6490,7 +6483,7 @@ $('side').onclick = e => {
   }
   if (b.dataset.mark) {
     mark = new Set(b.dataset.mark === 'look' ? look.list : groups[b.dataset.mark]);
-    if (narrow.matches || onBoard()) view('mapa');
+    if (narrow.matches || onBoard()) view('map');
     focus();
     fit();
     if (narrow.matches) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
@@ -6527,7 +6520,7 @@ addEventListener('keydown', e => {
   }
 });
 
-/* ---- Gestos: arrastar, inércia, pinça, puxar nó ---- */
+/* ---- Gestures: drag, inertia, pinch, pull a node ---- */
 const ptr = new Map();
 let moved = 0,
   trail = [];
@@ -6573,7 +6566,7 @@ cv.onpointerdown = e => {
   moved = 0;
   trail = [[e.timeStamp, ...p]];
   Object.assign(t, v);
-  // no toque, só puxa nó com zoom; sem zoom os nós são pequenos demais e o gesto é de mover
+  // on touch, a node is only pulled when zoomed in; otherwise nodes are too small and the gesture means move
   const n = e.pointerType === 'mouse' ? hit(p, 4) : t.k > 1.8 ? hit(p, 6) : null;
   if (n && n.type !== 'core') {
     const w = world(p);
@@ -6655,13 +6648,13 @@ cv.onpointerup = e => {
   } else clear();
 };
 
-/* ---- Radar: gira enquanto o mapa é gerado ou atualizado, por uma volta no mínimo ---- */
-const TURN = 1400; // uma volta, em ms; a mesma duração está no CSS
+/* ---- Radar: spins while the map is created or updated, for at least one turn ---- */
+const TURN = 1400; // one turn, in ms; the same duration is in the CSS
 let sweeps = 0;
 const sweep = work => {
   const el = $('radar'),
     since = performance.now(),
-    // no centro do que está à vista: mapa, cartões ou lista, que pode ainda estar vazia
+    // at the center of what is in view: map, cards or list, which may still be empty
     shownNow = [cv, $('board'), $('side')].find(x => x.getBoundingClientRect().width),
     area = shownNow.getBoundingClientRect(),
     top = Math.max(area.top, 0),
@@ -6676,14 +6669,14 @@ const sweep = work => {
   return work;
 };
 
-/* ---- Importação ---- */
+/* ---- Import ---- */
 const msg = x => ($('msg').textContent = x);
 const imp = txt => {
   let raw;
   try {
     raw = JSON.parse(txt);
   } catch (e) {
-    return msg('JSON inválido: ' + e.message);
+    return msg("JSON inválido: " + e.message);
   }
   try {
     build(raw);
@@ -6699,7 +6692,7 @@ const imp = txt => {
   }
   msg(
     `${G.nodes.length - 1} peças desenhadas.` +
-      (ok ? '' : ' Não coube no navegador: importe de novo na próxima visita.'),
+      (ok ? '' : " Não coube no navegador: importe de novo na próxima visita."),
   );
   scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
 };
@@ -6715,13 +6708,13 @@ const load = async (u, options) => {
   return r.json();
 };
 const pull = async (u, back) => {
-  if (G.repo && !back) return; // não troca o mapa do repositório enquanto a pessoa o vê
+  if (G.repo && !back) return; // does not replace the repository's map while the person is looking at it
   const j = await sweep(load(u, { cache: 'no-store' })),
     first = !live;
   live = true;
   build(j, !first && !back);
   if (first) base = clean(j);
-}; // no modo local, a base é o estado de quando a página abriu
+}; // in local mode, the baseline is the state when the page opened
 const home = async () => {
   if (LOCAL)
     try {
@@ -6732,12 +6725,11 @@ const home = async () => {
       live = false;
     }
   try {
-    session ??= await sweep(load('sessao.json'));
+    session ??= await sweep(load('session.json'));
     build(session);
     return true;
   } catch {
-    $('sub').textContent =
-      'Não foi possível carregar a sessão. Recarregue a página ou importe um harness.json.';
+    $('sub').textContent = "Não foi possível carregar a sessão. Recarregue a página ou importe um harness.json.";
     return false;
   }
 };
@@ -6745,7 +6737,7 @@ $('reset').onclick = async () => {
   try {
     localStorage.removeItem(KEY);
   } catch {}
-  if (await home()) msg('Mostrando a sessão.');
+  if (await home()) msg("Mostrando a sessão.");
 };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => {
@@ -6759,7 +6751,7 @@ fetch('scan_harness.txt')
     return r.text();
   })
   .then(x => ($('code').textContent = x))
-  .catch(() => ($('code').textContent = 'Não carregou. Use o arquivo scan_harness.py enviado na conversa.'));
+  .catch(() => ($('code').textContent = "Não carregou. Use o arquivo scan_harness.py enviado na conversa."));
 $('cp').onclick = () => copy($('cp'), $('code').textContent);
 
 const size = () => {

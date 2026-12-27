@@ -1,46 +1,46 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>harness-xray</title>
-<meta name="claude:search" content="Mapa interativo de um harness do Claude desenhado como um cérebro em vista lateral. Cada área guarda um tipo de peça: skills, conectores MCP, memória, agentes, tools, hooks, plugins, configurações e permissões, ligados por sinapses. A pessoa busca, dá zoom, clica em um nó para ler o arquivo na íntegra em um modal, ver o caminho e as conexões, encontra duplicatas e textos parecidos com diff lado a lado, vê um diagnóstico de custo de contexto, compara dois scans e importa o JSON do próprio ~/.claude. Também: grafo de dependências, knowledge graph, visualizador de setup.">
+<meta name="claude:search" content="Interactive map of a Claude harness drawn as a brain seen from the side. Each area holds one kind of piece: skills, MCP connectors, memory, agents, tools, hooks, plugins, settings and permissions, linked by synapses. You can search, zoom, click a node to read the whole file in a dialog, see its path and connections, find duplicates and similar texts with a side-by-side diff, get a context cost diagnosis, compare two scans and import the JSON of your own ~/.claude. Also: dependency graph, knowledge graph, setup visualizer.">
 <!-- css -->
 </head>
 <body>
 <header class="top">
   <div><h1>harness-xray</h1><p id="sub"></p></div>
-  <input id="q" type="search" placeholder="Buscar por nome, texto ou caminho" aria-label="Buscar nó">
-  <div class="vw" role="group" aria-label="Modo de exibição"><button data-v="lista" aria-pressed="true">Lista</button><button data-v="mapa" aria-pressed="false">Mapa</button><button data-v="cartoes" aria-pressed="false">Cartões</button></div>
+  <input id="q" type="search" placeholder="Search by name, text or path" aria-label="Search nodes">
+  <div class="vw" role="group" aria-label="View mode"><button data-v="list" aria-pressed="true">List</button><button data-v="map" aria-pressed="false">Map</button><button data-v="cards" aria-pressed="false">Cards</button></div>
 </header>
-<main id="main" data-view="lista">
-<div class="bar" id="bar" role="group" aria-label="Filtros de conexão e período"></div>
+<main id="main" data-view="list">
+<div class="bar" id="bar" role="group" aria-label="Connection and period filters"></div>
 <div class="app">
-  <div class="stage"><canvas id="cv" role="img" aria-label="Mapa com as peças do harness em cada área. A lista ao lado traz as mesmas peças."></canvas>
-    <div class="shapes" id="shapes" role="group" aria-label="Formato do mapa"><button data-shape="brain">Cérebro</button><button data-shape="wheel">Roda</button></div>
-    <div class="zoom"><button id="zo" aria-label="Afastar">−</button><button id="zi" aria-label="Aproximar">+</button><button id="zr" class="all">Ver tudo</button></div></div>
+  <div class="stage"><canvas id="cv" role="img" aria-label="Map with the harness pieces in each area. The list beside it has the same pieces."></canvas>
+    <div class="shapes" id="shapes" role="group" aria-label="Map shape"><button data-shape="brain">Brain</button><button data-shape="wheel">Wheel</button></div>
+    <div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="zr" class="all">Fit all</button></div></div>
   <div class="board" id="board"><svg id="wires" aria-hidden="true"></svg><div class="tiles" id="tiles"></div></div>
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
 
-<details class="imp"><summary>Mapear outro harness</summary><div>
-  <div><h2>Mapear o seu ~/.claude</h2>
-    <p>O scanner lê skills, agentes, comandos, plugins (também os desativados), MCPs, hooks, permissões, settings.json, estilos de resposta, workflows, atalhos, CLAUDE.md e a memória automática. Com <code>--uso</code>, conta as chamadas nos transcripts: o tamanho do nó vira frequência real, e chamadas consecutivas viram sinapses. O histórico vai até onde o Claude Code guarda transcripts (<code>cleanupPeriodDays</code>).</p>
-    <pre>python3 scan_harness.py --serve --uso --projeto .</pre>
-    <p>Abre este mapa ao vivo na sua máquina, atualiza quando um arquivo muda, põe um link para o editor em cada caminho e permite editar, mover e excluir arquivos. A versão anterior vai para <code>~/.claude-trash</code>. Esta página hospedada só lê: ela não alcança o seu disco. Precisa do harness-xray.html na mesma pasta. Sem <code>--serve</code>, grava um harness.json para carregar aqui.</p>
-    <p>O JSON leva o texto completo e o caminho de cada peça, inclusive a memória automática do projeto. Valores com cara de segredo viram [oculto], mas revise antes de compartilhar. Env, headers, args e URLs de MCP ficam de fora. Para omitir os textos, use <code>--sem-conteudo</code>.</p>
-    <div class="acts"><button id="cp">Copiar o scanner</button></div>
-    <details><summary>Ver o código</summary><pre id="code">Carregando…</pre></details></div>
-  <div><h2>Carregar o harness.json</h2>
-    <textarea id="paste" aria-label="Conteúdo do harness.json" placeholder='{"nodes": [...], "edges": [...]}'></textarea>
-    <div class="acts"><button id="load">Desenhar</button><label class="file">Escolher arquivo<input id="file" type="file" accept=".json,application/json"></label><button id="reset">Voltar à sessão</button></div>
-    <p id="msg" role="status"></p><p>O arquivo é lido só neste navegador e fica salvo nele até você voltar à sessão.</p></div>
+<details class="imp"><summary>Map another harness</summary><div>
+  <div><h2>Map your own ~/.claude</h2>
+    <p>The scanner reads skills, agents, commands, plugins (disabled ones too), MCPs, hooks, permissions, settings.json, output styles, workflows, keyboard shortcuts, CLAUDE.md and auto memory. With <code>--usage</code>, it counts the calls in your transcripts: node size becomes real frequency, and consecutive calls become synapses. History goes back as far as Claude Code keeps transcripts (<code>cleanupPeriodDays</code>).</p>
+    <pre>python3 scan_harness.py --serve --usage --project .</pre>
+    <p>Opens this map live on your machine, refreshes when a file changes, adds an editor link to every path and lets you edit, move and delete files. The previous version goes to <code>~/.claude-trash</code>. This hosted page is read-only: it can't reach your disk. It needs harness-xray.html in the same folder. Without <code>--serve</code>, it writes a harness.json for you to load here.</p>
+    <p>The JSON carries the full text and path of every piece, including the project's auto memory. Values that look like secrets become [hidden], but review it before sharing. MCP env, headers, args and URLs stay out. To leave the texts out, use <code>--no-content</code>.</p>
+    <div class="acts"><button id="cp">Copy the scanner</button></div>
+    <details><summary>View the code</summary><pre id="code">Loading…</pre></details></div>
+  <div><h2>Load harness.json</h2>
+    <textarea id="paste" aria-label="Contents of harness.json" placeholder='{"nodes": [...], "edges": [...]}'></textarea>
+    <div class="acts"><button id="load">Draw</button><label class="file">Choose file<input id="file" type="file" accept=".json,application/json"></label><button id="reset">Back to the session</button></div>
+    <p id="msg" role="status"></p><p>The file is read only in this browser and stays saved in it until you go back to the session.</p></div>
 </div></details>
 </main>
-<dialog id="dlg" aria-labelledby="dn"><div class="dh"><h2 id="dn"></h2><button id="dx">Fechar</button></div><div class="dt" id="dt"></div><div class="db" id="db" tabindex="0"></div><div class="df" id="df"></div></dialog>
-<div id="radar" role="status" hidden><i></i><b>Lendo o harness…</b></div>
-<div id="toast" role="status" hidden><span></span><button>Desfazer</button></div>
+<dialog id="dlg" aria-labelledby="dn"><div class="dh"><h2 id="dn"></h2><button id="dx">Close</button></div><div class="dt" id="dt"></div><div class="db" id="db" tabindex="0"></div><div class="df" id="df"></div></dialog>
+<div id="radar" role="status" hidden><i></i><b>Reading the harness…</b></div>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 <!-- js -->
 <!-- Alegreya Sans, latin. Copyright 2013 The Alegreya Sans Project Authors, SIL Open Font License 1.1 (scripts.sil.org/OFL) -->
 <!-- fonts -->

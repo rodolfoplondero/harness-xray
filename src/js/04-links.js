@@ -1,19 +1,19 @@
-/* ---- Conexões: o trecho original que liga uma peça à outra. As regras são as mesmas do scanner ---- */
+/* ---- Connections: the original passage that links one piece to another. The rules are the scanner's ---- */
 const literal = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// como a peça n pode ser citada no texto de outra; do sinal mais claro para o mais fraco
+// how piece n may be mentioned in the text of another; from the clearest sign to the weakest
 const citedAs = n => {
   const name = literal(n.plain),
     last = n.plain.split(/[:/]/).pop();
   if (n.type === 'mcp') return [`mcp__${name}__[\\w-]*`, `(?<![\\w-])${name}(?![\\w-])`];
   if (n.type === 'tool') return [`\`${name}\``, `\\b${name}(?= tool\\b|\\()`, `\\b${name}\\b`];
   if (!SHEET.test(n.type)) return [`(?<![\\w-])${name}(?![\\w-])`];
-  // nome de uma palavra só, sem o prefixo do plugin, daria falso positivo
+  // a one-word name, without the plugin prefix, would give false positives
   return [
     `(?<![\\w:-])${name}(?![\\w-])`,
     last.includes('-') ? `(?<![\\w-])${literal(last)}(?![\\w-])` : `(?<![\\w-])${literal(last)}\\.md\\b`,
   ];
 };
-// divide o texto em parágrafos, itens, linhas de tabela e código, cada um com o título acima dele
+// splits the text into paragraphs, items, table rows and code, each with the heading above it
 const blocks = text => {
   const out = [];
   let title = '',
@@ -44,7 +44,7 @@ const blocks = text => {
   }
   return out;
 };
-const AROUND = 3; // linhas de código em volta da citação
+const AROUND = 3; // lines of code around the mention
 const quotes = (from, to) => {
   for (const text of [from.body, from.front || from.description]) {
     if (!text) continue;
@@ -63,7 +63,7 @@ const quotes = (from, to) => {
   }
   return [];
 };
-// hooks: o comando de cada bloco, com o dono e o matcher que o scan anotou
+// hooks: the command of each block, with the owner and the matcher noted by the scan
 const handlers = (hook, fits) =>
   hook.body
     .split(/^(?=### )/m)
@@ -91,11 +91,11 @@ const proof = e => {
 };
 const missing = ({ a, b }) =>
   a.note === 'app' || a.type === 'tool'
-    ? 'A ligação faz parte do app. Não há arquivo para citar.'
+    ? 'The link is part of the app. There is no file to quote.'
     : a.body
-      ? `O texto lido no scan não cita ${b.label} pelo nome. A ligação pode vir de um script ou de outro arquivo da pasta.`
-      : 'O texto desta peça não veio no scan, então não há trecho para mostrar.';
-let cited = []; // trechos na tela, para abrir o arquivo no ponto certo
+      ? `The scanned text does not mention ${b.label} by name. The link may come from a script or another file in the folder.`
+      : "The scan did not bring this piece's text, so there is no passage to show.";
+let cited = []; // passages on screen, to open the file at the right spot
 const quote = q => {
   const marked = q.rule ? q.text.replace(new RegExp(q.rule, 'g'), '\ue000$&\ue001') : q.text,
     html = (q.code ? esc(marked) : inline(marked)).replace(/\ue000/g, '<mark>').replace(/\ue001/g, '</mark>');
@@ -107,19 +107,19 @@ const interaction = (o, e) => {
     [first, ...rest] = found;
   return `<div class="ix">${btn(o)}${first ? quote(first) : `<p class="meta">${esc(missing(e))}</p>`}${
     rest.length
-      ? `<details><summary>${pl(rest.length, 'outro trecho', 'outros trechos')}</summary>${rest.map(quote).join('')}</details>`
+      ? `<details><summary>${pl(rest.length, 'more passage', 'more passages')}</summary>${rest.map(quote).join('')}</details>`
       : ''
   }</div>`;
 };
 const REVERSE = {
-  contains: 'faz parte de',
-  references: 'usado por',
-  triggers: 'disparado por',
-  governs: 'regulado por',
-  declares: 'declarado em',
-  usage: 'precedido por',
+  contains: 'part of',
+  references: 'used by',
+  triggers: 'triggered by',
+  governs: 'governed by',
+  declares: 'declared in',
+  usage: 'preceded by',
 };
-// um grupo por tipo e sentido; pasta e sequência de uso não têm texto, então ficam só os nomes
+// one group per kind and direction; folder and usage sequence have no text, so only the names remain
 const interactions = n => {
   cited = [];
   const groups = new Map();
@@ -133,7 +133,7 @@ const interactions = n => {
     groups.get(key).list.push([out ? e.b : e.a, e]);
   }
   if (!groups.size) return '';
-  return `<section class="ixs"><h2 class="sec">Como interage</h2>${[...groups.values()].some(g => !g.plain) ? '<p class="meta">Toque em um trecho para abrir o texto completo nele.</p>' : ''}${[
+  return `<section class="ixs"><h2 class="sec">How it interacts</h2>${[...groups.values()].some(g => !g.plain) ? '<p class="meta">Tap a passage to open the full text there.</p>' : ''}${[
     ...groups.values(),
   ]
     .sort((x, y) => x.plain - y.plain)
@@ -149,13 +149,13 @@ const interactions = n => {
       const cards = list.map(([o, e]) => interaction(o, e));
       return `<h3>${head}</h3>${cards.slice(0, FIRST).join('')}${
         cards.length > FIRST
-          ? `<details><summary>Ver mais ${nf(cards.length - FIRST)}</summary>${cards.slice(FIRST).join('')}</details>`
+          ? `<details><summary>Show more ${nf(cards.length - FIRST)}</summary>${cards.slice(FIRST).join('')}</details>`
           : ''
       }`;
     })
     .join('')}</section>`;
 };
-// abre o texto completo e rola até o trecho
+// opens the full text and scrolls to the passage
 const bare = s => s.replace(/[\s`*_#>|[\]()-]/g, '');
 const openAt = async q => {
   await openDoc(q.from);
