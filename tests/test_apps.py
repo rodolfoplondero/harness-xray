@@ -80,18 +80,17 @@ ok(
     risky("permission:allow (Codex)", "medium", "python"),
     N["permission:allow (Codex)"],
 )
-if scanner.tomllib:
-    ok("MCP do projeto vale no Codex", K["mcp:busca (usuário) (Codex)"]["winner"] == "mcp:busca (Codex)", K)
-    ok("MCP desligado", N["mcp:parado (Codex)"].get("disabled") is True)
-    ok("sandbox aberto é risco alto", risky("permission:modo (Codex)", "high", "danger-full-access"))
-    ok("agente do Codex", "sandbox_mode: workspace-write" in N["agent:revisor (Codex)"]["front"])
-    ok(
-        "agente cita skill do mesmo app",
-        ("agent:revisor (Codex)", "skill:nota-comum (.agents)", "references") in E,
-    )
-    ok("plugin desligado", N["skill:loja:vender (Codex)"].get("disabled") is True)
-    ok("skill desligada no config", N["skill:so-manual (.agents)"].get("disabled") is True)
-    ok("hook dentro do config.toml", N["hook:Stop (Codex)"]["count"] == 1)
+ok("MCP do projeto vale no Codex", K["mcp:busca (usuário) (Codex)"]["winner"] == "mcp:busca (Codex)", K)
+ok("MCP desligado", N["mcp:parado (Codex)"].get("disabled") is True)
+ok("sandbox aberto é risco alto", risky("permission:modo (Codex)", "high", "danger-full-access"))
+ok("agente do Codex", "sandbox_mode: workspace-write" in N["agent:revisor (Codex)"]["front"])
+ok(
+    "agente cita skill do mesmo app",
+    ("agent:revisor (Codex)", "skill:nota-comum (.agents)", "references") in E,
+)
+ok("plugin desligado", N["skill:loja:vender (Codex)"].get("disabled") is True)
+ok("skill desligada no config", N["skill:so-manual (.agents)"].get("disabled") is True)
+ok("hook dentro do config.toml", N["hook:Stop (Codex)"]["count"] == 1)
 ok("plugin do Codex", ("plugin:ativa (Codex)", "skill:ativa:vender (Codex)", "contains") in E)
 ok("configuração com comentários", risky("permission:modo (Copilot)", "high", "allow-all"))
 ok(

@@ -10,7 +10,7 @@ Um mapa de tudo o que há no seu harness de qualquer agente de código, como Cla
 
 ## Instalar
 
-Precisa do Python 3.9 ou mais novo, e de mais nada. Depois de instalar, peça ao agente para "abrir o mapa do harness" ou use o comando da tabela. Ele inicia um servidor local e passa o endereço do mapa.
+Precisa do Python 3.11 ou mais novo, a versão mais antiga que ainda recebe correções de segurança; prefira a [mais nova](https://www.python.org/downloads/). Não precisa de mais nada. O Python que vem com o macOS é mais antigo, então no Mac talvez seja preciso instalar um. Depois de instalar, peça ao agente para "abrir o mapa do harness" ou use o comando da tabela. Ele inicia um servidor local e passa o endereço do mapa.
 
 | Agente | Instalar | Abrir com | Conferido |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ O mapa acha sozinho os agentes da sua máquina e do projeto. Não precisa do Cla
 | Cline | Regras, skills, workflows, hooks, agentes, plugins, MCPs e o que eles aprovam sozinhos | Configurações e regras ligadas ou desligadas no app |
 | Qualquer outro | `AGENTS.md` e `.agents/skills`, mais skills, agentes, comandos, regras, MCPs e hooks na pasta oculta do próprio agente, quando seguem os formatos comuns | Formatos próprios, tools embutidas |
 
-A contagem de uso só existe para o Claude Code. Arquivos com dados de login, como o `oauth_creds.json` e o `providers.json` do Cline, nunca são abertos. Os arquivos TOML do Codex e do Gemini CLI pedem Python 3.11 ou mais novo. Fora do Claude Code, a leitura foi conferida com arquivos inventados, segundo a documentação de cada agente, e não com a configuração real de alguém.
+A contagem de uso só existe para o Claude Code. Arquivos com dados de login, como o `oauth_creds.json` e o `providers.json` do Cline, nunca são abertos. Fora do Claude Code, a leitura foi conferida com arquivos inventados, segundo a documentação de cada agente, e não com a configuração real de alguém.
 
 Um agente novo é um item na tabela `AGENTS` de `src/scan_harness.py`, sem outro código.
 

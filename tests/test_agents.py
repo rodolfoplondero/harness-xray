@@ -73,9 +73,8 @@ ok("Cursor: o subagente do projeto vale", N["agent:revisor (usuário) (Cursor)"]
 ok("Cursor: o script do hook é lido", risky("hook:preToolUse (Cursor)", "high", "baixa um script"))
 ok("Cursor: plugin local", N["skill:kit:medir (Cursor)"]["apps"] == ["cursor"])
 
-if scanner.tomllib:
-    ok("Gemini CLI: comando em TOML", N["command:git:commit (Gemini CLI)"]["description"] == "Faz commit")
-    ok("Gemini CLI: política", "Bash(rm:*)" in N["permission:deny (Gemini CLI)"]["body"])
+ok("Gemini CLI: comando em TOML", N["command:git:commit (Gemini CLI)"]["description"] == "Faz commit")
+ok("Gemini CLI: política", "Bash(rm:*)" in N["permission:deny (Gemini CLI)"]["body"])
 ok("Gemini CLI: skill desligada", N["skill:parada (Gemini CLI)"].get("disabled") is True)
 ok("Gemini CLI: shell liberado é risco", risky("permission:allow (Gemini CLI)", "high", "qualquer comando"))
 ok("Gemini CLI: MCP com trust é risco", risky("mcp:nuvem (Gemini CLI)", "medium", "trust"))
