@@ -8,7 +8,7 @@ A map of everything in the harness of any coding agent, such as Claude Code, Cod
 
 ## Install
 
-You need Python 3.9 or later. There is nothing else to install. After installing, ask your agent to "open the harness map", or use the command below. It starts a local server and gives you the address of the map.
+You need Python 3.11 or later, the oldest version that still gets security fixes; the [newest](https://www.python.org/downloads/) works best. There is nothing else to install. The Python that comes with macOS is older, so Mac users may need to install one. After installing, ask your agent to "open the harness map", or use the command below. It starts a local server and gives you the address of the map.
 
 | Agent | Install | Open with | Checked |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ The map finds the agents on your machine and in the project by itself. Claude Co
 | Cline | Rules, skills, workflows, hooks, agents, plugins, MCPs and what they auto-approve | Settings and rule switches kept in the app |
 | Any other | `AGENTS.md` and `.agents/skills`, plus skills, agents, commands, rules, MCPs and hooks in the agent's own hidden folder, when they follow the common formats | Formats of its own, built-in tools |
 
-Usage counts exist only for Claude Code. Files with login data, such as `oauth_creds.json` or Cline's `providers.json`, are never opened. The Codex and Gemini CLI TOML files need Python 3.11 or later. Outside Claude Code, the reading was checked with made-up files that follow each agent's documentation, not with someone's real setup.
+Usage counts exist only for Claude Code. Files with login data, such as `oauth_creds.json` or Cline's `providers.json`, are never opened. Outside Claude Code, the reading was checked with made-up files that follow each agent's documentation, not with someone's real setup.
 
 A new agent is one entry in the `AGENTS` table of `src/scan_harness.py`, with no other code.
 

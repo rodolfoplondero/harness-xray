@@ -21,11 +21,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, python: '3.9' }
-          - { os: ubuntu-latest, python: '3.13' }
+          - { os: ubuntu-24.04, python: '3.11' }
+          - { os: ubuntu-latest, python: '3.15' }
           # Intel: GitHub is short of arm64 Macs and cancels jobs that wait 15 minutes; the scanner is plain Python
-          - { os: macos-26-intel, python: '3.13' }
-          - { os: windows-latest, python: '3.13' }
+          - { os: macos-26-intel, python: '3.15' }
+          - { os: windows-latest, python: '3.15' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -36,6 +36,20 @@ jobs:
       - run: python tests/test_scan.py
       - run: python tests/test_apps.py
       - run: python tests/test_agents.py
+
+  old-python:
+    name: Clear message on an old Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.9' }
+      - run: |
+          if python plugin/skills/harness-xray/en/scan_harness.py 2> message.txt; then exit 1; fi
+          cat message.txt
+          grep -q '^harness-xray needs Python 3.11 or later' message.txt
 
   page:
     name: Page and performance

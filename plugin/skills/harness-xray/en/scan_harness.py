@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maps the Claude Code, Codex and GitHub Copilot harness into a JSON graph.
+"""Maps the harness of any coding agent into a JSON graph. Needs Python 3.11 or later.
 
     python3 scan_harness.py                      # writes harness.json
     python3 scan_harness.py --usage              # + real usage frequency (transcripts)
@@ -23,6 +23,15 @@ Values that look like secrets become [hidden], but review it before sharing.
 MCP env, headers, args and URLs, prompts and answers never go in.
 """
 
+import sys
+
+if sys.version_info < (3, 11):  # antes dos demais imports, para a versão antiga chegar até aqui
+    sys.exit(
+        "harness-xray needs Python 3.11 or later, and this is "
+        + ".".join(map(str, sys.version_info[:3]))
+        + ". Install the newest from https://www.python.org/downloads/ and run it again with that one."
+    )
+
 import argparse
 import ast
 import hashlib
@@ -33,11 +42,11 @@ import re
 import secrets
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 import threading
 import time
+import tomllib
 import urllib.error
 import urllib.request
 import webbrowser
@@ -1334,18 +1343,8 @@ def scan_rule_list(own, path, groups):
             link(own, id_, "declares")
 
 
-try:
-    import tomllib
-except ImportError:  # Python 3.9 e 3.10
-    tomllib = None
-
-
 def read_toml(path):
     text = read(path)
-    if not text or not tomllib:
-        if text:
-            print(f"warning: to read {path}, use Python 3.11 or later", file=sys.stderr)
-        return {}
     try:
         return tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
@@ -1404,12 +1403,13 @@ def scan_codex(home, folders):
         watch(root, "agents", "rules")
         own = None
         if path.is_file():
-            desc = (
-                "Codex settings"
-                if tomllib
-                else "Codex settings. To read the contents, use Python 3.11 or later"
+            own = add(
+                "config",
+                f"config.toml ({WHERE[scope]})",
+                "Codex settings",
+                path,
+                body=summary(cfg, CODEX_KEYS),
             )
-            own = add("config", f"config.toml ({WHERE[scope]})", desc, path, body=summary(cfg, CODEX_KEYS))
             scan_modes(cfg, own, path, CODEX_RISKS)
             if table(cfg, "sandbox_workspace_write").get("network_access") is True:
                 risk(own, "low", "The sandbox lets commands reach the network.", path)

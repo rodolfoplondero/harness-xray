@@ -14,7 +14,9 @@ Open the harness map for the person. It covers every coding agent found on the m
    python3 "SKILL_DIR/LANG/scan_harness.py" --serve --usage --project .
    ```
 
-   It needs Python 3.9 or later and nothing else. On Windows, use `python` if `python3` is missing. If port 4747 is
+   It needs Python 3.11 or later and nothing else. If it says that Python is too old, look for a newer one on the
+   machine, such as `python3.15` or `uv run --python 3.15`. If there is none, tell the person and don't install one
+   without asking. On Windows, use `python` if `python3` is missing. If port 4747 is
    taken, add `--port` with another number.
 3. Read the output and give the person the `http://127.0.0.1` address it prints. Say that the scan only reads, that
    every change in the page is their own action and can be undone, and that they can ask you to stop the server.
