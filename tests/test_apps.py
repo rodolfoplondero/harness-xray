@@ -194,7 +194,7 @@ ok(
     "caminhos do repositório",
     R["skill:um:faz-tudo"]["paths"] == ["dono/nome/plugins/um/skills/faz-tudo/SKILL.md"],
 )
-ok("sem pasta temporária no JSON", "cerebro-" not in json.dumps(repo))
+ok("sem pasta temporária no JSON", "harness-xray-" not in json.dumps(repo))
 with tempfile.TemporaryDirectory() as t:
     root = Path(t) / "a/b"
     root.mkdir(parents=True)

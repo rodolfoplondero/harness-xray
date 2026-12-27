@@ -1,4 +1,4 @@
-# brain-harness
+# harness-xray
 
 [English](README.md)
 
@@ -13,11 +13,11 @@ Um mapa de tudo o que há no seu harness do Claude Code, do Codex e do GitHub Co
 No Claude Code:
 
 ```
-/plugin marketplace add rodolfoplondero/brain-harness
-/plugin install brain-harness@brain-harness
+/plugin marketplace add rodolfoplondero/harness-xray
+/plugin install harness-xray@harness-xray
 ```
 
-Depois, use `/brain-harness:open pt`. Sem o `pt`, o mapa abre em inglês. O Claude sobe um servidor local e passa o endereço do mapa.
+Depois, use `/harness-xray:open pt`. Sem o `pt`, o mapa abre em inglês. O Claude sobe um servidor local e passa o endereço do mapa.
 
 Você precisa do Python 3.9 ou mais novo. Não há mais nada para instalar, e o plugin soma cerca de 20 tokens a cada sessão.
 

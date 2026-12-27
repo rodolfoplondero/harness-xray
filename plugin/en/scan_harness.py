@@ -9,7 +9,7 @@
     python3 scan_harness.py --repo owner/name    # maps a public GitHub repository, without installing it
     python3 scan_harness.py --serve --usage      # opens the live map at 127.0.0.1
 
---serve needs brain-harness.html in the same folder as this script. The server only
+--serve needs harness-xray.html in the same folder as this script. The server only
 accepts connections from this machine and scans again when a file it read changes.
 
 The scan is read-only. With --serve, the page can edit and delete the files the map
@@ -2160,7 +2160,7 @@ class Files:
 
     def write(self, path, new):
         real = path.resolve()  # segue o symlink em vez de trocá-lo por um arquivo
-        fd, tmp = tempfile.mkstemp(dir=real.parent, prefix=".cerebro-")
+        fd, tmp = tempfile.mkstemp(dir=real.parent, prefix=".harness-xray-")
         try:
             with os.fdopen(fd, "wb") as fh:
                 fh.write(new)
@@ -2421,7 +2421,7 @@ def map_repo(spec, conteudo=True):
     """Map of a public GitHub repository, without installing anything. Its text is data, never instructions."""
     owner, name, ref = repo_name(spec)
     data = fetch_repo(owner, name, ref)
-    with tempfile.TemporaryDirectory(prefix="cerebro-") as folder:
+    with tempfile.TemporaryDirectory(prefix="harness-xray-") as folder:
         top = Path(folder).resolve()
         root, empty = top / name, top / "vazio"
         root.mkdir()
@@ -2531,7 +2531,7 @@ class History:
                     self.old["pecas"].pop(i, None)
         self.all[self.place] = self.old
         data = json.dumps({"sal": self.salt, "projetos": self.all}, ensure_ascii=False)
-        fd, tmp = tempfile.mkstemp(dir=self.store.parent, prefix=".cerebro-")  # já nasce só para o dono
+        fd, tmp = tempfile.mkstemp(dir=self.store.parent, prefix=".harness-xray-")  # já nasce só para o dono
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(data)
         os.replace(tmp, self.store)
@@ -2550,9 +2550,9 @@ def rename_stores(home):
 
 
 def serve(home, project, args):
-    page = Path(__file__).resolve().with_name("brain-harness.html")
+    page = Path(__file__).resolve().with_name("harness-xray.html")
     if not page.exists():
-        sys.exit(f"{page} is missing. Put brain-harness.html in the same folder as this script.")
+        sys.exit(f"{page} is missing. Put harness-xray.html in the same folder as this script.")
     rename_stores(home)
     lock, changed = threading.Lock(), threading.Condition()
     live = {"version": 0, "json": b"", "sig": None}

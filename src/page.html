@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cérebro do harness</title>
+<title>harness-xray</title>
 <meta name="claude:search" content="Mapa interativo de um harness do Claude desenhado como um cérebro em vista lateral. Cada área guarda um tipo de peça: skills, conectores MCP, memória, agentes, tools, hooks, plugins, configurações e permissões, ligados por sinapses. A pessoa busca, dá zoom, clica em um nó para ler o arquivo na íntegra em um modal, ver o caminho e as conexões, encontra duplicatas e textos parecidos com diff lado a lado, vê um diagnóstico de custo de contexto, compara dois scans e importa o JSON do próprio ~/.claude. Também: grafo de dependências, knowledge graph, visualizador de setup.">
 <!-- css -->
 </head>
 <body>
 <header class="top">
-  <div><h1>Cérebro do harness</h1><p id="sub"></p></div>
+  <div><h1>harness-xray</h1><p id="sub"></p></div>
   <input id="q" type="search" placeholder="Buscar por nome, texto ou caminho" aria-label="Buscar nó">
   <div class="vw" role="group" aria-label="Modo de exibição"><button data-v="lista" aria-pressed="true">Lista</button><button data-v="mapa" aria-pressed="false">Mapa</button><button data-v="cartoes" aria-pressed="false">Cartões</button></div>
 </header>
@@ -28,7 +28,7 @@
   <div><h2>Mapear o seu ~/.claude</h2>
     <p>O scanner lê skills, agentes, comandos, plugins (também os desativados), MCPs, hooks, permissões, settings.json, estilos de resposta, workflows, atalhos, CLAUDE.md e a memória automática. Com <code>--uso</code>, conta as chamadas nos transcripts: o tamanho do nó vira frequência real, e chamadas consecutivas viram sinapses. O histórico vai até onde o Claude Code guarda transcripts (<code>cleanupPeriodDays</code>).</p>
     <pre>python3 scan_harness.py --serve --uso --projeto .</pre>
-    <p>Abre este mapa ao vivo na sua máquina, atualiza quando um arquivo muda, põe um link para o editor em cada caminho e permite editar, mover e excluir arquivos. A versão anterior vai para <code>~/.claude-trash</code>. Esta página hospedada só lê: ela não alcança o seu disco. Precisa do brain-harness.html na mesma pasta. Sem <code>--serve</code>, grava um harness.json para carregar aqui.</p>
+    <p>Abre este mapa ao vivo na sua máquina, atualiza quando um arquivo muda, põe um link para o editor em cada caminho e permite editar, mover e excluir arquivos. A versão anterior vai para <code>~/.claude-trash</code>. Esta página hospedada só lê: ela não alcança o seu disco. Precisa do harness-xray.html na mesma pasta. Sem <code>--serve</code>, grava um harness.json para carregar aqui.</p>
     <p>O JSON leva o texto completo e o caminho de cada peça, inclusive a memória automática do projeto. Valores com cara de segredo viram [oculto], mas revise antes de compartilhar. Env, headers, args e URLs de MCP ficam de fora. Para omitir os textos, use <code>--sem-conteudo</code>.</p>
     <div class="acts"><button id="cp">Copiar o scanner</button></div>
     <details><summary>Ver o código</summary><pre id="code">Carregando…</pre></details></div>

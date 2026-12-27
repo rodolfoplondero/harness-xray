@@ -1,4 +1,4 @@
-# brain-harness
+# harness-xray
 
 [Português](README.pt-BR.md)
 
@@ -11,15 +11,15 @@ A map of everything in your Claude Code, Codex and GitHub Copilot harness, drawn
 In Claude Code:
 
 ```
-/plugin marketplace add rodolfoplondero/brain-harness
-/plugin install brain-harness@brain-harness
+/plugin marketplace add rodolfoplondero/harness-xray
+/plugin install harness-xray@harness-xray
 ```
 
-Then run `/brain-harness:open`. Claude starts a local server and gives you the address of the map.
+Then run `/harness-xray:open`. Claude starts a local server and gives you the address of the map.
 
 You need Python 3.9 or later. There is nothing else to install, and the plugin adds about 20 tokens to each session.
 
-The map opens in English. For the Portuguese version, run `/brain-harness:open pt`.
+The map opens in English. For the Portuguese version, run `/harness-xray:open pt`.
 
 To run it without the plugin, clone the repository:
 

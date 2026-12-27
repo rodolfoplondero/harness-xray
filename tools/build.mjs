@@ -84,9 +84,9 @@ for (const { line, column, endLine, endColumn, text } of literals.reverse()) {
 }
 
 const files = {
-  'plugin/pt/brain-harness.html': assemble(template, script),
+  'plugin/pt/harness-xray.html': assemble(template, script),
   'plugin/pt/scan_harness.py': scanner,
-  'plugin/en/brain-harness.html': assemble(translatePage(template), translateScript(script)),
+  'plugin/en/harness-xray.html': assemble(translatePage(template), translateScript(script)),
   'plugin/en/scan_harness.py': lines.join('\n'),
 };
 

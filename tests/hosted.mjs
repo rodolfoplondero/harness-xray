@@ -5,7 +5,7 @@ import { DIST, fakeHome, finish, ok, open, scan, serveFolder, shot, sleep } from
 const home = fakeHome();
 const site = home + '/site';
 mkdirSync(site);
-copyFileSync(DIST + 'brain-harness.html', site + '/index.html');
+copyFileSync(DIST + 'harness-xray.html', site + '/index.html');
 copyFileSync(DIST + 'scan_harness.py', site + '/scan_harness.txt');
 scan(home, site + '/sessao.json');
 await serveFolder(site, 4801);

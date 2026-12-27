@@ -1,9 +1,9 @@
 {
-  "name": "brain-harness",
-  "version": "1.2.0",
+  "name": "harness-xray",
+  "version": "1.3.0",
   "description": "Maps everything in your Claude Code, Codex and GitHub Copilot harness as a brain: skills, agents, MCPs, hooks, permissions and memory, with a health score, risk audit and clean-up plan.",
   "author": { "name": "Rodolfo Londero", "url": "https://github.com/rodolfoplondero" },
-  "repository": "https://github.com/rodolfoplondero/brain-harness",
+  "repository": "https://github.com/rodolfoplondero/harness-xray",
   "license": "MIT",
   "keywords": ["harness", "skills", "mcp", "hooks", "audit", "context"]
 }
