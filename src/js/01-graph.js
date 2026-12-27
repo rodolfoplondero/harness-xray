@@ -24,6 +24,7 @@ const dated = o => {
 }; // a data vira HTML: só passa no formato certo
 const clean = raw => {
   if (!raw || !Array.isArray(raw.nodes) || !raw.nodes.length) throw Error('Falta a lista "nodes" no JSON.');
+  learnApps(raw);
   const seen = new Set(),
     num = v => (Number.isFinite(+v) ? +v : 0),
     arr = v => (Array.isArray(v) ? v : []),
@@ -35,7 +36,8 @@ const clean = raw => {
     nodes.push({
       id: String(n.id),
       type: t,
-      name: String(n.name ?? n.id),
+      // instruções que vários apps leem não levam o nome de um só
+      name: String((n.type === 'memory' && arr(n.apps).length > 1 && n.called) || (n.name ?? n.id)),
       description: String(n.description ?? ''),
       body: String(n.body ?? ''),
       front: String(n.front ?? ''),

@@ -368,7 +368,7 @@ button:hover {
   color: var(--bg);
   font-weight: 700;
 }
-.bar select {
+:is(.bar, .ap) select {
   min-height: 44px;
   border: 1.5px solid var(--ink);
   border-radius: 10px;
@@ -894,7 +894,7 @@ button:hover {
     order: 0;
   }
 }
-.ap {
+.fl.ap {
   display: none;
 }
 @media (min-width: 861px) {

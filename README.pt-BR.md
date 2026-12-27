@@ -4,36 +4,65 @@
 
 A versão oficial é a em inglês. Esta é a segunda opção, com as mesmas funções.
 
-Um mapa de tudo o que há no seu harness do Claude Code, do Codex e do GitHub Copilot, desenhado como um cérebro ou uma roda: skills, comandos, plugins, servidores MCP, agentes, hooks, permissões, configurações e memória. Ele mostra o que ajuda, o que atrapalha e quanto cada peça custa, e permite corrigir na hora.
+Um mapa de tudo o que há no seu harness de qualquer agente de código, como Claude Code, Codex, GitHub Copilot, Cursor, Gemini CLI ou OpenCode, desenhado como um cérebro ou uma roda: skills, comandos, plugins, servidores MCP, agentes, hooks, permissões, configurações e memória. Ele mostra o que ajuda, o que atrapalha e quanto cada peça custa, e permite corrigir na hora.
 
 ![Mapa em cérebro: três peças são escolhidas, uma por vez, e pulsos de luz correm de quem chama para quem é chamado](docs/brain-pt.gif)
 
 ## Instalar
 
-No Claude Code:
+Precisa do Python 3.9 ou mais novo, e de mais nada. Depois de instalar, peça ao agente para "abrir o mapa do harness" ou use o comando da tabela. Ele inicia um servidor local e passa o endereço do mapa.
 
-```
-/plugin marketplace add rodolfoplondero/harness-xray
-/plugin install harness-xray@harness-xray
-```
+| Agente | Instalar | Abrir com | Conferido |
+| --- | --- | --- | --- |
+| Claude Code | `/plugin marketplace add rodolfoplondero/harness-xray`<br>`/plugin install harness-xray@harness-xray` | `/harness-xray:open pt` | Instalado |
+| Codex | `codex plugin marketplace add rodolfoplondero/harness-xray`<br>`codex plugin add harness-xray@harness-xray` | peça | Instalado |
+| GitHub Copilot CLI | `copilot plugin marketplace add rodolfoplondero/harness-xray`<br>`copilot plugin install harness-xray@harness-xray` | `/open`, ou peça | Instalado |
+| Gemini CLI | `gemini skills install https://github.com/rodolfoplondero/harness-xray.git --path plugin/skills/harness-xray` | peça | Instalado |
+| OpenCode | `npx skills add rodolfoplondero/harness-xray -g -a opencode` | peça | Instalado |
+| Cursor | `npx skills add rodolfoplondero/harness-xray -g -a cursor` | peça | Só pela documentação |
+| Cline | `npx skills add rodolfoplondero/harness-xray -g -a cline` | peça | Só pela documentação |
+| Devin/Windsurf | `devin plugins install rodolfoplondero/harness-xray#plugin` | peça | Só pela documentação |
+| Qualquer outro | `npx skills add rodolfoplondero/harness-xray -g` e escolha o seu agente | peça | Só a cópia |
 
-Depois, use `/harness-xray:open pt`. Sem o `pt`, o mapa abre em inglês. O Claude sobe um servidor local e passa o endereço do mapa.
+**Instalado** quer dizer que a linha de comando do próprio agente instalou e listou. Nenhum modelo chegou a rodar, porque isso pede uma conta em cada agente. **Só pela documentação** segue a documentação oficial do agente. O [`skills`](https://github.com/vercel-labs/skills) é um instalador de terceiros que pede Node.js 22.20 e envia dados anônimos de uso; `DISABLE_TELEMETRY=1` desliga isso.
 
-Você precisa do Python 3.9 ou mais novo. Não há mais nada para instalar, e o plugin soma cerca de 20 tokens a cada sessão.
-
-Para usar sem o plugin, clone o repositório:
+Um agente em sandbox pode não conseguir abrir uma porta ou ler fora do projeto. Nesse caso, rode você mesmo, sem agente nenhum:
 
 ```bash
-python3 plugin/pt/scan_harness.py --serve --uso --projeto ~/dev/meu-app
-python3 plugin/pt/scan_harness.py --repo dono/nome -o repo.json   # mapeia um repositório, sem instalar
+git clone https://github.com/rodolfoplondero/harness-xray
+cd harness-xray/plugin/skills/harness-xray/pt   # ou en, para inglês
+python3 scan_harness.py --serve --uso --projeto ~/dev/meu-app
+python3 scan_harness.py --repo dono/nome -o repo.json   # mapeia um repositório, sem instalar
 ```
+
+Dentro de um agente, o mapa abre em inglês, a versão oficial. Peça em português para abrir esta versão.
+
+## O que ele lê em cada agente
+
+O mapa acha sozinho os agentes da sua máquina e do projeto. Não precisa do Claude Code.
+
+| Agente | O que entra no mapa | O que fica de fora |
+| --- | --- | --- |
+| Claude Code | Tudo o que está abaixo, mais o uso, pelos transcripts | Políticas por MDM, memória do claude.ai |
+| Codex | Instruções, skills, agentes, plugins, MCPs, hooks, regras, sandbox | Uso |
+| GitHub Copilot | Instruções, prompts, skills, agentes, plugins, MCPs, hooks, aprovações | Uso, configurações da organização |
+| Cursor | Regras, `AGENTS.md`, skills, subagentes, comandos, MCPs, hooks, plugins locais | Regras salvas no app, plugins do marketplace, permissões, o que está ligado ou desligado |
+| Gemini CLI | `GEMINI.md`, skills, subagentes, comandos, extensões, MCPs, hooks, políticas, modo de aprovação | Configuração do sistema, arquivos importados pelo `GEMINI.md`, extensões desligadas por pasta |
+| OpenCode | `AGENTS.md`, `instructions`, skills, agentes, comandos, plugins, MCPs, permissões, nos formatos das versões 1 e 2 | Configuração remota, `skills` de outras pastas ou URLs |
+| Devin/Windsurf | Regras, skills, subagentes, workflows, MCPs, hooks, permissões, em `.devin` e `.windsurf` | Plugins e configurações do Devin Cloud |
+| Cline | Regras, skills, workflows, hooks, agentes, plugins, MCPs e o que eles aprovam sozinhos | Configurações e regras ligadas ou desligadas no app |
+| Qualquer outro | `AGENTS.md` e `.agents/skills`, mais skills, agentes, comandos, regras, MCPs e hooks na pasta oculta do próprio agente, quando seguem os formatos comuns | Formatos próprios, tools embutidas |
+
+A contagem de uso só existe para o Claude Code. Arquivos com dados de login, como o `oauth_creds.json` e o `providers.json` do Cline, nunca são abertos. Os arquivos TOML do Codex e do Gemini CLI pedem Python 3.11 ou mais novo. Fora do Claude Code, a leitura foi conferida com arquivos inventados, segundo a documentação de cada agente, e não com a configuração real de alguém.
+
+Um agente novo é um item na tabela `AGENTS` de `src/scan_harness.py`, sem outro código.
 
 ## O que ele faz
 
 - **Mapa**: em repouso, mostra só as peças. Aproxime ou escolha uma para ver as linhas dela. Na escolha, ondas de pulsos de luz correm de quem chama ou age para quem recebe, e cada onda sai e chega ao mesmo tempo. Cada plugin, agente e MCP tem um ícone, escolhido pelo nome.
 - **Formato do mapa**: cérebro ou roda, com uma fatia por área, do tamanho da quantidade de peças. A página lembra a sua escolha.
 - **Escopo**: mostre tudo, só o que é seu ou só o que é do projeto, no mapa, nos cartões e na lista. Um ponto marca as peças do projeto. As que vêm de plugin, da conta, da organização ou do próprio app só aparecem em Tudo.
-- **Codex e GitHub Copilot**: quando estão na sua máquina ou no projeto, as peças deles entram no mapa. Filtre por app; a nota, os custos e os achados são sempre de um app só. Um arquivo que vários apps leem aparece uma vez.
+- **Todos os agentes em um mapa só**: filtre por app. A nota, os custos e os achados são sempre de um app só. Um arquivo que vários apps leem aparece uma vez.
 - **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
 - **Ficha**: o que cada skill ou agente faz, quando entra e quando não entra, com o texto do próprio arquivo. O que falta aparece como "Não declara". A separação é por palavras-chave.
 - **Agentes**: uma galeria com um robô por agente. O acessório mostra o assunto, e os óculos marcam quem revisa.
@@ -73,23 +102,24 @@ python3 plugin/pt/scan_harness.py --repo dono/nome -o repo.json   # mapeia um re
 - `env`, `headers`, argumentos e URLs de MCP nunca entram no scan. Valores com cara de segredo viram `[oculto]`, mas nenhum filtro é perfeito.
 - **Revise um `harness.json` antes de compartilhar.** Ele leva o texto completo das suas skills, do `CLAUDE.md` e da memória.
 
-Ele não vê políticas da organização enviadas por MDM, memória guardada em claude.ai nem o prompt interno de cada app. Para ler o `config.toml` do Codex, use Python 3.11 ou mais novo.
+Ele não vê políticas da organização enviadas por MDM, memória guardada em claude.ai nem o prompt interno de cada app.
 
 ## Desenvolvimento
 
 ```bash
 npm ci
-npm run build     # grava plugin/en e plugin/pt a partir de src/
+npm run build     # grava en e pt, em plugin/skills/harness-xray, a partir de src/
 npm run lint
 npm test          # defina CHROME para usar um Chrome já instalado
 npm run budget    # limites de tamanho e de tempo, com 800 skills inventadas
 python3 tests/test_scan.py
 python3 tests/test_apps.py
+python3 tests/test_agents.py
 node tools/screenshots.mjs  # imagens do README
 node tools/gifs.mjs         # animações do README, precisa do ffmpeg
 ```
 
-O código e os comentários são em português. `i18n/en.json` guarda os textos em inglês, e o build falha se faltar algum. Não edite `plugin/en` nem `plugin/pt` à mão.
+O código e os comentários são em português. `i18n/en.json` guarda os textos em inglês, e o build falha se faltar algum. Não edite as pastas `en` e `pt` de `plugin/skills/harness-xray` à mão.
 
 O CI roda essas verificações a cada push. O scanner é testado em Linux, macOS e Windows. O job de segurança procura segredos em todo o histórico, roda as regras do bandit, o ESLint e o `npm audit`, e o CodeQL roda enquanto o repositório for público.
 

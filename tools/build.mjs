@@ -1,4 +1,4 @@
-// Monta plugin/pt e plugin/en a partir de src/. O código-fonte é em português; i18n/en.json traz a tradução.
+// Monta plugin/skills/harness-xray/pt e plugin/skills/harness-xray/en a partir de src/. O código-fonte é em português; i18n/en.json traz a tradução.
 // Uso: node tools/build.mjs [--check]   (--check falha se plugin/ estiver desatualizado ou faltar tradução)
 import { parse } from 'acorn';
 import { execFileSync } from 'node:child_process';
@@ -84,10 +84,13 @@ for (const { line, column, endLine, endColumn, text } of literals.reverse()) {
 }
 
 const files = {
-  'plugin/pt/harness-xray.html': assemble(template, script),
-  'plugin/pt/scan_harness.py': scanner,
-  'plugin/en/harness-xray.html': assemble(translatePage(template), translateScript(script)),
-  'plugin/en/scan_harness.py': lines.join('\n'),
+  'plugin/skills/harness-xray/pt/harness-xray.html': assemble(template, script),
+  'plugin/skills/harness-xray/pt/scan_harness.py': scanner,
+  'plugin/skills/harness-xray/en/harness-xray.html': assemble(
+    translatePage(template),
+    translateScript(script),
+  ),
+  'plugin/skills/harness-xray/en/scan_harness.py': lines.join('\n'),
 };
 
 const target = process.argv.indexOf('--script'); // grava só o script montado, para o lint

@@ -128,6 +128,7 @@ $('side').addEventListener('input', e => {
   }
 });
 $('side').addEventListener('change', async e => {
+  if ('apps' in e.target.dataset) return pickApp(e.target.value);
   if (e.target.dataset.pk) {
     const s = new Set(profSet());
     e.target.checked ? s.add(e.target.dataset.pk) : s.delete(e.target.dataset.pk);

@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""Maps the Claude Code, Codex and GitHub Copilot harness into a JSON graph.
+"""Mapeia o harness do Claude Code, do Codex e do GitHub Copilot em um grafo JSON.
 
-    python3 scan_harness.py                      # writes harness.json
-    python3 scan_harness.py --usage              # + real usage frequency (transcripts)
-    python3 scan_harness.py --project ~/dev/app -o app.json
-    python3 scan_harness.py --no-content         # only names, descriptions and connections
-    python3 scan_harness.py --files              # + harness-files/ folder, with the text of the other files
-    python3 scan_harness.py --repo owner/name    # maps a public GitHub repository, without installing it
-    python3 scan_harness.py --serve --usage      # opens the live map at 127.0.0.1
+    python3 scan_harness.py                      # grava harness.json
+    python3 scan_harness.py --uso                # + frequência real de uso (transcripts)
+    python3 scan_harness.py --projeto ~/dev/app -o app.json
+    python3 scan_harness.py --sem-conteudo       # só nomes, descrições e conexões
+    python3 scan_harness.py --arquivos           # + pasta harness-arquivos/, com o texto dos demais arquivos
+    python3 scan_harness.py --repo dono/nome     # mapeia um repositório público do GitHub, sem instalar
+    python3 scan_harness.py --serve --uso        # abre o mapa ao vivo em 127.0.0.1
 
---serve needs harness-xray.html in the same folder as this script. The server only
-accepts connections from this machine and scans again when a file it read changes.
+--serve precisa do harness-xray.html na mesma pasta deste script. O servidor só
+aceita conexões desta máquina e reescaneia quando um arquivo lido muda.
 
-The scan is read-only. With --serve, the page can edit and delete the files the map
-lists, always by your action: the previous version goes to ~/.claude-trash.
---serve also keeps, in ~/.claude-history.json, a digest of the last state you saw, to
-point out what changed. --read-only turns editing and deletion off. On a shared machine,
-use that option: another local user can reach the same port.
+O scan é somente leitura. No --serve, a página pode editar e excluir os arquivos que o
+mapa lista, sempre por ação sua: a versão anterior vai para ~/.claude-trash.
+O --serve também guarda, em ~/.claude-history.json, um resumo do último estado visto,
+para apontar o que mudou. --somente-leitura desliga a edição e a exclusão. Em máquina
+compartilhada, use essa opção: outro usuário local alcança a mesma porta.
 
-The JSON includes the text of skills, agents, commands, CLAUDE.md, rules, memory and hooks.
-Values that look like secrets become [hidden], but review it before sharing.
-MCP env, headers, args and URLs, prompts and answers never go in.
+O JSON inclui o texto de skills, agentes, comandos, CLAUDE.md, regras, memória e hooks.
+Valores com cara de segredo viram [oculto], mas revise antes de compartilhar.
+Env, headers, args e URLs de MCP, prompts e respostas nunca entram.
 """
 
 import argparse
@@ -51,13 +51,13 @@ CORE_TOOLS = (
     "Agent AskUserQuestion Bash Edit Glob Grep NotebookEdit Read Skill WebFetch WebSearch Write".split()
 )
 BUILTIN_AGENTS = {
-    "claude": "General use, when no more specific agent fits.",
-    "Explore": "Broad, read-only search. Reads excerpts and returns the conclusion.",
-    "general-purpose": "Research, code search and tasks with several steps.",
-    "Plan": "Designs implementation plans. Doesn't edit.",
-    "statusline-setup": "Sets up the Claude Code status line.",
+    "claude": "Uso geral, quando nenhum agente mais específico serve.",
+    "Explore": "Busca ampla, só leitura. Lê trechos e devolve a conclusão.",
+    "general-purpose": "Pesquisa, busca em código e tarefas em várias etapas.",
+    "Plan": "Desenha planos de implementação. Não edita.",
+    "statusline-setup": "Configura a status line do Claude Code.",
 }
-APPS = {"codex": "Codex", "copilot": "Copilot"}
+APPS = {"codex": "Codex", "copilot": "Copilot"}  # os demais entram pela tabela AGENTS, mais abaixo
 TOOLS = {  # tools que entram no mapa de cada app
     "": CORE_TOOLS,
     "codex": ("Bash", "apply_patch", "spawn_agent"),
@@ -67,8 +67,10 @@ TOOLS = {  # tools que entram no mapa de cada app
 nodes, edges, bodies = {}, {}, {}
 edge_days, watched = {}, set()
 marks = {}  # comandos e endereços completos, só na memória: servem para notar mudança e nunca saem no JSON
-APP = [""]  # app em leitura: "" é o Claude Code; "agents" é a pasta .agents, que Codex e Copilot dividem
+APP = [""]  # app em leitura: "" é o Claude Code; "agents" é a pasta .agents, que quase todos os outros leem
 PRESENT = []  # quais outros apps existem nesta máquina ou neste projeto
+SHARED = []  # os que leem a pasta .agents
+REAL = {}  # arquivo de verdade -> peça: um link simbólico para uma skill já lida não vira outra peça
 ALONE = [False]  # ao mapear um repositório, nada desta máquina entra
 conflicts, endpoints = [], []
 HOME = [None]  # pasta do Claude Code neste scan
@@ -80,18 +82,18 @@ def tilde(path):
 
 
 def slashes(cmd):
-    """On Windows, a command may carry paths with backslashes."""
+    """No Windows, um comando pode trazer caminhos com barra invertida."""
     return cmd.replace("\\", "/") if os.name == "nt" else cmd
 
 
 def named(name):
-    """The name of another app's piece carries the app, so it doesn't mix with Claude Code's."""
+    """O nome de uma peça de outro app leva o app junto, para não se misturar com a do Claude Code."""
     return f"{name} ({APPS.get(APP[0], '.agents')})" if APP[0] else name
 
 
 def add(type_, name, description="", path=None, **extra):
     if APP[0]:
-        own = {"called": name, "apps": [APP[0]] if APP[0] in APPS else list(PRESENT)}
+        own = {"called": name, "apps": [APP[0]] if APP[0] in APPS else list(SHARED)}
         name, extra = named(name), {**own, **{k: v for k, v in extra.items() if v is not None}}
     id_ = f"{type_}:{name}"
     node = nodes.setdefault(id_, {"id": id_, "type": type_, "name": name, "description": ""})
@@ -105,35 +107,38 @@ def add(type_, name, description="", path=None, **extra):
 
 # Quem vale quando o nome se repete, segundo code.claude.com/docs (skills, sub-agents, workflows, mcp)
 RULES = {
-    "skill": "Between skills with the same name, the user's wins over the project's.",
-    "agent": "Between agents with the same name, the project's wins over the user's.",
-    "workflow": "Between workflows with the same name, the project's wins over the user's.",
-    "mcp": "Between MCPs with the same name, the order is: local, project, user.",
-    "endpoint": "Both point to the same address, and Claude Code connects only once. The MCP you declared wins over the plugin's.",
-    "command": "Between a skill and a command with the same name, the skill wins.",
-    "synced": "Both load. The short name calls yours; the synced one answers to /anthropic-skills:name.",
-    "app": "Your agent replaces the built-in one with the same name.",
-    "same": "Both are in the same scope and use the same name. The docs say only one agent loads, but not which.",
-    "agents": "Codex shows both skills. Copilot uses the project's.",
-    "codex-mcp": "In Codex, the project's config.toml wins over the user's.",
-    "copilot": "In Copilot, the project's piece wins over the user's.",
-    "copilot-mcp": "In Copilot, the project's MCP wins over the user's.",
-    "copilot-agent": "In Copilot, the user's agent wins over the project's.",
-    "": "The documentation doesn't say which one wins.",
+    "skill": "Entre skills de mesmo nome, a do usuário vale sobre a do projeto.",
+    "agent": "Entre agentes de mesmo nome, o do projeto vale sobre o do usuário.",
+    "workflow": "Entre workflows de mesmo nome, o do projeto vale sobre o do usuário.",
+    "mcp": "Entre MCPs de mesmo nome, a ordem é: local, projeto, usuário.",
+    "endpoint": "Os dois apontam para o mesmo endereço, e o Claude Code conecta uma vez só. O MCP declarado por você vale sobre o do plugin.",
+    "command": "Entre uma skill e um comando de mesmo nome, vale a skill.",
+    "synced": "Os dois carregam. O nome curto chama o seu; o sincronizado responde por /anthropic-skills:nome.",
+    "app": "O seu agente substitui o embutido de mesmo nome.",
+    "same": "Os dois estão no mesmo escopo e usam o mesmo nome. A documentação diz que só um agente carrega, mas não qual.",
+    "agents": "O Codex mostra as duas skills. O Copilot e o Gemini CLI usam a do projeto.",
+    "gemini": "No Gemini CLI, a peça do projeto vale sobre a do usuário.",
+    "cursor-agent": "No Cursor, o subagente do projeto vale sobre o do usuário.",
+    "cline-skill": "No Cline, a skill do usuário vale sobre a do projeto.",
+    "codex-mcp": "No Codex, o config.toml do projeto vale sobre o do usuário.",
+    "copilot": "No Copilot, a peça do projeto vale sobre a do usuário.",
+    "copilot-mcp": "No Copilot, o MCP do projeto vale sobre o do usuário.",
+    "copilot-agent": "No Copilot, o agente do usuário vale sobre o do projeto.",
+    "": "A documentação não diz qual dos dois vale.",
 }
 
 
 WHERE = {
-    "user": "user",
-    "project": "project",
+    "user": "usuário",
+    "project": "projeto",
     "local": "local",
-    "account": "account",
-    "managed": "organization",
+    "account": "conta",
+    "managed": "organização",
 }
 
 
 def claim(type_, name, scope, path):
-    """Node name for a piece of yours. The winner is read first; the repeated one becomes another node, tied to a conflict."""
+    """Nome do nó para uma peça sua. A que vale é lida primeiro; a repetida vira outro nó, ligado a um conflito."""
     old = nodes.get(f"{type_}:{named(name)}")
     if not old or not old.get("paths") or tilde(path) in old["paths"] and old.get("scope") in (None, scope):
         return name
@@ -166,7 +171,7 @@ def clash(name, first, other, rule, hidden):
 
 
 def settle():
-    """Applies the conflicts after every piece has been read."""
+    """Aplica os conflitos depois que todas as peças foram lidas."""
     for n in [
         n
         for n in nodes.values()
@@ -204,7 +209,7 @@ def flag(id_, issue):
 
 
 def risk(id_, level, text, path=None):
-    """Risk sign, by text pattern. It is a heuristic: it points at what is worth reading and proves no intent."""
+    """Sinal de risco, por padrão de texto. É uma heurística: aponta o que vale ler, não prova intenção."""
     item = {"level": level, "text": redact(text)}
     if path:
         item["path"] = tilde(path)
@@ -221,40 +226,40 @@ DANGER = [
     (
         "high",
         re.compile(r"(?:curl|wget)[^\n|;]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b"),
-        "downloads a script from the internet and runs it directly",
+        "baixa um script da internet e o executa direto",
     ),
     (
         "high",
         re.compile(r"base64\s+(?:-d|--decode|-D)[^\n;]*\|\s*(?:ba|z)?sh\b|\beval\s+[\"'`$(]+[^\n]*base64"),
-        "runs base64-encoded content",
+        "executa conteúdo codificado em base64",
     ),
-    ("medium", re.compile(r"(?:^|[\s;&|])sudo\s"), "uses sudo"),
+    ("medium", re.compile(r"(?:^|[\s;&|])sudo\s"), "usa sudo"),
     (
         "medium",
         re.compile(r"\brm\s+-(?:rf|fr)\s+[\"']?(?:/|~|\$HOME)(?=[\s\"'/]|$)"),
-        "deletes whole folders starting at the root or home",
+        "apaga pastas inteiras a partir da raiz ou da home",
     ),
     (
         "medium",
         re.compile(r"\.ssh/|\.aws/credentials|\.netrc|id_(?:rsa|ed25519)\b"),
-        "mentions credential files",
+        "cita arquivos de credencial",
     ),
 ]
 
 
 def scan_code(id_, text, who, path=None, network=True):
-    """Looks for risk patterns in a command or script, leaving comments out."""
+    """Procura padrões de risco em um comando ou script, sem contar comentários."""
     text = "\n".join(x for x in text[:300_000].splitlines() if not re.match(r"\s*(?:#|//)", x))
     for level, pattern, why in DANGER:
         if pattern.search(text):
             risk(id_, level, f"{who} {why}.", path)
     if network and NETWORK.search(text):
         hosts = sorted({h.lower() for h in HOST.findall(text)} - {"localhost", "127.0.0.1"})[:3]
-        risk(id_, "medium", f"{who} accesses the network" + (f": {', '.join(hosts)}." if hosts else "."), path)
+        risk(id_, "medium", f"{who} acessa a rede" + (f": {', '.join(hosts)}." if hosts else "."), path)
 
 
 def scan_script(id_, script, known):
-    """Script called by a hook: content, origin and write permission."""
+    """Script chamado por um hook: conteúdo, origem e permissão de escrita."""
     scan_code(id_, read(script), f"O script {script.name}", script)
     if ALONE[0]:
         return  # em um repositório baixado, a pasta e as permissões do arquivo não dizem nada
@@ -263,53 +268,53 @@ def scan_script(id_, script, known):
         risk(
             id_,
             "high",
-            f"The script {script.name} is in a temporary folder, which other programs can change.",
+            f"O script {script.name} está em uma pasta temporária, que outros programas podem alterar.",
             script,
         )
     elif not any(root and Path(root).resolve() in real.parents for root in known):
         risk(
             id_,
             "medium",
-            f"The script {script.name} is outside the app folder, the project and the plugin.",
+            f"O script {script.name} está fora da pasta do app, do projeto e do plugin.",
             script,
         )
     if os.name == "posix" and real.stat().st_mode & 0o002:
-        risk(id_, "high", f"Any user of the machine can change the script {script.name}.", script)
+        risk(id_, "high", f"Qualquer usuário da máquina pode alterar o script {script.name}.", script)
 
 
 def scan_rules(id_, mode, rules):
-    """Permissions that allow more than one specific action."""
+    """Permissões que liberam mais do que uma ação específica."""
     for rule in map(str, rules if mode == "allow" else ()):
         tool, _, arg = rule.partition("(")
         arg = arg.rstrip(")").strip()
         if tool == "Bash" and arg in ("", "*", ":*", "**"):
-            risk(id_, "high", f"{rule} allows any command without asking.")
+            risk(id_, "high", f"{rule} libera qualquer comando sem perguntar.")
         elif tool == "Bash" and re.match(
             r"(?:sudo|rm|curl|wget|ssh|eval|bash|sh|zsh|python3?|node|npx|perl|ruby)\b(?:\s+-c)?[\s:]*\*?$",
             arg,
         ):
-            risk(id_, "medium", f"{rule} allows a command that runs or deletes almost anything.")
+            risk(id_, "medium", f"{rule} libera um comando que executa ou apaga quase tudo.")
         elif tool in ("Write", "Edit") and arg in ("", "*", "**", "//**", "~/**"):
-            risk(id_, "medium", f"{rule} allows changing any file without asking.")
+            risk(id_, "medium", f"{rule} libera alterar qualquer arquivo sem perguntar.")
         elif tool == "WebFetch" and arg in ("", "*", "domain:*"):
-            risk(id_, "medium", f"{rule} allows fetching any address.")
+            risk(id_, "medium", f"{rule} libera buscar qualquer endereço.")
         elif re.fullmatch(r"mcp__[\w-]+?(?:__\*)?", tool) and tool.replace("__*", "").count("__") == 1:
-            risk(id_, "low", f"{rule} allows every tool of this MCP, including the ones that write.")
+            risk(id_, "low", f"{rule} libera todas as tools deste MCP, inclusive as que gravam.")
         elif tool in ("*", "mcp__*"):
-            risk(id_, "high", f"{rule} allows everything without asking.")
+            risk(id_, "high", f"{rule} libera tudo sem perguntar.")
 
 
 def scan_config_risks(own, cfg, permissions):
     mode = permissions.get("defaultMode")
     if mode == "bypassPermissions":
-        risk(own, "high", "defaultMode bypassPermissions: no action asks for confirmation.")
+        risk(own, "high", "defaultMode bypassPermissions: nenhuma ação pede confirmação.")
     elif mode in ("acceptEdits", "dontAsk"):
-        risk(own, "low", f"defaultMode {mode}: some actions run without asking.")
+        risk(own, "low", f"defaultMode {mode}: parte das ações roda sem perguntar.")
     for folder in permissions.get("additionalDirectories") or ():
         if str(folder).rstrip("/") in ("", "~", str(Path.home())):
-            risk(own, "medium", "additionalDirectories includes the disk root or your whole home folder.")
+            risk(own, "medium", "additionalDirectories inclui a raiz do disco ou a sua home inteira.")
     if cfg.get("enableAllProjectMcpServers") is True:
-        risk(own, "medium", "enableAllProjectMcpServers accepts any MCP a repository declares.")
+        risk(own, "medium", "enableAllProjectMcpServers aceita qualquer MCP que um repositório declarar.")
     env = cfg.get("env") if isinstance(cfg.get("env"), dict) else {}
     for name in (
         "ANTHROPIC_BASE_URL",
@@ -319,21 +324,31 @@ def scan_config_risks(own, cfg, permissions):
         "LD_PRELOAD",
     ):
         if name in env:
-            risk(own, "medium", f"env sets {name}, which changes where data goes or what runs along.")
+            risk(own, "medium", f"env define {name}, que muda por onde passam os dados ou o que roda junto.")
     for name in ("apiKeyHelper", "awsAuthRefresh", "awsCredentialExport", "otelHeadersHelper"):
         if cfg.get(name):
-            risk(own, "low", f"{name} runs a command that handles credentials.")
+            risk(own, "low", f"{name} executa um comando que lida com credenciais.")
+
+
+def address(cfg):
+    """O endereço de um MCP remoto, no nome que cada app dá à chave."""
+    return str(next((cfg[k] for k in ("url", "httpUrl", "serverUrl") if cfg.get(k)), ""))
 
 
 def scan_mcp_risks(id_, name, cfg):
-    url = str(cfg.get("url") or "")
+    url = address(cfg)
+    if cfg.get("trust") is True:
+        risk(id_, "medium", f"O MCP {name} está com trust: nenhuma tool dele pede confirmação.")
+    free = next((cfg[k] for k in ("autoApprove", "alwaysAllow") if isinstance(cfg.get(k), list)), [])
+    if free:
+        risk(id_, "low", f"O MCP {name} roda sem perguntar: {', '.join(map(str, free[:8]))}.")
     if url.startswith(("http://", "ws://")) and not re.match(r"\w+://(?:localhost|127\.|\[::1\])", url):
-        risk(id_, "high", f"MCP {name} uses an unencrypted address.")
+        risk(id_, "high", f"O MCP {name} usa um endereço sem criptografia.")
     args = [str(x) for x in cfg["args"]] if isinstance(cfg.get("args"), list) else []
     if Path(str(cfg.get("command") or "")).name in ("npx", "uvx", "bunx", "pipx"):
         package = next((a for a in args if not a.startswith("-") and a not in ("run", "dlx")), "")
         if package and not re.search(r"(?<!^)@\d|==\d", package):
-            risk(id_, "medium", f"MCP {name} downloads a package without a pinned version on every start. Pin the version.")
+            risk(id_, "medium", f"O MCP {name} baixa um pacote sem versão fixa a cada início. Fixe a versão.")
 
 
 def digest(text):
@@ -348,16 +363,20 @@ def read(path):
         return ""
 
 
+def uncomment(text):
+    text = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m[1] or "", text, flags=re.S)
+    return re.sub(r'("(?:\\.|[^"\\])*")|,(?=\s*[}\]])', lambda m: m[1] or "", text)
+
+
 def read_json(path):
     text = read(path)
-    if APP[0] == "copilot":  # o Copilot aceita comentários e vírgula sobrando
-        text = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m[1] or "", text, flags=re.S)
-        text = re.sub(r'("(?:\\.|[^"\\])*")|,(?=\s*[}\]])', lambda m: m[1] or "", text)
+    if APP[0] not in ("", "codex"):  # quase todos os outros aceitam comentários e vírgula sobrando
+        text = uncomment(text)
     try:
         data = json.loads(text.strip() or "{}")
         return data if isinstance(data, dict) else {}
     except json.JSONDecodeError as e:
-        print(f"warning: invalid JSON in {path}: {e}", file=sys.stderr)
+        print(f"aviso: JSON inválido em {path}: {e}", file=sys.stderr)
         return {}
 
 
@@ -381,7 +400,7 @@ SECRETS = [  # cada padrão guarda em m[1] o que fica e em m[2], se houver, o qu
 
 def redact(text):
     for rx in SECRETS:
-        text = rx.sub(lambda m: m[1] + "[hidden]" + (m[2] if m.re.groups > 1 else ""), text)
+        text = rx.sub(lambda m: m[1] + "[oculto]" + (m[2] if m.re.groups > 1 else ""), text)
     return text.strip()
 
 
@@ -401,8 +420,8 @@ def frontmatter(text):
 
 
 def head(text):
-    """A file's front matter, without the MCP declarations an agent may carry in it."""
-    return re.sub(r"(?m)^(mcp-?[sS]ervers:).*\n(?:(?:[ \t]+|-).*(?:\n|$))+", r"\1 [hidden]\n", text)
+    """O cabeçalho de um arquivo, sem as declarações de MCP que um agente pode trazer nele."""
+    return re.sub(r"(?m)^(mcp-?[sS]ervers:).*\n(?:(?:[ \t]+|-).*(?:\n|$))+", r"\1 [oculto]\n", text)
 
 
 def tokens(text):
@@ -414,7 +433,7 @@ def norm(name):
 
 
 def scan_bundle(root, prefix="", plugin=None, manifest=None, scope="", only=()):
-    """Skills, agents and commands of a .claude folder or a plugin."""
+    """Skills, agentes e comandos de uma pasta .claude ou de um plugin."""
     found = [
         ("skill", f, f.parent.name)
         for f in sorted(root.glob("skills/*/SKILL.md")) + sorted(root.glob("skills/synced/*/*/SKILL.md"))
@@ -448,8 +467,15 @@ def scan_bundle(root, prefix="", plugin=None, manifest=None, scope="", only=()):
     for type_, path, fallback in found:
         if only and type_ not in only:
             continue
+        real = path.resolve()
+        twin = nodes.get(REAL.get(real)) if APP[0] and scope else None
+        if twin and tilde(path) not in twin["paths"]:
+            twin["paths"].append(tilde(path))
+            enable(twin, SHARED if APP[0] == "agents" else [APP[0]])
+            continue
         text = read(path)
         meta, body = frontmatter(text)
+        fallback = path.parent.name if type_ == "agent" and path.name == "AGENT.md" else fallback
         name = prefix + (fallback if type_ == "command" else meta.get("name") or fallback)
         desc, called = meta.get("description", ""), name
         where = "account" if scope and "synced" in path.relative_to(root).parts[:2] else scope
@@ -470,6 +496,7 @@ def scan_bundle(root, prefix="", plugin=None, manifest=None, scope="", only=()):
             body=redact(body),
             front=redact(head(text[: len(text) - len(body)])),
         )
+        REAL.setdefault(real, id_)
         manual = meta.get("disable-model-invocation", "").lower() == "true"
         if type_ == "skill" and "codex" in nodes[id_].get("apps", ()):
             policy = path.parent / "agents/openai.yaml"
@@ -479,15 +506,15 @@ def scan_bundle(root, prefix="", plugin=None, manifest=None, scope="", only=()):
         if manual:
             nodes[id_]["manual"] = True
         if re.search(r"(?:^|[\s,])Bash(?:\(\*\)|\(:\*\))?(?=$|[\s,])", meta.get("allowed-tools", "")):
-            risk(id_, "medium", "allowed-tools allows any Bash command while this piece runs.", path)
+            risk(id_, "medium", "allowed-tools libera qualquer comando Bash enquanto esta peça roda.", path)
         for level, pattern, why in DANGER[:2]:
             if pattern.search(body):
-                risk(id_, level, f"The text carries a command that {why}.", path)
+                risk(id_, level, f"O texto traz um comando que {why}.", path)
         if re.search(r"(?m)(?:^|\s)!`[^`]+`", body):
             risk(
                 id_,
                 "low",
-                "Runs a command when loaded, before the model reads the text (!`...` syntax).",
+                "Executa um comando ao carregar, antes de o modelo ler o texto (sintaxe !`...`).",
                 path,
             )
         bodies[id_] = (
@@ -506,7 +533,7 @@ def scan_bundle(root, prefix="", plugin=None, manifest=None, scope="", only=()):
 
 
 def scan_subagents(folder, skill, owner, plugin):
-    """Prompts a skill hands to subagents: agents/*.md, *-prompt.md and *reviewer.md in its folder."""
+    """Prompts que uma skill entrega a subagentes: agents/*.md, *-prompt.md e *reviewer.md na pasta dela."""
     for f in sorted({*folder.glob("agents/*.md"), *folder.glob("*-prompt.md"), *folder.glob("*reviewer.md")}):
         if plugin and f.parent == Path(nodes[plugin]["paths"][0]).expanduser() / "agents":
             continue  # skill na raiz do plugin: agents/ já entrou como agente registrado
@@ -516,7 +543,7 @@ def scan_subagents(folder, skill, owner, plugin):
             "agent",
             f"{skill}/{f.stem}",
             meta.get("description")
-            or f"Subagent prompt used by the {skill} skill. It is not a registered agent.",
+            or f"Prompt de subagente que a skill {skill} usa. Não é um agente registrado.",
             f,
             bodyTokens=tokens(body),
             hash=digest(body),
@@ -536,20 +563,22 @@ def title(id_):
 
 def scan_mcp(servers, source, plugin=None, own=None, scope=""):
     for name, cfg in servers.items() if isinstance(servers, dict) else ():
-        cfg = cfg if isinstance(cfg, dict) else {}
-        transport = cfg.get("type") or ("http" if cfg.get("url") else "stdio")
+        cfg = dict(cfg) if isinstance(cfg, dict) else {}
+        if isinstance(cfg.get("command"), list):  # no OpenCode, comando e argumentos vêm juntos
+            cfg["command"], cfg["args"] = "".join(map(str, cfg["command"][:1])), cfg["command"][1:]
+        transport = cfg.get("type") or ("http" if address(cfg) else "stdio")
         full = f"plugin_{title(plugin)}_{name}" if plugin else name
         name_ = claim("mcp", norm(full), scope, source) if scope else norm(full)
         id_ = add(
             "mcp",
             name_,
-            f"MCP server ({transport}), declared in the file below",
+            f"Servidor MCP ({transport}), declarado no arquivo abaixo",
             source,
             scope=scope or None,
             called=norm(full) if name_ != norm(full) else None,
         )
         target = (
-            str(cfg.get("url") or "").rstrip("/")
+            address(cfg).rstrip("/")
             or " ".join(
                 [
                     str(cfg.get("command") or ""),
@@ -563,8 +592,8 @@ def scan_mcp(servers, source, plugin=None, own=None, scope=""):
         if target and not APP[0]:  # fica só na memória: endereço de MCP não é exportado
             endpoints.append((1 if plugin else 0, id_, target))
         scan_mcp_risks(plugin or id_, name, cfg)
-        if not cfg.get("url") and not cfg.get("command"):
-            flag(plugin or id_, f"MCP {name} declared without URL or command")
+        if not address(cfg) and not cfg.get("command"):
+            flag(plugin or id_, f"MCP {name} declarado sem URL nem comando")
         if own:
             link(own, id_, "declares")
         if plugin:
@@ -574,25 +603,37 @@ def scan_mcp(servers, source, plugin=None, own=None, scope=""):
 
 
 HOOKS = {
-    "SessionStart": "Runs when the session starts, resumes, is cleared or compacted.",
-    "SessionEnd": "Runs when the session ends.",
-    "UserPromptSubmit": "Runs when you send a prompt, before the model sees it.",
-    "PreToolUse": "Runs before a tool. It can block the call.",
-    "PostToolUse": "Runs after a tool finishes successfully.",
-    "PreCompact": "Runs before the context is compacted.",
-    "PostCompact": "Runs after the context is compacted.",
-    "Stop": "Runs when the model finishes its answer.",
-    "StopFailure": "Runs when the turn ends on an API error.",
-    "SubagentStop": "Runs when a subagent finishes.",
-    "Notification": "Runs when Claude Code sends a notification.",
-    "CwdChanged": "Runs when the working directory changes.",
-    "SubagentStart": "Runs when a subagent starts.",
-    "PermissionRequest": "Runs when an action asks for permission.",
-    "PreModelRequest": "Runs before each model call.",
-    "PostModelRequest": "Runs after each model call.",
-    "Interrupt": "Runs when you interrupt the response.",
+    "SessionStart": "Roda quando a sessão começa, é retomada, limpa ou compactada.",
+    "SessionEnd": "Roda quando a sessão termina.",
+    "UserPromptSubmit": "Roda quando você envia um prompt, antes de o modelo vê-lo.",
+    "PreToolUse": "Roda antes de uma tool. Pode bloquear a chamada.",
+    "PostToolUse": "Roda depois que uma tool termina com sucesso.",
+    "PreCompact": "Roda antes de compactar o contexto.",
+    "PostCompact": "Roda depois de compactar o contexto.",
+    "Stop": "Roda quando o modelo termina a resposta.",
+    "StopFailure": "Roda quando o turno termina por erro de API.",
+    "SubagentStop": "Roda quando um subagente termina.",
+    "Notification": "Roda quando o Claude Code envia uma notificação.",
+    "CwdChanged": "Roda quando o diretório de trabalho muda.",
+    "SubagentStart": "Roda quando um subagente começa.",
+    "PermissionRequest": "Roda quando uma ação pede permissão.",
+    "PreModelRequest": "Roda antes de cada chamada ao modelo.",
+    "PostModelRequest": "Roda depois de cada chamada ao modelo.",
+    "Interrupt": "Roda quando você interrompe a resposta.",
 }
-SAME_EVENT = {"userPromptSubmitted": "UserPromptSubmit", "agentStop": "Stop"}  # nomes do Copilot
+SAME_EVENT = {  # os nomes que os outros apps dão aos mesmos eventos
+    "userPromptSubmitted": "UserPromptSubmit",
+    "beforeSubmitPrompt": "UserPromptSubmit",
+    "BeforeAgent": "UserPromptSubmit",
+    "agentStop": "Stop",
+    "AfterAgent": "Stop",
+    "BeforeTool": "PreToolUse",
+    "AfterTool": "PostToolUse",
+    "BeforeModel": "PreModelRequest",
+    "AfterModel": "PostModelRequest",
+    "PreCompress": "PreCompact",
+    "PostCompaction": "PostCompact",
+}
 
 
 EXT = r"\.(?:py|sh|js|mjs|cjs|ts|rb|cmd)"
@@ -600,7 +641,7 @@ HOME_ROOT = r"(?:/|[A-Za-z]:/|~/|\$HOME/|\$\{HOME\}/)"
 
 
 def hook_scripts(cmd, root, project):
-    """Scripts the command calls: (path, is it absolute)."""
+    """Scripts que o comando chama: (caminho, é absoluto)."""
     for var, value in (("CLAUDE_PLUGIN_ROOT", root), ("PLUGIN_ROOT", root), ("CLAUDE_PROJECT_DIR", project)):
         if value:
             cmd = cmd.replace("${%s}" % var, str(value)).replace("$" + var, str(value))
@@ -613,7 +654,9 @@ def hook_scripts(cmd, root, project):
     base = re.search(r'([^"\s]*/plugins/synced/[^/]+/[^/"\s]+)/', cmd)
     base = Path(base[1]) if base else root
     for m in (
-        re.finditer(rf"(?<![\w/.-])((?:skills|scripts|hooks)/[\w./-]+{EXT})(?![\w.])", cmd) if base else ()
+        re.finditer(rf"(?<![\w/.-])((?:\./)?(?:\.\w+/)?(?:skills|scripts|hooks)/[\w./-]+{EXT})(?![\w.])", cmd)
+        if base
+        else ()
     ):
         yield Path(base) / m[1], False
 
@@ -622,7 +665,7 @@ COMMANDS = ("command", "bash", "exec", "powershell", "prompt", "url")
 
 
 def scan_hooks(hooks, source, plugin=None, root=None, project=None):
-    """Returns the folders of synced plugins mentioned in the commands."""
+    """Devolve as pastas de plugins sincronizados citadas nos comandos."""
     owners = set()
     for event, groups in hooks.items() if isinstance(hooks, dict) else ():
         known = SAME_EVENT.get(event, event[:1].upper() + event[1:])
@@ -666,10 +709,10 @@ def scan_hooks(hooks, source, plugin=None, root=None, project=None):
                             id_, script, (root, project, Path(source).parent if not plugin else None, HOME[0])
                         )
                     elif absolute:
-                        flag(id_, f"Script not found: {tilde(script)}")
-                scan_code(id_, cmd, "This hook's command")
+                        flag(id_, f"Script não encontrado: {tilde(script)}")
+                scan_code(id_, cmd, "O comando deste hook")
                 if h.get("type") == "http" or h.get("url"):
-                    risk(id_, "medium", "This hook sends the event data to an HTTP address.")
+                    risk(id_, "medium", "Este hook envia os dados do evento para um endereço HTTP.")
                 # tira o loop que só procura o bash e o caminho longo do plugin
                 cmd = re.sub(r'^for b in .*?exec "\$b" ', "", cmd)
                 cmd = re.sub(r'"?[^"\s]*/plugins/synced/[^/]+/', "", cmd).replace('"', "") if owner else cmd
@@ -688,7 +731,7 @@ def scan_hooks(hooks, source, plugin=None, root=None, project=None):
                 n["count"] = n.get("count", 0) + 1
                 n["body"] = (
                     n.get("body", "")
-                    + f"\n\n### {name}, matcher: {matcher or 'all'}{' (' + extra + ')' if extra else ''}\n```\n{redact(cmd)}\n```"
+                    + f"\n\n### {name}, matcher: {matcher or 'todos'}{' (' + extra + ')' if extra else ''}\n```\n{redact(cmd)}\n```"
                 ).strip()
             for part in re.split(r"[|,]", matcher):
                 tool = part.strip()
@@ -696,7 +739,7 @@ def scan_hooks(hooks, source, plugin=None, root=None, project=None):
                     tool = {"Edit": "apply_patch", "Write": "apply_patch", "Agent": "spawn_agent"}.get(
                         tool, tool
                     )
-                if tool in TOOLS[APP[0]]:
+                if tool in TOOLS.get(APP[0], ()):
                     link(id_, add("tool", tool), "triggers")
     return owners
 
@@ -711,21 +754,21 @@ def scan_settings(path, project, label):
     if isinstance(line, dict):
         cmd = str(line.get("command") or "")
         id_ = add(
-            "config", "statusLine", "Terminal status line", path, body=f"```\n{redact(cmd)}\n```"
+            "config", "statusLine", "Linha de status do terminal", path, body=f"```\n{redact(cmd)}\n```"
         )
         link(own, id_, "declares")
         for script, absolute in hook_scripts(cmd, None, project):
             if script.is_file():
                 add("config", "statusLine", path=script)
             elif absolute:
-                flag(id_, f"Script not found: {tilde(script)}")
+                flag(id_, f"Script não encontrado: {tilde(script)}")
     permissions = cfg.get("permissions") if isinstance(cfg.get("permissions"), dict) else {}
     scan_config_risks(own, cfg, permissions)
     for mode in ("allow", "ask", "deny"):
         rules = permissions.get(mode)
         if not rules or not isinstance(rules, list):
             continue
-        id_ = add("permission", mode, f"Permission rules: {mode}", path)
+        id_ = add("permission", mode, f"Regras de permissão: {mode}", path)
         link(own, id_, "declares")
         scan_rules(id_, mode, rules)
         nodes[id_]["count"] = nodes[id_].get("count", 0) + len(rules)
@@ -742,7 +785,7 @@ def scan_settings(path, project, label):
 
 
 def listed(root, value, suffix=""):
-    """Paths the manifest declares outside the default folder, only inside the plugin."""
+    """Caminhos que o manifesto declara fora da pasta padrão, só dentro do plugin."""
     for item in value if isinstance(value, list) else [value] if isinstance(value, str) else []:
         path = root / item if isinstance(item, str) else None
         if (
@@ -762,12 +805,17 @@ MANIFESTS = {
         ".github/plugin/plugin.json",
         ".claude-plugin/plugin.json",
     ),
+    "cursor": (".cursor-plugin/plugin.json", "plugin.json"),
+    "gemini": ("gemini-extension.json",),
 }
 
 
 def scan_plugin(root, fallback=None, hooked=(), key="", off=False, entry=None):
-    """entry is what a marketplace says about the plugin; plugin.json completes or corrects it."""
-    own = next((root / m for m in MANIFESTS[APP[0]] if (root / m).is_file()), root / MANIFESTS[""][0])
+    """entry é o que um marketplace declara sobre o plugin; o plugin.json completa ou corrige."""
+    own = next(
+        (root / m for m in MANIFESTS.get(APP[0], MANIFESTS[""]) if (root / m).is_file()),
+        root / MANIFESTS[""][0],
+    )
     manifest = {**(entry or {}), **read_json(own)}
     name = manifest.get("name") or fallback or root.name
     before = set(nodes)
@@ -785,19 +833,19 @@ def scan_plugin(root, fallback=None, hooked=(), key="", off=False, entry=None):
     if lsp:
         link(
             id_,
-            add("config", f"{name}:LSP", "Language servers: " + ", ".join(lsp), root / ".lsp.json"),
+            add("config", f"{name}:LSP", "Servidores de linguagem: " + ", ".join(lsp), root / ".lsp.json"),
             "contains",
         )
     tools = [f.name for f in sorted(root.glob("bin/*")) if f.is_file()]
     if tools:
         link(
-            id_, add("config", f"{name}:bin", "Executables on Bash's PATH: " + ", ".join(tools)), "contains"
+            id_, add("config", f"{name}:bin", "Executáveis no PATH do Bash: " + ", ".join(tools)), "contains"
         )
     monitors = root / "monitors/monitors.json"
     if monitors.exists():
         link(
             id_,
-            add("config", f"{name}:monitores", "Processes that run in the background during the session", monitors),
+            add("config", f"{name}:monitores", "Processos que rodam em segundo plano na sessão", monitors),
             "contains",
         )
     if off:  # desativado: as peças existem no disco, mas não carregam. Hooks e MCPs dele não rodam, então não contam
@@ -836,6 +884,14 @@ def scan_plugin(root, fallback=None, hooked=(), key="", off=False, entry=None):
             if path.suffix == ".json":
                 data = read_json(path)
                 scan_mcp(data.get("mcpServers", data), path, id_)
+    if APP[0] in AGENTS:
+        scan_toml_commands(root, "", id_, f"{title(id_)}:")
+        for f in (
+            *sorted(root.glob("rules/**/*.md*")),
+            root / Path(str(manifest.get("contextFileName") or "GEMINI.md")).name,
+        ):
+            if scan_note(f"{title(id_)}:{f.name}", "Instruções que vêm no plugin", f, always(f)):
+                link(id_, f"memory:{named(f'{title(id_)}:{f.name}')}", "contains")
     return id_
 
 
@@ -866,12 +922,12 @@ def scan_plugins(home, enabled, hooked):
             risk(
                 node["id"],
                 "low",
-                f"Third-party plugin, from the {origin or key.split('@')[-1]} marketplace. Its hooks, MCPs and scripts run as your user.",
+                f"Plugin de terceiros, do marketplace {origin or key.split('@')[-1]}. Hooks, MCPs e scripts dele rodam com o seu usuário.",
             )
 
 
 def on_demand(project):
-    """CLAUDE.md in subfolders, up to 4 levels, and AGENTS.md."""
+    """CLAUDE.md de subpastas, até 4 níveis, e AGENTS.md."""
     for name in ("AGENTS.md", ".claude/AGENTS.md"):
         if (project / name).exists():
             yield project / name, name
@@ -895,8 +951,8 @@ def scan_memory(home, project):
     above = [d for d in project.parents if d != Path(d.anchor) and Path.home() in (d, *d.parents)]
     imports = []
     for path, label in (
-        (home / "CLAUDE.md", "CLAUDE.md (user)"),
-        (project / "CLAUDE.md", "CLAUDE.md (project)"),
+        (home / "CLAUDE.md", "CLAUDE.md (usuário)"),
+        (project / "CLAUDE.md", "CLAUDE.md (projeto)"),
         (project / ".claude/CLAUDE.md", "CLAUDE.md (.claude)"),
         (project / "CLAUDE.local.md", "CLAUDE.local.md"),
         *((d / name, f"{name} ({tilde(d)})") for d in above for name in ("CLAUDE.md", "CLAUDE.local.md")),
@@ -908,7 +964,7 @@ def scan_memory(home, project):
                 add(
                     "memory",
                     label,
-                    "Instructions loaded in every session",
+                    "Instruções carregadas em toda sessão",
                     path,
                     tokens=tokens(text),
                     hash=digest(text),
@@ -926,7 +982,7 @@ def scan_memory(home, project):
                 id_ = add(
                     "memory",
                     f"@{ref}",
-                    "Imported by a CLAUDE.md, loaded in every session",
+                    "Importado por um CLAUDE.md, carregado em toda sessão",
                     target,
                     tokens=tokens(inner),
                     hash=digest(inner),
@@ -939,9 +995,9 @@ def scan_memory(home, project):
         text = "" if path.resolve() in seen else read(path)
         if text:
             why = (
-                "Loaded when Claude touches this folder"
+                "Carregado quando o Claude mexe nesta pasta"
                 if path.name == "CLAUDE.md"
-                else "Read instead of CLAUDE.md when there is none"
+                else "Lido no lugar do CLAUDE.md, quando ele não existe"
             )
             bodies[
                 add("memory", label, why, path, bodyTokens=tokens(text), hash=digest(text), body=redact(text))
@@ -956,7 +1012,7 @@ def scan_memory(home, project):
                 add(
                     "memory",
                     f"rules/{f.stem} ({WHERE[scope]})",
-                    "Modular rule",
+                    "Regra modular",
                     f,
                     tokens=None if "paths" in frontmatter(text)[0] else tokens(text),
                     hash=digest(text),
@@ -969,7 +1025,7 @@ def scan_memory(home, project):
     files = sorted(folder.glob("*.md"))
     if files:
         hub = add(
-            "memory", "Auto memory", f"{len(files)} files of this project", folder, count=len(files)
+            "memory", "Memória automática", f"{len(files)} arquivos deste projeto", folder, count=len(files)
         )
     for f in files:
         text = read(f)
@@ -977,9 +1033,9 @@ def scan_memory(home, project):
         index = f.name == "MEMORY.md"  # só o índice entra em toda sessão; o resto é lido sob demanda
         id_ = add(
             "memory",
-            f"memory/{f.stem}",
+            f"memória/{f.stem}",
             meta.get("description")
-            or ("Index of the auto memory" if index else "Auto memory of this project"),
+            or ("Índice da memória automática" if index else "Memória automática deste projeto"),
             f,
             tokens=tokens(text) if index else None,
             bodyTokens=tokens(body),
@@ -992,7 +1048,7 @@ def scan_memory(home, project):
 
 
 def scan_references():
-    """Declared synapses: a skill/agent/command/memory body that mentions another node."""
+    """Sinapses declaradas: um corpo de skill/agente/comando/memória que cita outro nó."""
     apps = {i: set(n.get("apps") or ("claude",)) for i, n in nodes.items()}
     plain = {i: n["called"] if "claude" not in apps[i] else n["name"] for i, n in nodes.items()}
     mcps = {}
@@ -1013,7 +1069,7 @@ def scan_references():
                 if apps[id_] & apps[other]:
                     link(id_, other, "references")
         APP[0] = "" if "claude" in apps[id_] else min(apps[id_], default="agents")
-        for tool in TOOLS[APP[0]]:
+        for tool in TOOLS.get(APP[0], ()):
             if tool in body and re.search(rf"`{tool}`|\b{tool} tool\b|\b{tool}\(", body):
                 link(id_, add("tool", tool), "references")
         APP[0] = ""
@@ -1031,7 +1087,7 @@ TYPED = re.compile(r"<command-name>/([\w:.-]+)</command-name>")
 
 
 def known_as(type_, name):
-    """A transcript name may lack the plugin prefix: accepts the suffix when only one piece has it."""
+    """O nome no transcript pode vir sem o prefixo do plugin: aceita o sufixo quando só uma peça o tem."""
     if f"{type_}:{name}" in nodes:
         return name
     found = [n["name"] for n in nodes.values() if n["type"] == type_ and n["name"].endswith(":" + name)]
@@ -1039,7 +1095,7 @@ def known_as(type_, name):
 
 
 def calls(row):
-    """Names called in a transcript line: (call id, type, name)."""
+    """Nomes chamados em uma linha do transcript: (id da chamada, tipo, nome)."""
     message = row.get("message") if isinstance(row, dict) else None
     content = message.get("content") if isinstance(message, dict) else None
     blocks = (
@@ -1085,7 +1141,7 @@ def calls(row):
 
 
 def scan_usage(home):
-    """Counts tool_use and /commands in the transcripts and links consecutive calls. Keeps only names."""
+    """Conta tool_use e /comandos nos transcripts e liga chamadas consecutivas. Só guarda nomes."""
     seen = set()
     for f in (home / "projects").glob("**/*.jsonl"):
         prev = None
@@ -1124,13 +1180,20 @@ def scan_usage(home):
 
 
 def app_home(app):
-    """User folder of each app. When mapping a repository, there is no user."""
-    folder = os.environ.get({"codex": "CODEX_HOME", "copilot": "COPILOT_HOME"}[app]) or f"~/.{app}"
-    return Path(os.devnull) / app if ALONE[0] else Path(folder).expanduser()
+    """Pasta do usuário em cada app. Ao mapear um repositório, não há usuário."""
+    var, folder = {"codex": ("CODEX_HOME", "~/.codex"), "copilot": ("COPILOT_HOME", "~/.copilot")}.get(
+        app
+    ) or AGENTS[app]["home"]
+    if ALONE[0]:
+        return Path(os.devnull) / app
+    config = os.environ.get("XDG_CONFIG_HOME")
+    if config and folder.startswith("~/.config/"):
+        folder = os.path.join(config, folder[len("~/.config/") :])
+    return Path(os.environ.get(var) or folder).expanduser()
 
 
 def up_to_root(project):
-    """From the project to the git repository root, which is as far up as Codex and Copilot go."""
+    """Do projeto até a raiz do repositório git, que é até onde o Codex e o Copilot sobem."""
     chain = [project, *project.parents]
     top = next((i for i, d in enumerate(chain) if (d / ".git").exists()), 0)
     return chain[: 1 if ALONE[0] else top + 1]
@@ -1149,51 +1212,72 @@ COPILOT_FILES = (
 
 
 def scan_apps(project):
-    """Codex and GitHub Copilot, when they are on this machine or in this project."""
+    """Os outros agentes que estão nesta máquina ou neste projeto."""
     folders = up_to_root(project)
-    codex, copilot = app_home("codex"), app_home("copilot")
-    if codex.is_dir() or any((d / ".codex").is_dir() for d in folders):
-        PRESENT.append("codex")
-    if copilot.is_dir() or any((d / ".github" / f).exists() for d in folders for f in COPILOT_FILES):
-        PRESENT.append("copilot")
-    if not PRESENT:
-        return
+    copilot = any((d / ".github" / f).exists() for d in folders for f in COPILOT_FILES)
+    readers = [("codex", scan_codex, any((d / ".codex").is_dir() for d in folders))]
+    readers.append(("copilot", scan_copilot, copilot))
+    for app, spec in AGENTS.items():
+        here = any(next(d.glob(m), None) for d in folders if d != Path.home() for m in spec["marks"])
+        readers.append((app, scan_agent, here))
+    PRESENT.extend(app for app, _, here in readers if here or app_home(app).is_dir())
+    others = discover(folders)
+    PRESENT.extend(others)
+    APPS.update({k: spec["name"] for k, spec in (*AGENTS.items(), *others.items())})
+    SHARED.extend(k for k in PRESENT if k not in others or k in SHARES)
+    base = [Path.home()] * (not ALONE[0]) + folders
+    if not SHARED and any((d / ".agents/skills").is_dir() or (d / "AGENTS.md").is_file() for d in base):
+        PRESENT.append("agents")
+        SHARED.append("agents")
+        APPS["agents"] = ".agents"
     before = HOME[0]
     try:
         APP[0] = "agents"
-        for d in folders:
+        for d in folders if SHARED else ():
             if ALONE[0] or d != Path.home():
                 scan_bundle(watch(d / ".agents", "skills"), scope="project", only=("skill",))
-        if not ALONE[0]:
+        if SHARED and not ALONE[0]:
             scan_bundle(watch(Path.home() / ".agents", "skills"), scope="user", only=("skill",))
-        for APP[0], root, read_app in (("codex", codex, scan_codex), ("copilot", copilot, scan_copilot)):
-            if APP[0] in PRESENT:
-                HOME[0] = root
-                for tool in TOOLS[APP[0]]:
+        for app, read_app, _ in readers:
+            if app in PRESENT:
+                APP[0], HOME[0] = app, app_home(app)
+                for tool in TOOLS.get(app, ()):
                     add("tool", tool)
-                read_app(root, folders)
+                read_app(HOME[0], folders)
+        for app, spec in others.items():
+            APP[0], HOME[0] = app, spec["root"]
+            scan_agent(spec["root"], folders, spec)
+        if "agents" in PRESENT:
+            APP[0] = "agents"
+            scan_agent(Path(os.devnull) / "agents", folders, {**ANY, "name": "agentes em geral"})
     finally:
         APP[0], HOME[0] = "", before
 
 
 def watch(root, *subs):
-    """Watches the folders where a new piece may appear."""
+    """Vigia as pastas onde uma peça nova pode aparecer."""
     for sub in subs:
         watched.update({root / sub, *(root / sub).glob("*/")})
     return root
 
 
+def enable(n, apps):
+    """Marca que uma peça já lida para um app também vale em outros."""
+    old = n.setdefault("apps", ["claude"])
+    old += [a for a in apps if a not in old]
+
+
 def share(app, path):
-    """Marks that a file already read for Claude Code also counts in another app."""
-    found = [n for n in nodes.values() if tilde(path) in n.get("paths", []) and app not in n.get("apps", ())]
+    """Marca que um arquivo já lido para um app também vale em outro."""
+    found = [n for n in nodes.values() if tilde(path) in n.get("paths", [])]
     for n in found:
         if n["type"] in ("skill", "agent", "command", "memory", "mcp"):
-            n.setdefault("apps", ["claude"]).append(app)
+            enable(n, [app])
     return found
 
 
 def scan_note(name, desc, path, fixed=True, type_="memory", **extra):
-    """Another app's markdown instructions. The ones Claude Code also reads only get the app's mark."""
+    """Instruções em markdown de outro app. As que o Claude Code também lê ganham só a marca do app."""
     text = read(path)
     if not text.strip():
         return ""
@@ -1218,18 +1302,18 @@ def scan_note(name, desc, path, fixed=True, type_="memory", **extra):
 
 
 def summary(cfg, keys):
-    """Only the chosen keys of a settings file, and the names of the others: they may hold credentials."""
+    """Só as chaves escolhidas de uma configuração, e o nome das demais: elas podem ter credenciais."""
     lines = [f"- **{k}**: `{redact(json.dumps(cfg[k], ensure_ascii=False))[:300]}`" for k in keys if k in cfg]
     rest = sorted(set(cfg) - set(keys) - {"$schema"})
-    return "\n".join(lines + ([f"- Other keys: {', '.join(rest)}"] if rest else [])) or None
+    return "\n".join(lines + ([f"- Outras chaves: {', '.join(rest)}"] if rest else [])) or None
 
 
 def scan_modes(cfg, own, path, risky):
-    """Permission and sandbox mode: one node that sums up what the app does without asking."""
+    """Modo de permissão e de sandbox: um nó que resume o que o app faz sem perguntar."""
     chosen = {k: cfg[k] for k in risky if isinstance(cfg.get(k), (str, bool))}
     if not chosen:
         return
-    id_ = add("permission", "mode", "How much the app does without asking", path)
+    id_ = add("permission", "modo", "Quanto o app faz sem perguntar", path)
     nodes[id_]["body"] = (nodes[id_].get("body", "") + "\n" + summary(chosen, chosen)).strip()
     link(own, id_, "declares")
     for key, value in chosen.items():
@@ -1239,9 +1323,9 @@ def scan_modes(cfg, own, path, risky):
 
 
 def scan_rule_list(own, path, groups):
-    """Permission rules grouped by decision, with the same risk signs as Claude Code's."""
+    """Regras de permissão agrupadas por decisão, com os mesmos sinais de risco das do Claude Code."""
     for mode, rules in groups.items():
-        id_ = add("permission", mode, f"Permission rules: {mode}", path)
+        id_ = add("permission", mode, f"Regras de permissão: {mode}", path)
         n = nodes[id_]
         n["count"] = n.get("count", 0) + len(rules)
         n["body"] = (n.get("body", "") + "\n" + "\n".join(f"- `{redact(x)}`" for x in rules)).strip()
@@ -1260,12 +1344,12 @@ def read_toml(path):
     text = read(path)
     if not text or not tomllib:
         if text:
-            print(f"warning: to read {path}, use Python 3.11 or later", file=sys.stderr)
+            print(f"aviso: para ler {path}, use Python 3.11 ou mais novo", file=sys.stderr)
         return {}
     try:
         return tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
-        print(f"warning: invalid TOML in {path}: {e}", file=sys.stderr)
+        print(f"aviso: TOML inválido em {path}: {e}", file=sys.stderr)
         return {}
 
 
@@ -1278,16 +1362,16 @@ CODEX_KEYS = (
     "features project_doc_max_bytes project_doc_fallback_filenames"
 ).split()
 CODEX_RISKS = {
-    "approval_policy": {"never": ("medium", "no action asks for confirmation.")},
+    "approval_policy": {"never": ("medium", "nenhuma ação pede confirmação.")},
     "sandbox_mode": {
-        "danger-full-access": ("high", "commands run without a sandbox, with access to the disk and the network.")
+        "danger-full-access": ("high", "os comandos rodam sem sandbox, com acesso ao disco e à rede.")
     },
-    "default_permissions": {":danger-full-access": ("high", "commands run without a sandbox.")},
+    "default_permissions": {":danger-full-access": ("high", "os comandos rodam sem sandbox.")},
 }
 
 
 def prefix_rules(text):
-    """Codex rules (Starlark). The syntax is read as a tree, without running anything."""
+    """Regras do Codex (Starlark). A sintaxe é lida como árvore, sem executar nada."""
     groups = {}
     try:
         tree = ast.parse(text)
@@ -1309,7 +1393,7 @@ def prefix_rules(text):
 
 
 def scan_codex(home, folders):
-    """Formats from learn.chatgpt.com/docs, read in December 2026."""
+    """Formatos segundo learn.chatgpt.com/docs, lidos em dezembro de 2026."""
     scopes = [(d / ".codex", "project") for d in folders if (d / ".codex").resolve() != home.resolve()]
     scopes.append((home, "user"))  # quem vale é lido primeiro
     plugins, limit, names, no_hooks = {}, 32768, [], False
@@ -1321,14 +1405,14 @@ def scan_codex(home, folders):
         own = None
         if path.is_file():
             desc = (
-                "Codex settings"
+                "Configuração do Codex"
                 if tomllib
-                else "Codex settings. To read the contents, use Python 3.11 or later"
+                else "Configuração do Codex. Para ler o conteúdo, use Python 3.11 ou mais novo"
             )
             own = add("config", f"config.toml ({WHERE[scope]})", desc, path, body=summary(cfg, CODEX_KEYS))
             scan_modes(cfg, own, path, CODEX_RISKS)
             if table(cfg, "sandbox_workspace_write").get("network_access") is True:
-                risk(own, "low", "The sandbox lets commands reach the network.", path)
+                risk(own, "low", "O sandbox deixa os comandos acessarem a rede.", path)
         scan_mcp(cfg.get("mcp_servers"), path, own=own, scope=scope)
         for hooks, source in (
             (read_json(root / "hooks.json").get("hooks"), root / "hooks.json"),
@@ -1366,9 +1450,9 @@ def scan_codex(home, folders):
             on = table(plugins, key).get("enabled")
             scan_app_plugin(versions[-1], root.name, root.parent.name, on is False)
     for name, desc in (
-        ("default", "General use, built into Codex."),
-        ("worker", "Carries out implementation tasks, built into Codex."),
-        ("explorer", "Explores the code, built into Codex."),
+        ("default", "Uso geral, embutido no Codex."),
+        ("worker", "Executa tarefas de implementação, embutido no Codex."),
+        ("explorer", "Explora o código, embutido no Codex."),
     ):
         if not ALONE[0] and f"agent:{named(name)}" not in nodes:
             add("agent", name, desc, note="app")
@@ -1383,7 +1467,8 @@ def silence(off):
 
 def scan_app_plugin(root, name, market, off):
     id_ = scan_plugin(root, name, off=off)
-    risk(id_, "low", f"Plugin from the {market} marketplace. Its hooks, MCPs and scripts run as your user.")
+    source = f"Plugin do marketplace {market}" if market else "Plugin instalado por você"
+    risk(id_, "low", f"{source}. Hooks, MCPs e scripts dele rodam com o seu usuário.")
 
 
 def scan_codex_agent(path, scope):
@@ -1411,12 +1496,12 @@ def scan_codex_agent(path, scope):
 
 
 def scan_agents_md(home, folders, names, limit):
-    """Only one file counts per folder: the override, then AGENTS.md, then the extra names."""
+    """Em cada pasta vale um arquivo só: o override, depois o AGENTS.md, depois os nomes extras."""
     used, last = 0, None
     for d in (home, *reversed(folders)):
         for name in ("AGENTS.override.md", "AGENTS.md", *(map(str, names) if d != home else ())):
             text = scan_note(
-                f"{name} ({tilde(d)})", "Instructions Codex loads in every session", d / name
+                f"{name} ({tilde(d)})", "Instruções que o Codex carrega em toda sessão", d / name
             )
             if text.strip():
                 last = d / name
@@ -1427,7 +1512,7 @@ def scan_agents_md(home, folders, names, limit):
             if tilde(last) in n.get("paths", []):
                 flag(
                     n["id"],
-                    f"The project instructions add up to {used} bytes. Codex reads up to {limit} and cuts the rest.",
+                    f"As instruções do projeto somam {used} bytes. O Codex lê até {limit} e corta o resto.",
                 )
 
 
@@ -1436,25 +1521,25 @@ COPILOT_KEYS = (
     "skillDirectories ignoredSkillsLocations allowedUrls deniedUrls"
 ).split()
 COPILOT_RISKS = {
-    "defaultPermissionMode": {"allow-all": ("high", "no action asks for confirmation.")},
-    "storeTokenPlaintext": {True: ("medium", "the account token stays in plain text on disk.")},
+    "defaultPermissionMode": {"allow-all": ("high", "nenhuma ação pede confirmação.")},
+    "storeTokenPlaintext": {True: ("medium", "o token da conta fica em texto puro no disco.")},
 }
 
 
 def scan_copilot(home, folders):
-    """Formats from docs.github.com/copilot/reference, read in December 2026."""
+    """Formatos segundo docs.github.com/copilot/reference, lidos em dezembro de 2026."""
     project, repo = folders[0], [d / ".github" for d in folders]
     off = {"skill": set(), "mcp": set(), "agent": set()}
     enabled, no_hooks = {}, False
     for path, label in (
         (project / ".github/copilot/settings.local.json", "settings.local.json"),
-        (project / ".github/copilot/settings.json", "settings.json (project)"),
-        (home / "settings.json", "settings.json (user)"),
+        (project / ".github/copilot/settings.json", "settings.json (projeto)"),
+        (home / "settings.json", "settings.json (usuário)"),
     ):
         cfg = read_json(path)
         if not path.is_file():
             continue
-        own = add("config", label, "GitHub Copilot settings", path, body=summary(cfg, COPILOT_KEYS))
+        own = add("config", label, "Configuração do GitHub Copilot", path, body=summary(cfg, COPILOT_KEYS))
         scan_modes(cfg, own, path, COPILOT_RISKS)
         scan_hooks(cfg.get("hooks"), path, project=project)
         for event in table(cfg, "hooks"):
@@ -1477,7 +1562,7 @@ def scan_copilot(home, folders):
         if path.is_file() and not (path.name == ".mcp.json" and share("copilot", path)):
             cfg = read_json(path)
             editor = path.parent.name == ".vscode"
-            desc = "VS Code MCP servers" if editor else "Project MCP servers"
+            desc = "Servidores MCP do VS Code" if editor else "Servidores MCP do projeto"
             name = f"{path.parent.name}/{path.name}"
             servers = cfg.get("servers" if editor else "mcpServers")
             scan_mcp(servers, path, own=add("config", name, desc, path), scope="project")
@@ -1486,7 +1571,7 @@ def scan_copilot(home, folders):
         scan_mcp(
             read_json(path).get("mcpServers"),
             path,
-            own=add("config", path.name, "Your Copilot MCP servers", path),
+            own=add("config", path.name, "Seus servidores MCP do Copilot", path),
             scope="user",
         )
     # os hooks do .claude/settings.json do projeto também rodam no Copilot
@@ -1503,18 +1588,18 @@ def scan_copilot(home, folders):
         watch(root, "hooks", "prompts", "instructions")
         scan_note(
             f"copilot-instructions.md ({tilde(root)})",
-            "Instructions Copilot loads in every session",
+            "Instruções que o Copilot carrega em toda sessão",
             root / "copilot-instructions.md",
         )
         for f in sorted(root.glob("instructions/**/*.instructions.md")):
             name = f.name.replace(".instructions.md", "")
             wide = frontmatter(read(f))[0].get("applyTo", "") in ("**", "**/*")
-            scan_note(f"instructions/{name}", "Instructions for some of the files", f, fixed=wide)
+            scan_note(f"instructions/{name}", "Instruções para parte dos arquivos", f, fixed=wide)
         for f in sorted(root.glob("prompts/*.prompt.md")):
             name = f.name.replace(".prompt.md", "")
             scan_note(
                 name,
-                "Saved prompt. It works only in IDEs, not in Copilot CLI",
+                "Prompt salvo. Só funciona nas IDEs, não no Copilot CLI",
                 f,
                 False,
                 "command",
@@ -1522,19 +1607,19 @@ def scan_copilot(home, folders):
             )
     for d in dict.fromkeys((folders[-1], project)):
         for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md"):
-            scan_note(f"{name} ({tilde(d)})", "Instructions Copilot loads in every session", d / name)
+            scan_note(f"{name} ({tilde(d)})", "Instruções que o Copilot carrega em toda sessão", d / name)
     for root in sorted(home.glob("installed-plugins/*/*/")):
         key = f"{root.name}@{root.parent.name}"
         scan_app_plugin(root, root.name, root.parent.name, enabled.get(key) is False)
     scan_approvals(home / "permissions-config.json", folders)
     for name, desc in (
-        ("explore", "Explores the code, built into Copilot."),
-        ("task", "Runs commands and sums up the result, built into Copilot."),
-        ("general-purpose", "General use, built into Copilot."),
-        ("code-review", "Reviews changes, built into Copilot."),
-        ("security-review", "Reviews security, built into Copilot."),
-        ("research", "Researches many sources, built into Copilot."),
-        ("rubber-duck", "Challenges a plan before it runs, built into Copilot."),
+        ("explore", "Explora o código, embutido no Copilot."),
+        ("task", "Executa comandos e resume o resultado, embutido no Copilot."),
+        ("general-purpose", "Uso geral, embutido no Copilot."),
+        ("code-review", "Revisa mudanças, embutido no Copilot."),
+        ("security-review", "Revisa a segurança, embutido no Copilot."),
+        ("research", "Pesquisa em várias fontes, embutido no Copilot."),
+        ("rubber-duck", "Critica um plano antes da execução, embutido no Copilot."),
     ):
         if not ALONE[0] and f"agent:{named(name)}" not in nodes:
             add("agent", name, desc, note="app")
@@ -1544,8 +1629,486 @@ def scan_copilot(home, folders):
     silence(no_hooks)
 
 
+# Os demais agentes. Um agente novo entra com um item aqui, sem código:
+#   name, home     nome na tela; (variável de ambiente, pasta do usuário)
+#   dirs, marks    pastas dele no projeto; o que, no projeto, mostra que ele é usado
+#   layouts        onde ficam skills, agentes e comandos, quando não são skills/, agents/ e commands/
+#   notes, own     instruções no projeto e na pasta do usuário; em cada grupo vale o primeiro arquivo que existir
+#   rules, top     regras dentro das pastas dele; regras em outro lugar do projeto ou, com ~, da máquina
+#   files          (arquivo de configuração, chave dos MCPs, chave dos hooks); a chave "" é o arquivo todo
+#   also           o que ele lê das pastas do Claude Code
+# Formatos segundo a documentação oficial de cada um, lida em dezembro de 2026.
+ANY = {
+    "name": "",
+    "dirs": (),
+    "notes": (("AGENTS.md",),),
+    "own": (("AGENTS.md",),),
+    "rules": ("rules/**/*.md", "rules/**/*.mdc", "steering/**/*.md"),
+    "files": (
+        ("mcp.json", "mcpServers", None),
+        ("mcp_config.json", "mcpServers", None),
+        ("mcp_settings.json", "mcpServers", None),
+        ("settings/mcp.json", "mcpServers", None),
+        ("settings.json", "mcpServers", "hooks"),
+        ("hooks.json", None, "hooks"),
+    ),
+}
+AGENTS = {
+    "cursor": {
+        "name": "Cursor",
+        "home": ("", "~/.cursor"),
+        "dirs": (".cursor",),
+        "marks": (".cursor", ".cursorrules"),
+        "notes": (("AGENTS.md",),),
+        "rules": ("rules/**/*.mdc",),
+        "top": (".cursorrules",),
+        "files": (("mcp.json", "mcpServers", None), ("hooks.json", None, "hooks")),
+        "also": ("skills/*/SKILL.md", "agents/**/*.md"),
+        "plugins": "plugins/local/*/",
+        "tools": "Shell Read Write Grep Delete Task",
+        "agents": {"explore": "Explora o código", "browser": "Controla o navegador"},
+    },
+    "gemini": {
+        "name": "Gemini CLI",
+        "home": ("", "~/.gemini"),
+        "dirs": (".gemini",),
+        "marks": (".gemini", "GEMINI.md"),
+        "notes": (("GEMINI.md",),),
+        "own": (("GEMINI.md",),),
+        "files": (("settings.json", "mcpServers", "hooks"),),
+        "keys": "general.defaultApprovalMode tools.sandbox tools.core context.fileName security.folderTrust.enabled",
+        "risks": {
+            "general.defaultApprovalMode": {
+                "auto_edit": ("low", "edições de arquivo não pedem confirmação.")
+            },
+            "security.folderTrust.enabled": {
+                False: ("medium", "as configurações de qualquer pasta valem sem você confiar nela.")
+            },
+        },
+        "plugins": "extensions/*/",
+        "tools": "run_shell_command read_file read_many_files write_file replace glob grep_search "
+        "list_directory web_fetch google_web_search",
+        "agents": {
+            "codebase_investigator": "Explora o código",
+            "cli_help": "Responde sobre o próprio Gemini CLI",
+            "generalist": "Uso geral",
+            "browser_agent": "Controla o navegador",
+        },
+    },
+    "opencode": {
+        "name": "OpenCode",
+        "home": ("OPENCODE_CONFIG_DIR", "~/.config/opencode"),
+        "dirs": (".opencode",),
+        "marks": (".opencode", "opencode.json", "opencode.jsonc"),
+        "layouts": ({}, {"skills": "skill", "agents": "agent", "commands": "command"}),
+        "notes": (("AGENTS.md", "CLAUDE.md"),),
+        "own": (("AGENTS.md", "~/.claude/CLAUDE.md"),),
+        "files": (("opencode.json", "mcp", None), ("opencode.jsonc", "mcp", None)),
+        "loose": True,  # a configuração também fica solta na raiz do projeto
+        "keys": "model small_model share default_agent instructions",
+        "also": ("skills/*/SKILL.md",),
+        "code": ("plugins/*.[jt]s", "plugin/*.[jt]s"),
+        "open": "Sem regras de permissão suas, o OpenCode executa sem perguntar.",
+        "tools": "read edit glob grep bash task skill webfetch websearch",
+        "agents": {
+            "build": "Agente padrão",
+            "plan": "Planeja sem editar",
+            "general": "Uso geral",
+            "explore": "Explora o código",
+        },
+    },
+    "devin": {
+        "name": "Devin/Windsurf",
+        "home": ("", "~/.config/devin"),
+        "dirs": (".devin", ".windsurf"),
+        "marks": (".devin", ".windsurf", ".windsurfrules"),
+        "layouts": ({"commands": "workflows"},),
+        "notes": (("AGENTS.md",), ("AGENTS.local.md",), ("AGENT.md",), ("CLAUDE.md",)),
+        "own": (("~/.claude/CLAUDE.md",),),
+        "rules": ("rules/*.md", "global_rules.md"),
+        "top": (
+            ".windsurfrules",
+            ".cursor/rules/*.md*",
+            "~/.devin/rules/*.md",
+            "~/.devin/global_rules.md",
+            "~/.codeium/windsurf/memories/global_rules.md",
+        ),
+        "files": (
+            ("mcp_config.json", "mcpServers", None),
+            ("mcp_config.local.json", "mcpServers", None),
+            ("config.json", "mcpServers", "hooks"),
+            ("config.local.json", "mcpServers", "hooks"),
+            ("hooks.v1.json", None, ""),
+        ),
+        "more": (("~/.codeium/windsurf", {}),),
+        "keys": "agent subagents_enabled read_config_from",
+        "also": ("skills/*/SKILL.md", "commands/**/*.md"),
+    },
+    "cline": {
+        "name": "Cline",
+        "home": ("CLINE_DIR", "~/.cline"),
+        "dirs": (".cline", ".clinerules"),
+        "marks": (".cline", ".clinerules"),
+        "layouts": ({"commands": "workflows"},),
+        "notes": (("AGENTS.md",),),
+        "own": (("~/.agents/AGENTS.md",),),
+        "rules": ("rules/**/*.md", "rules/**/*.txt"),
+        "top": (".clinerules/*.md", "~/Documents/Cline/Rules/*.md", "~/Cline/Rules/*.md"),
+        "files": (("data/settings/cline_mcp_settings.json", "mcpServers", None),),
+        "more": (("~/Documents/Cline", {"commands": "Workflows"}),),
+        "code": ("plugins/*.[jt]s",),
+        "scripts": "hooks/*",
+        "user_first": True,
+    },
+}
+TOOLS.update({k: tuple(spec.get("tools", "").split()) for k, spec in AGENTS.items()})
+# Agentes sem leitura própria, achados pela pasta. Os de SHARES também leem .agents, segundo a lista do pacote skills
+SHARES = {
+    "amp": "Amp",
+    "augment": "Augment",
+    "commandcode": "Command Code",
+    "crush": "Crush",
+    "factory": "Droid",
+    "goose": "Goose",
+    "grok": "Grok Build",
+    "junie": "Junie",
+    "kilocode": "Kilo Code",
+    "kimi": "Kimi Code",
+    "kiro": "Kiro",
+    "openhands": "OpenHands",
+    "pi": "Pi",
+    "qoder": "Qoder",
+    "qwen": "Qwen Code",
+    "roo": "Roo Code",
+    "rovodev": "Rovo Dev",
+    "vibe": "Mistral Vibe",
+    "warp": "Warp",
+    "zencoder": "Zencoder",
+}
+NAMES_OWN = {
+    "aider-desk": "AiderDesk",
+    "bob": "IBM Bob",
+    "codebuddy": "CodeBuddy",
+    "continue": "Continue",
+    "forge": "ForgeCode",
+    "hermes": "Hermes Agent",
+    "openclaw": "OpenClaw",
+    "trae": "Trae",
+    "trae-cn": "Trae CN",
+}
+READ_ELSEWHERE = re.compile(
+    r"claude|codex|copilot|agents$|git|vscode|cursor|gemini|opencode|devin|windsurf|codeium|cline|config$|cache|local$"
+)
+
+
+def discover(folders):
+    """Qualquer outro agente: uma pasta oculta com skills, subagentes, regras ou MCPs nos formatos comuns."""
+    places = [(d, ".*") for d in folders if d != Path.home()]
+    places += [] if ALONE[0] else [(Path.home(), ".*"), (Path.home() / ".config", "*")]
+    signs = (
+        "skills/*/SKILL.md",
+        "agents/*.md",
+        "rules/*.md",
+        "rules/*.mdc",
+        "steering/*.md",
+        "mcp.json",
+        "settings/mcp.json",
+    )
+    found = {}
+    for base, pattern in places:
+        try:
+            roots = [r for r in sorted(base.glob(pattern)) if any(next(r.glob(x), None) for x in signs)]
+        except OSError:
+            continue
+        for root in roots:
+            key = re.sub(r"[^a-z0-9]+", "-", root.name.lower()).strip("-")[:32]
+            if not key or READ_ELSEWHERE.match(key):
+                continue
+            spec = found.setdefault(key, {**ANY, "root": Path(os.devnull) / key})
+            spec["name"] = {**SHARES, **NAMES_OWN}.get(key) or key.capitalize()
+            spec["own"] = (("AGENTS.md",), (f"{key.upper()}.md",))
+            spec["notes"] = ((("AGENTS.md",),) if key in SHARES else ()) + ((f"{key.upper()}.md",),)
+            if base in folders and base != Path.home():
+                spec["dirs"] = (root.name,)
+            else:
+                spec["root"] = root
+    return found
+
+
+def always(path):
+    """A regra entra em toda sessão? Cada app diz isso no cabeçalho, com uma chave própria."""
+    meta = frontmatter(read(path))[0]
+    for key, value in (("alwaysApply", "true"), ("trigger", "always_on"), ("inclusion", "always")):
+        if key in meta:
+            return meta[key].lower() == value
+    return path.suffix != ".mdc" and not any(meta.get(k) for k in ("paths", "globs", "applyTo"))
+
+
+def pick(cfg, key):
+    for part in key.split("."):
+        cfg = cfg.get(part) if isinstance(cfg, dict) else None
+    return cfg
+
+
+SAME_TOOL = {
+    **dict.fromkeys(("Shell", "Exec", "shell", "bash", "run_shell_command", "ShellTool"), "Bash"),
+    **dict.fromkeys(("edit", "replace"), "Edit"),
+    **dict.fromkeys(("write", "write_file"), "Write"),
+    **dict.fromkeys(("webfetch", "web_fetch", "Fetch"), "WebFetch"),
+}
+
+
+def granted(cfg):
+    """Regras de permissão, em qualquer das formas que os apps usam, no formato do Claude Code."""
+    out = {}
+
+    def put(mode, tool, arg=""):
+        if mode in ("allow", "ask", "deny"):
+            rule = SAME_TOOL.get(tool, tool) + (f"({arg})" if arg else "")
+            out.setdefault(mode, []).append(rule)
+
+    rules = cfg.get("permissions")
+    for mode, items in rules.items() if isinstance(rules, dict) else ():
+        for item in items if isinstance(items, list) else ():
+            tool, _, arg = str(item).partition("(")
+            put(mode, tool, arg.rstrip(")"))
+    for item in rules if isinstance(rules, list) else ():
+        if isinstance(item, dict):
+            put(item.get("effect"), str(item.get("action")), str(item.get("resource") or "*"))
+    old = cfg.get("permission")
+    for tool, value in ({"*": old} if isinstance(old, str) else old if isinstance(old, dict) else {}).items():
+        for arg, mode in (value if isinstance(value, dict) else {"": value}).items():
+            put(mode, tool, arg)
+    for key, mode in (("tools.allowed", "allow"), ("tools.exclude", "deny")):
+        for item in pick(cfg, key) or ():
+            tool, _, arg = str(item).partition("(")
+            put(mode, tool, arg.rstrip(")") + ":*" if arg else "")
+    return out
+
+
+def scan_toml_commands(root, scope, plugin=None, prefix=""):
+    """Comandos do Gemini CLI: um TOML com description e prompt."""
+    for f in sorted(root.glob("commands/**/*.toml")):
+        cfg = read_toml(f)
+        name = prefix + ":".join(f.relative_to(root / "commands").with_suffix("").parts)
+        text = str(cfg.get("prompt") or "")
+        id_ = add(
+            "command",
+            claim("command", name, scope, f) if scope else name,
+            str(cfg.get("description") or ""),
+            f,
+            scope=scope or None,
+            called=name,
+            bodyTokens=tokens(text),
+            hash=digest(text) if text else None,
+            body=redact(text) or None,
+        )
+        bodies[id_] = text
+        if plugin:
+            link(plugin, id_, "contains")
+
+
+def scan_policies(home):
+    """Regras do Policy Engine do Gemini CLI. As do projeto ele ainda ignora."""
+    for f in sorted(home.glob("policies/*.toml")):
+        groups = {}
+        rules = read_toml(f).get("rule")
+        for item in rules if isinstance(rules, list) else ():
+            mode = {"ask_user": "ask"}.get(str(item.get("decision")), str(item.get("decision")))
+            start = item.get("commandPrefix")
+            tools = item.get("toolName") or ("run_shell_command" if start else "*")
+            for tool in tools if isinstance(tools, list) else [tools]:
+                tool = f"mcp__{item['mcpName']}__{tool}" if item.get("mcpName") else SAME_TOOL.get(tool, tool)
+                for arg in start if isinstance(start, list) else [start]:
+                    groups.setdefault(mode, []).append(f"{tool}({arg}:*)" if arg else str(tool))
+        scan_rule_list(None, f, groups)
+
+
+def scan_code_plugins(root, patterns):
+    """Plugins que são código solto: rodam dentro do app, com o seu usuário."""
+    for f in sorted({f for g in patterns for f in root.glob(g)}):
+        id_ = add("plugin", f.stem, "Plugin em código, que roda dentro do app", f)
+        scan_code(id_, read(f), f"O plugin {f.name}", f)
+
+
+def scan_hook_files(root, pattern, project):
+    """Hooks que são um script com o nome do evento."""
+    for f in sorted(x for x in root.glob(pattern) if x.is_file() and not x.name.startswith(".")):
+        id_ = add("hook", f.stem, HOOKS.get(f.stem, ""), f)
+        n = nodes[id_]
+        n["count"] = n.get("count", 0) + 1
+        n.setdefault("handlers", []).append({"matcher": "", "owner": f.name, "async": False, "timeout": None})
+        mark(id_, read(f))
+        scan_script(id_, f, (root, project))
+
+
+def scan_agent_file(spec, path, scope, name, project, keys):
+    """Uma configuração em JSON: MCPs, hooks, permissões e as chaves que mudam o comportamento."""
+    cfg = read_json(path)
+    _, mcp, hooks = keys
+    own = None
+    if mcp:
+        wanted = spec.get("keys", "").split()
+        flat = {k: pick(cfg, k) for k in wanted if pick(cfg, k) is not None}
+        rest = {k: v for k, v in cfg.items() if not any(w.split(".")[0] == k for w in flat)}
+        own = add(
+            "config", name, f"Configuração do {spec['name']}", path, body=summary({**rest, **flat}, wanted)
+        )
+        scan_modes(flat, own, path, spec.get("risks", {}))
+        scan_rule_list(own, path, granted(cfg))
+        servers = table(cfg, mcp)
+        inner = servers.get("servers")
+        if mcp == "mcp" and isinstance(inner, dict) and "type" not in inner and "command" not in inner:
+            servers = inner  # OpenCode 2
+        elif mcp == "mcp":
+            servers = {k: v for k, v in servers.items() if isinstance(v, dict)}
+        scan_mcp(servers, path, own=own, scope=scope)
+    if hooks is not None:
+        events = {k: v for k, v in (table(cfg, hooks) if hooks else cfg).items() if isinstance(v, list)}
+        scan_hooks(events, path, root=project if scope == "project" else path.parent, project=project)
+        for event in events if own else ():
+            link(own, f"hook:{named(event)}", "declares")
+    return cfg
+
+
+def scan_agent(home, folders, spec=None):
+    """Lê um agente a partir da linha dele na tabela."""
+    spec = spec or AGENTS[APP[0]]
+    project, label = folders[0], spec["name"]
+    fixed = f"Instruções que o {label} carrega em toda sessão"
+    roots = [
+        (d / sub, "project", d)
+        for d in folders
+        for sub in spec["dirs"]
+        if (d / sub).resolve() != home.resolve()
+    ]
+    roots.append((home, "user", None))
+    if spec.get("user_first"):
+        roots.insert(0, roots.pop())
+    settings = []
+
+    def rule(f, name):
+        name = name if f"memory:{named(name)}" not in nodes else f"{name} ({tilde(f.parent)})"
+        on = always(f)
+        scan_note(name, fixed if on else "Regra que só entra quando o assunto ou o arquivo pede", f, on)
+
+    for root, scope, base in roots:
+        watch(root, "skills", "agents", "commands", "rules", "hooks", "workflows")
+        for layout in spec.get("layouts", ({},)):
+            scan_bundle(root, scope=scope, manifest=layout)
+        scan_toml_commands(root, scope)
+        for f in sorted({f for g in spec.get("rules", ()) for f in root.glob(g)}):
+            rule(f, f.relative_to(root).as_posix())
+        for keys in spec.get("files", ()):
+            for path in (root / keys[0], *([base / keys[0]] if base and spec.get("loose") else ())):
+                watched.add(path)
+                if path.is_file():
+                    name = path.relative_to(base).as_posix() if base else f"{path.name} (usuário)"
+                    settings.append((scan_agent_file(spec, path, scope, name, project, keys), path, scope))
+        scan_code_plugins(root, spec.get("code", ()))
+        if spec.get("scripts"):
+            scan_hook_files(root, spec["scripts"], project)
+    for folder, layout in () if ALONE[0] else spec.get("more", ()):
+        scan_bundle(Path(folder).expanduser(), scope="user", manifest=layout)
+    for g in spec.get("top", ()):
+        far = g.startswith("~/")
+        for base in ([] if ALONE[0] else [Path.home()]) if far else folders:
+            for f in sorted(base.glob(g[2:] if far else g)):
+                if not share(APP[0], f):
+                    rule(f, f.relative_to(base).as_posix())
+    # instruções, com os nomes que a configuração trocar
+    names = next((pick(c, "context.fileName") for c, _, _ in settings if pick(c, "context.fileName")), None)
+    names = [names] if isinstance(names, str) else names if isinstance(names, list) else []
+    groups = [(n,) for n in names if isinstance(n, str) and Path(n).name == n] or spec.get("notes", ())
+    for d, sets in [(home, spec.get("own", ()))] * (not ALONE[0]) + [(d, groups) for d in reversed(folders)]:
+        for group in sets:
+            for f in (d / Path(name).expanduser() for name in group):
+                if scan_note(f"{f.name} ({tilde(f.parent)})", fixed, f):
+                    break
+    for cfg, path, scope in settings:
+        scan_agent_extras(cfg, path, scope, project)
+    for g in spec.get("also", ()):
+        for base in dict.fromkeys((project, *([] if ALONE[0] else [Path.home()]))):
+            for f in sorted(base.glob(f".claude/{g}")):
+                share(APP[0], f)
+    if spec.get("plugins"):
+        for root in sorted(home.glob(spec["plugins"])):
+            scan_app_plugin(root, root.name, "", False)
+    if APP[0] == "gemini":
+        scan_policies(home)
+    ruled = any(n["type"] == "permission" and n.get("apps") == [APP[0]] for n in nodes.values())
+    if spec.get("open") and not ruled and not ALONE[0]:
+        risk(
+            add("permission", "modo", "Quanto o app faz sem perguntar", body=spec["open"]),
+            "medium",
+            spec["open"],
+        )
+    for name, desc in {} if ALONE[0] else spec.get("agents", {}).items():
+        if f"agent:{named(name)}" not in nodes:
+            add("agent", name, f"{desc}, embutido no {label}.", note="app")
+    turn_off([cfg for cfg, _, _ in settings])
+
+
+def turn_off(settings):
+    """Peças que a configuração desliga."""
+    off = {"skill": set(), "agent": set(), "mcp": set()}
+    for cfg in settings:
+        off["skill"] |= set(map(str, pick(cfg, "skills.disabled") or ()))
+        off["mcp"] |= set(map(str, pick(cfg, "mcp.excluded") or ()))
+        for key in ("agents", "agent", "agents.overrides"):
+            for name, item in (pick(cfg, key) or {}).items() if isinstance(pick(cfg, key), dict) else ():
+                gone = isinstance(item, dict) and (
+                    True in (item.get("disabled"), item.get("disable")) or item.get("enabled") is False
+                )
+                off["agent"] |= {name} if gone else set()
+    for n in nodes.values():
+        if n.get("apps") == [APP[0]] and n["called"] in off.get(n["type"], ()):
+            n["disabled"] = True
+    silence(any(pick(cfg, "hooksConfig.enabled") is False for cfg in settings))
+
+
+def scan_agent_extras(cfg, path, scope, project):
+    """O que o OpenCode declara dentro da configuração: instruções, agentes, comandos e pacotes."""
+    if APP[0] != "opencode":
+        return
+    for item in cfg.get("instructions") or ():
+        base = path.parent if scope == "user" else project
+        far = Path(str(item)).expanduser()
+        if "://" in str(item) or far.is_absolute() and scope != "user":
+            continue  # um projeto não escolhe arquivos fora da pasta dele
+        try:
+            found = [far] if far.is_absolute() else sorted(base.glob(str(item)))[:50]
+        except (ValueError, NotImplementedError):
+            continue
+        for f in found:
+            inside = scope == "user" or project.resolve() in f.resolve().parents
+            if inside and f.suffix in (".md", ".mdc", ".txt") and f.is_file():
+                scan_note(
+                    f"{f.name} ({tilde(f.parent)})", "Instruções citadas na configuração do OpenCode", f
+                )
+    for key, type_, body in (
+        ("agent", "agent", "prompt"),
+        ("agents", "agent", "system"),
+        ("command", "command", "template"),
+        ("commands", "command", "template"),
+    ):
+        for name, item in table(cfg, key).items():
+            if isinstance(item, dict) and f"{type_}:{named(name)}" not in nodes:
+                text, desc = str(item.get(body) or ""), str(item.get("description") or "")
+                id_ = add(
+                    type_, name, desc, path, scope=scope, bodyTokens=tokens(text), body=redact(text) or None
+                )
+                bodies[id_] = text
+    for item in (*(cfg.get("plugin") or ()), *(cfg.get("plugins") or ())):
+        name = str(item[0] if isinstance(item, list) and item else item)
+        if isinstance(item, (str, list)) and not name.startswith((".", "/", "~", "file:")):
+            id_ = add("plugin", name, "Pacote npm que o OpenCode carrega ao iniciar", path)
+            if not re.search(r"(?<!^)@\d", name):
+                risk(id_, "medium", f"O plugin {name} é um pacote sem versão fixa. Fixe a versão.")
+
+
 def scan_approvals(path, folders):
-    """What you have approved for this project in Copilot."""
+    """O que você já aprovou para este projeto no Copilot."""
     here = {str(d) for d in folders}
     rules = []
     for place, cfg in table(read_json(path), "locations").items():
@@ -1563,31 +2126,55 @@ def scan_approvals(path, folders):
         scan_rule_list(None, path, {"allow": rules})
 
 
+def uses_claude(home, project):
+    """Há Claude Code nesta máquina ou algo dele neste projeto?"""
+    marks_ = (".claude", "CLAUDE.md", ".mcp.json", ".claude-plugin")
+    return (
+        home.is_dir()
+        or any(n["type"] != "tool" and "apps" not in n for n in nodes.values())
+        or any((project / m).exists() for m in marks_)
+    )
+
+
 def scan(home, project, uso=False, conteudo=True, repo=()):
-    """repo holds the plugins of a downloaded repository: (folder, what the marketplace says about it)."""
+    """repo traz os plugins de um repositório baixado: (pasta, o que o marketplace diz dela)."""
     APP[0] = ""
-    for store in (nodes, edges, bodies, edge_days, watched, conflicts, endpoints, marks, PRESENT):
+    for store in (
+        nodes,
+        edges,
+        bodies,
+        edge_days,
+        watched,
+        conflicts,
+        endpoints,
+        marks,
+        PRESENT,
+        SHARED,
+        REAL,
+    ):
         store.clear()
+    for app in set(APPS) - {"codex", "copilot"}:
+        del APPS[app]
     for tool in CORE_TOOLS:
         add("tool", tool)
     HOME[0] = home
     enabled, hooked, shown, off_mcp, no_hooks = {}, set(), {}, set(), False
     settings = {}
     for path, label in [
-        (home / "settings.json", ("settings.json (user)", "Applies to all your projects")),
-        (project / ".claude/settings.json", ("settings.json (project)", "Applies to everyone who opens this project")),
+        (home / "settings.json", ("settings.json (usuário)", "Vale em todos os seus projetos")),
+        (project / ".claude/settings.json", ("settings.json (projeto)", "Vale para quem abre este projeto")),
         (
             project / ".claude/settings.local.json",
-            ("settings.local.json", "Applies only to you, in this project"),
+            ("settings.local.json", "Vale só para você, neste projeto"),
         ),
         *(
-            (p, (p.name, "Organization policy. It takes priority over your settings"))
+            (p, (p.name, "Política da organização. Tem prioridade sobre as suas configurações"))
             for p in managed_files()
             if p.name != "managed-mcp.json"
         ),
         (
             home / "remote-settings.json",
-            ("remote-settings.json", "Organization policy, downloaded from claude.ai"),
+            ("remote-settings.json", "Política da organização, baixada do claude.ai"),
         ),
     ]:
         settings.setdefault(path.resolve(), (path, label))  # com --projeto ~, dois destes são o mesmo arquivo
@@ -1647,9 +2234,9 @@ def scan(home, project, uso=False, conteudo=True, repo=()):
         own_state = add(
             "config",
             ".claude.json",
-            "Claude Code state: account, trust per project and your MCPs",
+            "Estado do Claude Code: conta, confiança por projeto e seus MCPs",
             state_path,
-            body=f"{len(mine)} MCPs of yours, {len(here)} in this project. The rest of the file holds account data and stays out of the scan.",
+            body=f"{len(mine)} MCPs seus, {len(here)} neste projeto. O resto do arquivo tem dados da conta e não entra no scan.",
         )
         scan_mcp(here, state_path, own=own_state, scope="local")
     for path in (*(p for p in managed_files() if p.name == "managed-mcp.json"), project / ".mcp.json"):
@@ -1660,9 +2247,9 @@ def scan(home, project, uso=False, conteudo=True, repo=()):
                 path,
                 own=add_config(
                     path.name,
-                    "Project MCP servers"
+                    "Servidores MCP do projeto"
                     if path.name == ".mcp.json"
-                    else "Organization MCP servers",
+                    else "Servidores MCP da organização",
                     path,
                     servers,
                 ),
@@ -1676,14 +2263,23 @@ def scan(home, project, uso=False, conteudo=True, repo=()):
             n["disabled"] = True
     scan_memory(home, project)
     scan_apps(project)
+    claude = uses_claude(home, project) or not PRESENT
     scan_references()
     if uso:
         scan_usage(home)
-    for name, desc in () if ALONE[0] else BUILTIN_AGENTS.items():
+    for name, desc in BUILTIN_AGENTS.items() if claude and not ALONE[0] else ():
         if "paths" not in nodes.get(f"agent:{name}", {}):  # um arquivo seu com o mesmo nome tem prioridade
             add("agent", name, desc, note="app")
         elif nodes[f"agent:{name}"].get("scope"):
             clash(name, f"agent:{name}", f"agent:{name}", "app", False)
+    if not claude:  # sem Claude Code nesta máquina nem no projeto, as tools dele não entram
+        for id_ in [i for i, n in nodes.items() if n["type"] == "tool" and "apps" not in n]:
+            del nodes[id_]
+            for key in [k for k in edges if id_ in k[:2]]:
+                del edges[key]
+        for n in nodes.values():  # o AGENTS.md entra pela leitura da memória do Claude Code
+            if len(n.get("apps", ())) > 1 and "claude" in n["apps"]:
+                n["apps"].remove("claude")
     settle()
     for n in nodes.values():
         if n["type"] in ("agent", "skill") and "paths" not in n and "note" not in n:
@@ -1702,6 +2298,7 @@ def scan(home, project, uso=False, conteudo=True, repo=()):
         "sameFiles": repeated,
         "conflicts": conflicts,
         "audit": True,
+        "apps": {k: v for k, v in APPS.items() if k in PRESENT},
         "scope": {"home": tilde(home), "project": tilde(project), "usage": uso},
         "edges": [
             {
@@ -1716,27 +2313,27 @@ def scan(home, project, uso=False, conteudo=True, repo=()):
     }
 
 
-HIDDEN = {"env", "headers", "url", "args", "httpUrl"}
+HIDDEN = {"env", "environment", "headers", "url", "args", "httpUrl", "serverUrl", "auth", "oauth"}
 
 
 def public(value):
-    """Settings without values that may hold credentials: env, headers, args and url keep only the names."""
+    """Configuração sem valores que podem ter credencial: de env, headers, args e url, só os nomes."""
     if isinstance(value, dict):
         return {
-            k: (sorted(v) if isinstance(v, dict) else "[hidden]") if k in HIDDEN else public(v)
+            k: (sorted(v) if isinstance(v, dict) else "[oculto]") if k in HIDDEN else public(v)
             for k, v in value.items()
         }
     return [public(v) for v in value] if isinstance(value, list) else value
 
 
 def add_config(name, desc, path, data=None, skip=(), **extra):
-    """Node for a settings file. The text is a safe summary, not the file."""
+    """Nó de um arquivo de configuração. O texto é um resumo seguro, não o arquivo."""
     lines = [
         f"- **{k}**: `{redact(json.dumps(v, ensure_ascii=False))[:600]}`"
         for k, v in public(data or {}).items()
         if k not in skip and k != "$schema"
     ]
-    more = [f"- **{k}**: see the linked pieces" for k in skip if (data or {}).get(k)]
+    more = [f"- **{k}**: veja as peças ligadas" for k in skip if (data or {}).get(k)]
     return add(
         "config",
         name,
@@ -1749,7 +2346,7 @@ def add_config(name, desc, path, data=None, skip=(), **extra):
 
 
 def managed_files():
-    """Organization policies kept in files. The ones sent by MDM or the registry are not read."""
+    """Políticas da organização que ficam em arquivo. As que vêm por MDM ou registro não são lidas."""
     places = ("/Library/Application Support/ClaudeCode", "/etc/claude-code", "C:/Program Files/ClaudeCode")
     for root in () if ALONE[0] else places:
         yield from (
@@ -1760,7 +2357,7 @@ def managed_files():
 
 
 def scan_extras(root, prefix="", plugin=None, scope=""):
-    """Output styles, workflows, themes and subagent memory."""
+    """Estilos de resposta, workflows, temas e memória de subagentes."""
     out = []
     for f in sorted(root.glob("output-styles/**/*.md")):
         text = read(f)
@@ -1770,7 +2367,7 @@ def scan_extras(root, prefix="", plugin=None, scope=""):
             add(
                 "style",
                 claim("style", name, scope, f) if scope else name,
-                meta.get("description") or "Output style",
+                meta.get("description") or "Estilo de resposta",
                 f,
                 scope=scope or None,
                 bodyTokens=tokens(body),
@@ -1787,7 +2384,7 @@ def scan_extras(root, prefix="", plugin=None, scope=""):
             add(
                 "workflow",
                 claim("workflow", name, scope, f) if scope else name,
-                "Workflow: script that coordinates several subagents",
+                "Workflow: script que coordena vários subagentes",
                 f,
                 scope=scope or None,
                 bodyTokens=tokens(text),
@@ -1800,7 +2397,7 @@ def scan_extras(root, prefix="", plugin=None, scope=""):
             add(
                 "config",
                 f"{prefix}tema {f.stem}",
-                "Terminal color theme",
+                "Tema de cores do terminal",
                 f,
                 body="```json\n" + redact(read(f)) + "\n```",
             )
@@ -1809,8 +2406,8 @@ def scan_extras(root, prefix="", plugin=None, scope=""):
         text = read(f)
         id_ = add(
             "memory",
-            f"{f.parent.name}/{f.stem}" + (" (project)" if scope == "project" else ""),
-            f"Memory of the {f.parent.name} agent",
+            f"{f.parent.name}/{f.stem}" + (" (projeto)" if scope == "project" else ""),
+            f"Memória do agente {f.parent.name}",
             f,
             bodyTokens=tokens(text),
             hash=digest(text),
@@ -1823,13 +2420,13 @@ def scan_extras(root, prefix="", plugin=None, scope=""):
 
 
 def scan_files(home, project):
-    """Other files Claude Code reads: shortcuts, worktree and the plugin registry."""
+    """Demais arquivos que o Claude Code lê: atalhos, worktree e registro de plugins."""
     keys = home / "keybindings.json"
     if keys.exists():
         add(
             "config",
             "keybindings.json",
-            "Keyboard shortcuts",
+            "Atalhos de teclado",
             keys,
             body="```json\n" + redact(read(keys)) + "\n```",
         )
@@ -1838,13 +2435,13 @@ def scan_files(home, project):
         add(
             "config",
             ".worktreeinclude",
-            "Files ignored by git that go to new worktrees",
+            "Arquivos ignorados pelo git que vão para novos worktrees",
             tree,
             body="```\n" + redact(read(tree)) + "\n```",
         )
 
 
-TEXT = set(".md .mdx .txt .json .yaml .yml .toml .py .sh .js .mjs .cjs .ts .rb .cmd .html .css".split())
+TEXT = set(".md .mdc .mdx .txt .json .yaml .yml .toml .py .sh .js .mjs .cjs .ts .rb .cmd .html .css".split())
 PRIVATE = {
     ".claude.json",
     ".mcp.json",
@@ -1858,11 +2455,19 @@ PRIVATE = {
     "mcp.json",
     "mcp-config.json",
     "permissions-config.json",
+    "opencode.json",
+    "opencode.jsonc",
+    "config.json",
+    "config.local.json",
+    "mcp_config.json",
+    "mcp_config.local.json",
+    "mcp_settings.json",
+    "cline_mcp_settings.json",
 }  # podem ter credenciais: não saem no export
 
 
 def list_files():
-    """Other text files of each piece: the skill's folder; for a plugin, root, manifest and hooks."""
+    """Demais arquivos de texto de cada peça: a pasta da skill; no plugin, raiz, manifesto e hooks."""
     for n in nodes.values():
         root = Path((n.get("paths") or [""])[0]).expanduser()
         if n["type"] == "skill" and n.get("paths") and not (root.parent / ".claude-plugin").exists():
@@ -1888,7 +2493,7 @@ def list_files():
 
 
 def same_files():
-    """Groups of support files with the same content. Repeated licenses are expected and stay out."""
+    """Grupos de arquivos de apoio com o mesmo conteúdo. Licenças repetidas são esperadas e ficam de fora."""
     groups = {}
     for n in nodes.values():
         for p in n.get("files", []):
@@ -1901,17 +2506,19 @@ def same_files():
 
 
 def export_texts(graph):
-    """Masked text of each file on the map, except settings that may hold credentials."""
+    """Texto mascarado de cada arquivo do mapa, menos configurações que podem ter credenciais."""
     out = {}
     for n in graph["nodes"]:
         for p in n.get("paths", []) + n.get("files", []):
             path = Path(p).expanduser()
             if p in out or path.name in PRIVATE or "managed-settings.d" in path.parts or not path.is_file():
                 continue
-            if path.name == "plugin.json" and "mcpServers" in read_json(path):
+            if path.name in ("plugin.json", "gemini-extension.json") and "mcpServers" in read_json(path):
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
-            if path.suffix in (".json", ".toml") and re.search(r"\b(?:env|headers|mcp_servers)\b", text):
+            if path.suffix in (".json", ".jsonc", ".toml") and re.search(
+                r"\b(?:env|environment|headers|mcp_servers|mcpServers)\b", text
+            ):
                 continue
             body = frontmatter(text)[1] if path.suffix == ".md" else text
             out[p] = redact(head(text[: len(text) - len(body)]) + body)
@@ -1919,7 +2526,7 @@ def export_texts(graph):
 
 
 def write_texts(texts, folder):
-    """One file per piece folder, so the page downloads only what the person opens."""
+    """Um arquivo por pasta de peça, para a página baixar só o que a pessoa abre."""
     folder.mkdir(exist_ok=True)
     for old in folder.glob("*.json"):
         old.unlink()
@@ -1932,11 +2539,11 @@ def write_texts(texts, folder):
         (folder / f"{i}.json").write_text(json.dumps(part, ensure_ascii=False, indent=0), encoding="utf-8")
         index.update({p: i for p in part})
     (folder / "indice.json").write_text(json.dumps(index, ensure_ascii=False, indent=0), encoding="utf-8")
-    print(f"{folder}/: text of {len(index)} files")
+    print(f"{folder}/: textos de {len(index)} arquivos")
 
 
 def signature(home, project):
-    """Files read + folders where a new piece may show up."""
+    """Arquivos lidos + pastas onde uma peça nova pode aparecer."""
     paths = set(watched)
     for root in (home, project / ".claude"):
         paths |= {root, root / "plugins"}
@@ -1966,11 +2573,11 @@ def signature(home, project):
 
 
 class Refused(Exception):
-    """Refused request: (HTTP code, message for the page)."""
+    """Pedido recusado: (código HTTP, mensagem para a página)."""
 
 
 class Files:
-    """Reads, edits and deletes the files the map lists, and only those."""
+    """Leitura, edição e exclusão dos arquivos que o mapa lista, e só deles."""
 
     KINDS = {
         "skill": "skills",
@@ -2002,7 +2609,7 @@ class Files:
 
     def find(self, name):
         if name not in self.known:
-            raise Refused(404, "This file is not on the map.")
+            raise Refused(404, "Este arquivo não está no mapa.")
         return self.known[name]
 
     def load(self, path):
@@ -2010,12 +2617,12 @@ class Files:
             data = path.read_bytes()
             return data, data.decode("utf-8")
         except UnicodeDecodeError:
-            raise Refused(415, "The file is not UTF-8 text.") from None
+            raise Refused(415, "O arquivo não é texto UTF-8.") from None
         except OSError as e:
-            raise Refused(404, f"Couldn't read the file: {e.strerror}.") from None
+            raise Refused(404, f"Não deu para ler o arquivo: {e.strerror}.") from None
 
     def victim(self, path, type_):
-        """What deleting moves: the skill's folder or the file itself."""
+        """O que a exclusão move: a pasta da skill ou o próprio arquivo."""
         if self.readonly or type_ not in ("skill", "agent", "command", "memory", "style", "workflow"):
             return None
         if type_ != "skill":
@@ -2023,7 +2630,7 @@ class Files:
         return None if (path.parent / ".claude-plugin").exists() else path.parent
 
     def origin(self, path):
-        """Warning for files an update rewrites, and the command that disables the plugin."""
+        """Aviso para arquivos que uma atualização reescreve, e o comando que desativa o plugin."""
         parts, root = (
             path.parts,
             next((d for d in path.parents if (d / ".claude-plugin/plugin.json").is_file()), None),
@@ -2034,17 +2641,17 @@ class Files:
                 if root
                 else ""
             )
-            return "Folder synced by Claude: the next sync may undo the change.", off
+            return "Pasta sincronizada pelo Claude: a próxima sincronização pode desfazer a mudança.", off
         if "plugins" in parts and "cache" in parts:
             tail = parts[parts.index("cache") + 1 :]
             return (
-                "File from an installed plugin: a plugin update undoes the change.",
+                "Arquivo de plugin instalado: uma atualização do plugin desfaz a mudança.",
                 f"{tail[1]}@{tail[0]}" if len(tail) > 2 else "",
             )
         return "", ""
 
     def target(self, path, type_):
-        """Where the piece would go in the other scope: (target, scope). None if it isn't yours or can't change scope."""
+        """Para onde a peça iria no outro escopo: (destino, escopo). None se ela não é sua ou não muda de escopo."""
         victim, kind = self.victim(path, type_), self.KINDS.get(type_)
         if not victim or self.home.resolve() == self.other.resolve():
             return None
@@ -2057,12 +2664,12 @@ class Files:
         path, type_, _ = self.check(name, sha)
         found = self.target(path, type_)
         if not found:
-            raise Refused(403, "This piece can't change scope from here.")
+            raise Refused(403, "Esta peça não muda de escopo por aqui.")
         victim, (dest, scope) = self.victim(path, type_), found
         if victim.is_symlink():
-            raise Refused(403, "It is a symbolic link. Move the original file.")
+            raise Refused(403, "É um link simbólico. Mova o arquivo original.")
         if os.path.lexists(dest):
-            raise Refused(409, f"There is already something at {tilde(dest)}. Nothing was moved.")
+            raise Refused(409, f"Já existe algo em {tilde(dest)}. Nada foi movido.")
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(victim), str(dest))
         id_ = "mover-" + secrets.token_hex(6)
@@ -2092,13 +2699,13 @@ class Files:
         }
 
     def servers(self, path):
-        """~/.claude.json holds credentials and Claude Code rewrites it all the time: shows only the MCPs, without values."""
+        """~/.claude.json guarda credenciais e o Claude Code o regrava o tempo todo: mostra só os MCPs, sem os valores."""
         state = read_json(path)
 
         def safe(servers):
             return {
                 k: {
-                    a: {x: "[hidden]" for x in b} if a in ("env", "headers") and isinstance(b, dict) else b
+                    a: {x: "[oculto]" for x in b} if a in ("env", "headers") and isinstance(b, dict) else b
                     for a, b in v.items()
                 }
                 if isinstance(v, dict)
@@ -2122,18 +2729,18 @@ class Files:
             "remove": "",
             "count": 0,
             "trash": "",
-            "note": "Only the MCP part of this file, without env or headers. It holds credentials and Claude Code rewrites it all the time, so it is read-only here.",
+            "note": "Só a parte de MCP deste arquivo, sem env nem headers. Ele guarda credenciais e o Claude Code o regrava o tempo todo, então aqui é só leitura.",
         }
 
     def check(self, name, sha):
         if self.readonly:
-            raise Refused(403, "The server is running with --read-only.")
+            raise Refused(403, "O servidor está em --somente-leitura.")
         path, type_ = self.find(name)
         if path.name == ".claude.json":
-            raise Refused(403, "This file is read-only here.")
+            raise Refused(403, "Este arquivo é só leitura aqui.")
         data, _ = self.load(path)
         if hashlib.sha256(data).hexdigest() != sha:
-            raise Refused(409, "The file changed on disk after you opened it.")
+            raise Refused(409, "O arquivo mudou no disco depois que você o abriu.")
         return path, type_, data
 
     def slot(self):
@@ -2142,11 +2749,12 @@ class Files:
 
     def save(self, name, text, sha):
         path, _, data = self.check(name, sha)
-        if path.suffix == ".json":
-            try:
-                json.loads(text)
+        if path.suffix in (".json", ".jsonc"):
+            claude = ".claude" in path.parts or path.name == ".mcp.json"
+            try:  # o Claude Code não aceita comentários; os outros apps, sim
+                json.loads(text if claude else uncomment(text))
             except json.JSONDecodeError as e:
-                raise Refused(422, f"Invalid JSON on line {e.lineno}: {e.msg}. Nothing was written.") from None
+                raise Refused(422, f"JSON inválido na linha {e.lineno}: {e.msg}. Nada foi gravado.") from None
         if b"\r\n" in data:  # a textarea do navegador normaliza a quebra de linha
             text = text.replace("\r\n", "\n").replace("\n", "\r\n")
         new = text.encode("utf-8")
@@ -2171,15 +2779,15 @@ class Files:
             raise
 
     def plugins(self, changes):
-        """Turns plugins on and off in enabledPlugins, all in one write, with a backup and undo."""
+        """Liga e desliga plugins em enabledPlugins, tudo em uma gravação, com cópia anterior e desfazer."""
         if self.readonly:
-            raise Refused(403, "The server is running with --read-only.")
+            raise Refused(403, "O servidor está em --somente-leitura.")
         if (
             not isinstance(changes, dict)
             or not changes
             or not all(k in self.keys and isinstance(v, bool) for k, v in changes.items())
         ):
-            raise Refused(400, "Only plugins on the map can be turned on or off.")
+            raise Refused(400, "Só dá para ligar ou desligar plugins que estão no mapa.")
         shared, mine, local = (
             self.other / "settings.json",
             self.home / "settings.json",
@@ -2187,7 +2795,7 @@ class Files:
         )
         for p in managed_files():
             if set(changes) & set(read_json(p).get("enabledPlugins") or {}):
-                raise Refused(403, "The organization sets this plugin. Only the administrator can change it.")
+                raise Refused(403, "A organização define este plugin. Só o administrador muda.")
         apart = self.home.resolve() != self.other.resolve()
         plan = {}
         for (
@@ -2207,7 +2815,7 @@ class Files:
                     raise ValueError
             except ValueError:
                 raise Refused(
-                    422, f"{tilde(path)} is not valid JSON. Fix it before turning plugins on or off."
+                    422, f"{tilde(path)} não é um JSON válido. Corrija antes de ligar ou desligar plugins."
                 ) from None
             cfg["enabledPlugins"].update(part)
             indent = re.search(rb"\n([ \t]+)\S", old or b"")
@@ -2235,7 +2843,7 @@ class Files:
     def unplug(self, done):
         for path, _, new in done:
             if not path.exists() or path.read_bytes() != new:
-                raise Refused(409, f"{tilde(path)} changed later. Undoing would erase that change.")
+                raise Refused(409, f"{tilde(path)} mudou depois. Desfazer apagaria essa mudança.")
         for path, old, _ in done:
             path.unlink() if old is None else self.write(path, old)
         return {"path": tilde(done[0][0])}
@@ -2253,9 +2861,9 @@ class Files:
         )
 
     def keep(self, profiles):
-        """Profiles live in a file of their own: Claude Code doesn't read them."""
+        """Perfis ficam em um arquivo próprio: o Claude Code não os lê."""
         if self.readonly:
-            raise Refused(403, "The server is running with --read-only.")
+            raise Refused(403, "O servidor está em --somente-leitura.")
         if (
             not isinstance(profiles, list)
             or len(profiles) > 50
@@ -2268,7 +2876,7 @@ class Files:
                 for p in profiles
             )
         ):
-            raise Refused(400, "Invalid profile.")
+            raise Refused(400, "Perfil inválido.")
         self.store.write_text(
             json.dumps(
                 {"perfis": [{"name": p["name"].strip()[:60], "on": p["on"]} for p in profiles]},
@@ -2283,23 +2891,23 @@ class Files:
         path, type_, _ = self.check(name, sha)
         victim = self.victim(path, type_)
         if not victim:
-            raise Refused(403, "This file can't be deleted from here.")
+            raise Refused(403, "Este arquivo não pode ser excluído por aqui.")
         slot = self.slot()
-        (slot / "origem.txt").write_text(f"deleted: {victim}\n", encoding="utf-8")
+        (slot / "origem.txt").write_text(f"excluído: {victim}\n", encoding="utf-8")
         shutil.move(str(victim), str(slot / victim.name))
         self.removed[slot.name] = (slot / victim.name, victim)
         return {"id": slot.name, "trash": tilde(slot / victim.name)}
 
     def restore(self, id_):
         if self.readonly or id_ not in self.removed:
-            raise Refused(404, "There is nothing to undo.")
+            raise Refused(404, "Não há o que desfazer.")
         if isinstance(self.removed[id_], list):
             out = self.unplug(self.removed[id_])
             del self.removed[id_]
             return out
         kept, victim = self.removed[id_]
         if os.path.lexists(victim):
-            raise Refused(409, f"There is already something at {tilde(victim)}. The copy is at {tilde(kept)}.")
+            raise Refused(409, f"Já existe algo em {tilde(victim)}. A cópia está em {tilde(kept)}.")
         victim.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(kept), str(victim))
         del self.removed[id_]
@@ -2313,15 +2921,15 @@ REPO_LIMITS = {"download": 40_000_000, "text": 60_000_000, "files": 8000}
 
 
 def repo_name(spec):
-    """owner/name, owner/name@ref or the GitHub address. Anything else is refused."""
+    """dono/nome, dono/nome@ref ou o endereço do GitHub. Qualquer outra coisa é recusada."""
     m = REPO.fullmatch(spec.strip())
     if not m or m[2] in (".", "..") or ".." in (m[3] or ""):
-        raise Refused(400, "Write owner/name, owner/name@version or the repository's GitHub address.")
+        raise Refused(400, "Escreva dono/nome, dono/nome@versão ou o endereço do repositório no GitHub.")
     return m[1], m[2], m[3] or "HEAD"
 
 
 def fetch_repo(owner, name, ref):
-    """Downloads the repository as an archive, only from GitHub. Nothing is cloned or run."""
+    """Baixa o repositório como um pacote, só do GitHub. Nada é clonado nem executado."""
     url = f"https://codeload.github.com/{owner}/{name}/tar.gz/{quote(ref)}"
     try:
         with urllib.request.urlopen(url, timeout=30) as answer:  # noqa: S310  o endereço é sempre https
@@ -2329,21 +2937,21 @@ def fetch_repo(owner, name, ref):
     except urllib.error.HTTPError as e:
         if e.code == 404:
             raise Refused(
-                404, "This repository or version wasn't found. Only public ones can be read."
+                404, "Não encontrei este repositório ou esta versão. Só dá para ler os públicos."
             ) from None
-        raise Refused(502, f"GitHub answered with error {e.code}.") from None
+        raise Refused(502, f"O GitHub respondeu com o erro {e.code}.") from None
     except OSError as e:
-        raise Refused(502, f"Couldn't download from GitHub: {getattr(e, 'reason', e)}.") from None
+        raise Refused(502, f"Não deu para baixar do GitHub: {getattr(e, 'reason', e)}.") from None
     if len(data) > REPO_LIMITS["download"]:
         raise Refused(
             413,
-            "This repository is too big to map here. The limit is 40 MB compressed and 8,000 text files.",
+            "O repositório é grande demais para mapear aqui. O limite é 40 MB compactado e 8 mil arquivos de texto.",
         )
     return data
 
 
 def unpack(data, root):
-    """Writes only plain text files, inside root. Links and paths that leave it are skipped."""
+    """Grava só arquivos de texto comuns, dentro de root. Links e caminhos que saem dela ficam de fora."""
     size = count = 0
     try:
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as pack:
@@ -2352,7 +2960,7 @@ def unpack(data, root):
                 if size > REPO_LIMITS["text"] * 5:
                     raise Refused(
                         413,
-                        "This repository is too big to map here. The limit is 40 MB compressed and 8,000 text files.",
+                        "O repositório é grande demais para mapear aqui. O limite é 40 MB compactado e 8 mil arquivos de texto.",
                     )
                 parts = item.name.split("/")[1:]
                 odd = any(p in ("", ".", "..") or re.search(r'[\\:*?"<>|\x00-\x1f]', p) for p in parts)
@@ -2364,17 +2972,17 @@ def unpack(data, root):
                 if count > REPO_LIMITS["files"]:
                     raise Refused(
                         413,
-                        "This repository is too big to map here. The limit is 40 MB compressed and 8,000 text files.",
+                        "O repositório é grande demais para mapear aqui. O limite é 40 MB compactado e 8 mil arquivos de texto.",
                     )
                 path = root.joinpath(*parts)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(pack.extractfile(item).read())
     except (tarfile.TarError, EOFError, zlib.error, OSError) as e:
-        raise Refused(422, f"Couldn't open the repository archive: {e}.") from None
+        raise Refused(422, f"Não deu para abrir o pacote do repositório: {e}.") from None
 
 
 def installable(root, name):
-    """What you install from this repository: (plugins with their folders, plugins that live elsewhere)."""
+    """O que se instala deste repositório: (plugins com a pasta de cada um, plugins que moram em outro lugar)."""
     found, outside = {}, []
     for place in (".claude-plugin", ".agents/plugins", ".github/plugin", "."):
         market = read_json(root / place / "marketplace.json")
@@ -2404,21 +3012,23 @@ def installable(root, name):
 
 
 def scan_repo_plugin(root, entry):
-    only_codex = not (root / MANIFESTS[""][0]).is_file() and (root / ".codex-plugin/plugin.json").is_file()
+    """O plugin entra como do Claude Code. Se só tem manifesto de outro app, entra como dele."""
+    has = [app for app in ("codex", "cursor", "gemini") if (root / MANIFESTS[app][0]).is_file()]
+    only = has[0] if has and not (root / MANIFESTS[""][0]).is_file() else ""
     before = set(nodes)
-    APP[0] = "codex" if only_codex else ""
-    if only_codex and "codex" not in PRESENT:
-        PRESENT.append("codex")
+    for app in has if only else ():
+        PRESENT.extend({app} - set(PRESENT))
+        APPS.setdefault(app, AGENTS[app]["name"] if app in AGENTS else "")
+    APP[0] = only
     scan_plugin(root, str(entry.get("name") or root.name), entry=entry)
     APP[0] = ""
-    if not only_codex and (root / ".codex-plugin/plugin.json").is_file():
-        for n in (nodes[i] for i in set(nodes) - before):
-            if n["type"] in ("plugin", "skill", "agent", "command", "mcp"):
-                n["apps"] = ["claude", "codex"]
+    for n in (nodes[i] for i in set(nodes) - before if has):
+        if n["type"] in ("plugin", "skill", "agent", "command", "mcp"):
+            n["apps"] = has if only else ["claude", *has]
 
 
 def map_repo(spec, conteudo=True):
-    """Map of a public GitHub repository, without installing anything. Its text is data, never instructions."""
+    """Mapa de um repositório público do GitHub, sem instalar nada. O texto dele é dado, nunca instrução."""
     owner, name, ref = repo_name(spec)
     data = fetch_repo(owner, name, ref)
     with tempfile.TemporaryDirectory(prefix="harness-xray-") as folder:
@@ -2448,9 +3058,9 @@ def map_repo(spec, conteudo=True):
 
 
 class History:
-    """The harness as it was the last time you marked the changes as seen.
+    """O retrato do harness na última vez que você marcou as mudanças como vistas.
 
-    Holds only names and salted digests, in a file only you can read."""
+    Guarda só nomes e resumos criptográficos, com sal, em um arquivo que só você lê."""
 
     def __init__(self, home, project):
         self.store = home.with_name(home.name + "-history.json")
@@ -2465,7 +3075,7 @@ class History:
         return hashlib.sha256((self.salt + text).encode()).hexdigest()[:16] if text else ""
 
     def take(self, graph):
-        """Snapshot of the current scan. Use, counts and nodes without a file don't count as changes."""
+        """Retrato do scan atual. Uso, quantidade e nós sem arquivo não contam como mudança."""
         plugin = {t: s for (s, t, k) in edges if k == "contains" and s.startswith("plugin:")}
         self.now = {
             n["id"]: {
@@ -2483,12 +3093,12 @@ class History:
             }
             for n in graph["nodes"]
             if n.get("paths")
-            and n["id"] != "memory:Auto memory"
-            and not n["name"].startswith("memory/")
+            and n["id"] != "memory:Memória automática"
+            and not n["name"].startswith("memória/")
         }
 
     def news(self):
-        """What changed since the kept snapshot. The first time, it only keeps it."""
+        """O que mudou desde o retrato guardado. Na primeira vez, guarda e não aponta nada."""
         if not self.old:
             self.keep()
         before, out = table(self.old, "pecas"), []
@@ -2517,7 +3127,7 @@ class History:
         return {"since": str(self.old.get("em") or ""), "items": out}
 
     def keep(self, ids=None):
-        """Keeps the current snapshot, whole or only for the pieces you just changed on the map."""
+        """Guarda o retrato atual, inteiro ou só das peças que você acabou de mudar pelo mapa."""
         if ids is None or not self.old:
             self.old = {
                 "em": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -2552,7 +3162,7 @@ def rename_stores(home):
 def serve(home, project, args):
     page = Path(__file__).resolve().with_name("harness-xray.html")
     if not page.exists():
-        sys.exit(f"{page} is missing. Put harness-xray.html in the same folder as this script.")
+        sys.exit(f"Falta {page}. Coloque o harness-xray.html na mesma pasta deste script.")
     rename_stores(home)
     lock, changed = threading.Lock(), threading.Condition()
     live = {"version": 0, "json": b"", "sig": None}
@@ -2561,7 +3171,7 @@ def serve(home, project, args):
     hosts = (f"127.0.0.1:{args.porta}", f"localhost:{args.porta}")
 
     def refresh(mine=False):
-        """mine: the change came from your own action on this page, so it isn't news."""
+        """mine: a mudança veio de uma ação sua nesta página, então não vira novidade."""
         with lock:
             graph = scan(home, project, args.uso, not args.sem_conteudo)
             before = history.now
@@ -2583,7 +3193,7 @@ def serve(home, project, args):
                 version=live["version"] + 1, json=json.dumps(graph, ensure_ascii=False).encode(), sig=sig
             )
             changed.notify_all()
-        print(f"{datetime.now():%H:%M:%S} {len(graph['nodes'])} pieces")
+        print(f"{datetime.now():%H:%M:%S} {len(graph['nodes'])} peças")
 
     def look():
         while True:
@@ -2601,15 +3211,15 @@ def serve(home, project, args):
         return {}
 
     def visit(body):
-        """Maps a repository in another process, so it doesn't mix with your map."""
+        """Mapeia um repositório em outro processo, para não misturar com o seu mapa."""
         spec = "/".join(repo_name(str(body["repo"]))[:2]) + "@" + repo_name(str(body["repo"]))[2]
         command = [sys.executable, str(Path(__file__).resolve()), "--repo", spec, "-o", "-"]
         try:
             done = subprocess.run(command, capture_output=True, timeout=120, encoding="utf-8")  # noqa: S603  o nome já foi conferido
         except subprocess.TimeoutExpired:
-            raise Refused(504, "The repository took too long to download.") from None
+            raise Refused(504, "O repositório demorou demais para baixar.") from None
         if done.returncode:
-            raise Refused(422, (done.stderr.strip().splitlines() or ["Couldn't map it."])[-1])
+            raise Refused(422, (done.stderr.strip().splitlines() or ["Não deu para mapear."])[-1])
         return json.loads(done.stdout)
 
     class Handler(BaseHTTPRequestHandler):
@@ -2661,7 +3271,7 @@ def serve(home, project, args):
                     with lock:
                         out = action(body)
                 except (ValueError, KeyError, TypeError, AttributeError):
-                    raise Refused(400, "Invalid request.") from None
+                    raise Refused(400, "Pedido inválido.") from None
                 refresh(mine=True)
                 return out
 
@@ -2676,7 +3286,7 @@ def serve(home, project, args):
             except Refused as e:
                 status, out = e.args[0], {"error": e.args[1]}
             except OSError as e:
-                status, out = 500, {"error": f"The system refused: {e.strerror}."}
+                status, out = 500, {"error": f"O sistema recusou: {e.strerror}."}
             self.reply(json.dumps(out, ensure_ascii=False).encode(), "application/json", status)
 
         def reply(self, data, kind, status=200):
@@ -2719,11 +3329,11 @@ def serve(home, project, args):
     try:
         server = ThreadingHTTPServer(("127.0.0.1", args.porta), Handler)
     except OSError as e:
-        sys.exit(f"Port {args.porta} is not available ({e}). Use --port with another number.")
+        sys.exit(f"Porta {args.porta} indisponível ({e}). Use --porta com outro número.")
     server.daemon_threads = True
     threading.Thread(target=look, daemon=True).start()
     url = f"http://127.0.0.1:{args.porta}/"
-    print(f"Live map at {url} (Ctrl+C stops it)")
+    print(f"Mapa ao vivo em {url} (Ctrl+C encerra)")
     if not args.sem_navegador:
         webbrowser.open(url)
     try:
@@ -2743,59 +3353,59 @@ def save_repo(args):
     if args.saida == "-":
         return print(text)
     Path(args.saida).write_text(text, encoding="utf-8")
-    print(f"{args.saida}: map of {args.repo}")
+    print(f"{args.saida}: mapa de {args.repo}")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--home", default=os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude"))
-    ap.add_argument("--project", "--projeto", metavar="FOLDER", default=".")
+    ap.add_argument("--project", "--projeto", metavar="PASTA", default=".")
     ap.add_argument(
         "--usage",
         "--uso",
         dest="uso",
         action="store_true",
-        help="includes usage counts from the transcripts, per day",
+        help="inclui contagem de uso dos transcripts, por dia",
     )
     ap.add_argument(
         "--no-content",
         "--sem-conteudo",
         dest="sem_conteudo",
         action="store_true",
-        help="leaves the text of the pieces out",
+        help="não inclui o texto das peças",
     )
     ap.add_argument(
         "--files",
         "--arquivos",
         dest="arquivos",
         action="store_true",
-        help="also writes the <output>-files/ folder, with the masked text of the other files",
+        help="grava também a pasta <saida>-arquivos/, com o texto mascarado dos demais arquivos",
     )
-    ap.add_argument("-o", "--output", "--saida", dest="saida", metavar="FILE", default="harness.json")
-    ap.add_argument("--serve", action="store_true", help="opens the live map, with watch")
-    ap.add_argument("--port", "--porta", dest="porta", metavar="PORT", type=int, default=4747)
+    ap.add_argument("-o", "--output", "--saida", dest="saida", metavar="ARQUIVO", default="harness.json")
+    ap.add_argument("--serve", action="store_true", help="abre o mapa ao vivo, com watch")
+    ap.add_argument("--port", "--porta", dest="porta", metavar="PORTA", type=int, default=4747)
     ap.add_argument(
         "--editor",
         choices=("vscode", "cursor", "windsurf"),
         default="vscode",
-        help="editor used by the links in --serve mode",
+        help="editor dos links no modo --serve",
     )
     ap.add_argument(
         "--no-browser",
         "--sem-navegador",
         dest="sem_navegador",
         action="store_true",
-        help="doesn't open the browser with --serve",
+        help="não abre o navegador no --serve",
     )
     ap.add_argument(
         "--read-only",
         "--somente-leitura",
         dest="somente_leitura",
         action="store_true",
-        help="with --serve, turns editing and deleting off",
+        help="no --serve, desliga edição e exclusão",
     )
     ap.add_argument(
-        "--repo", metavar="OWNER/NAME", help="maps a public GitHub repository, without installing it"
+        "--repo", metavar="DONO/NOME", help="mapeia um repositório público do GitHub, sem instalar"
     )
     a = ap.parse_args()
     if a.repo:
@@ -2806,8 +3416,8 @@ def main():
     graph = scan(home, project, a.uso, not a.sem_conteudo)
     Path(a.saida).write_text(json.dumps(graph, ensure_ascii=False, indent=1), encoding="utf-8")
     if a.arquivos and not a.sem_conteudo:
-        write_texts(export_texts(graph), Path(a.saida).with_name(Path(a.saida).stem + "-files"))
-    print(f"{a.saida}: {len(graph['nodes'])} nodes, {len(graph['edges'])} connections")
+        write_texts(export_texts(graph), Path(a.saida).with_name(Path(a.saida).stem + "-arquivos"))
+    print(f"{a.saida}: {len(graph['nodes'])} nós, {len(graph['edges'])} conexões")
 
 
 if __name__ == "__main__":

@@ -154,7 +154,7 @@ const summary = () => {
     );
   const hk = N.filter(onTool);
   if (hk.length) {
-    const w = WATCHED[G.app]
+    const w = watchedTools()
       .map(t => [t, hk.flatMap(n => n.handlers).filter(h => !h.async && matches(h.matcher, t)).length])
       .sort((a, b) => b[1] - a[1])[0];
     w[1] > 2

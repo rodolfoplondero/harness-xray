@@ -13,7 +13,7 @@ const health = (ex = new Set()) => {
     ),
     n1 = l => l.length,
     txt = sk.filter(n => n.type !== 'command'),
-    busy = Math.max(0, ...WATCHED[G.app].map(t => hk.filter(h => matches(h.matcher, t)).length));
+    busy = Math.max(0, ...watchedTools().map(t => hk.filter(h => matches(h.matcher, t)).length));
   const L = [
     [
       'fix',
