@@ -15,6 +15,8 @@
   --callosum: light-dark(#e9b7d3, #6d3f59);
   --thalamus: light-dark(#c6d38f, #4d5a26);
   --amygdala: light-dark(#f3b27a, #7a4a1e);
+  --off: light-dark(#969293, #6f6a6b);
+  --off-text: light-dark(#6e6a6b, #a29d9e);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -872,7 +874,7 @@ button:hover {
   color: var(--hot);
 }
 @container (max-width: 719px) {
-  .br:nth-of-type(n + 3) {
+  .br:not(.off):nth-of-type(n + 3) {
     display: none;
   }
 }
@@ -1384,7 +1386,8 @@ button[aria-pressed='true'][data-cut] {
   border-style: dashed;
 }
 .key.off {
-  border-color: var(--soft);
+  border-color: var(--off);
+  background: var(--off);
 }
 .key.pj {
   border: 0;
@@ -1400,6 +1403,12 @@ button[aria-pressed='true'][data-cut] {
 }
 .ic {
   overflow: visible;
+}
+.ic.off {
+  color: var(--off);
+}
+button:has(.ic.off) {
+  color: var(--off-text);
 }
 .pj {
   fill: currentColor;

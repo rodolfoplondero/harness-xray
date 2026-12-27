@@ -24,6 +24,8 @@
   --callosum: light-dark(#e9b7d3, #6d3f59);
   --thalamus: light-dark(#c6d38f, #4d5a26);
   --amygdala: light-dark(#f3b27a, #7a4a1e);
+  --off: light-dark(#969293, #6f6a6b);
+  --off-text: light-dark(#6e6a6b, #a29d9e);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -881,7 +883,7 @@ button:hover {
   color: var(--hot);
 }
 @container (max-width: 719px) {
-  .br:nth-of-type(n + 3) {
+  .br:not(.off):nth-of-type(n + 3) {
     display: none;
   }
 }
@@ -1393,7 +1395,8 @@ button[aria-pressed='true'][data-cut] {
   border-style: dashed;
 }
 .key.off {
-  border-color: var(--soft);
+  border-color: var(--off);
+  background: var(--off);
 }
 .key.pj {
   border: 0;
@@ -1409,6 +1412,12 @@ button[aria-pressed='true'][data-cut] {
 }
 .ic {
   overflow: visible;
+}
+.ic.off {
+  color: var(--off);
+}
+button:has(.ic.off) {
+  color: var(--off-text);
 }
 .pj {
   fill: currentColor;
@@ -1864,7 +1873,7 @@ const drawn = {};
 const glyph = name => (drawn[name] ??= new Path2D(ICON[name]));
 const icon = n =>
   n.icon
-    ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n.icon]}"/>${ours(n) ? '<circle class="pj" cx="21" cy="3" r="3.5"/>' : ''}</svg>`
+    ? `<svg class="ic${n.off ? ' off' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n.icon]}"/>${ours(n) ? '<circle class="pj" cx="21" cy="3" r="3.5"/>' : ''}</svg>`
     : '';
 
 /* ---- Map shape: the brain or a wheel, with one slice per area ---- */
@@ -2349,7 +2358,7 @@ const build = (raw, keep) => {
     e.a.links.push(e);
     if (e.a !== e.b) {
       e.b.links.push(e);
-      if (e.kind !== 'core') {
+      if (e.kind !== 'core' && !e.a.off && !e.b.off) {
         e.a.near.push(e.b);
         e.b.near.push(e.a);
       }
@@ -2435,7 +2444,7 @@ const build = (raw, keep) => {
   usage(!old);
   const tk = G.main.reduce((t, n) => t + n.tokens, 0);
   $('sub').textContent =
-    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains').length} synapses between them` +
+    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains' && connects(e)).length} synapses between them` +
     (tk
       ? `, about ${tk.toLocaleString('en-US')} fixed tokens in the context${G.apps.length > 1 ? ` ${T('for', 'app')} ${APP[G.app]}` : ''}`
       : '');
@@ -2493,7 +2502,10 @@ const usage = now => {
   board();
   wake();
 };
-const shown = e => e.weight > 0 && (!kind || e.kind === kind);
+const inKind = e => e.weight > 0 && (!kind || e.kind === kind);
+// what is disabled stays on the map, in gray, and connects to nothing
+const connects = e => !e.a.off && !e.b.off;
+const shown = e => inKind(e) && connects(e);
 
 /* ---- Pulses: light that runs along every visible connection, and stops by itself ---- */
 const PULSE = { trip: 2.4, card: 7.2, train: 3, pick: 7.2, tail: 0.07, steps: 6, most: 600, glow: 0.55 };
@@ -2647,7 +2659,13 @@ const colors = () => {
     p.style.color = x;
     return getComputedStyle(p).color;
   };
-  C = { bg: get('var(--bg)'), ink: get('var(--ink)'), hot: get('var(--hot)') };
+  C = {
+    bg: get('var(--bg)'),
+    ink: get('var(--ink)'),
+    hot: get('var(--hot)'),
+    off: get('var(--off)'),
+    offText: get('var(--off-text)'),
+  };
   for (const k in LOBES) {
     C[k] = get(`var(--${k})`);
     C[k + 'N'] = get(`color-mix(in srgb,var(--${k}) 38%,var(--ink))`);
@@ -2796,7 +2814,7 @@ const drawIcon = (n, px) => {
   }
   c.translate(n.x - 12 * f, n.y - 12 * f);
   c.scale(f, f);
-  c.strokeStyle = n.off && n !== sel ? C[n.lobe + 'N'] : C.bg;
+  c.strokeStyle = C.bg;
   c.lineWidth = Math.max(2, (1.1 * px) / f);
   c.stroke(glyph(n.icon));
   c.restore();
@@ -2855,17 +2873,11 @@ const draw = (ease, now) => {
   for (const n of G.by) {
     if (!n.dim) continue;
     c.globalAlpha = n.dim;
-    c.fillStyle = n === sel || n.type === 'core' ? C.hot : C[n.lobe + 'N'];
+    c.fillStyle = n === sel || n.type === 'core' ? C.hot : n.off ? C.off : C[n.lobe + 'N'];
     c.beginPath();
     c.arc(n.x, n.y, radius(n, px), 0, 7);
     c.fill();
     c.stroke();
-    if (n.off && n !== sel) {
-      c.fillStyle = C.bg;
-      c.beginPath();
-      c.arc(n.x, n.y, Math.max(px, radius(n, px) - 2 * px), 0, 7);
-      c.fill();
-    }
     drawIcon(n, px);
     if (ours(n)) {
       const r = radius(n, px),
@@ -3050,7 +3062,10 @@ const labels = (k, ease) => {
       n.la += (g - n.la) * ease;
       live = true;
     }
-    if (n.la > 0.02) text(n.label, x, y, f, n.la);
+    if (n.la > 0.02) {
+      c.fillStyle = n.off && n !== sel ? C.offText : C.ink;
+      text(n.label, x, y, f, n.la);
+    }
   }
   c.globalAlpha = 1;
   return live;
@@ -3248,7 +3263,7 @@ const FACE = {
 };
 const topOf = n => (n.icon === 'agent' ? 'M12 12V22M9 9A3 3 0 1 0 15 9A3 3 0 1 0 9 9' : ICON[n.icon]);
 const robot = n =>
-  `<svg class="bot" viewBox="0 0 64 62" aria-hidden="true"><path d="${topOf(n)}" transform="translate(21.5 1) scale(.875)"/><path d="${FACE.ears}"/><path d="${FACE.head}" fill="var(--${hueOf(n)})"/><path class="scr" d="${FACE.screen}"/><path class="eye" d="${reviews(n) ? FACE.glasses : FACE.eyes}"/></svg>`;
+  `<svg class="bot" viewBox="0 0 64 62" aria-hidden="true"><path d="${topOf(n)}" transform="translate(21.5 1) scale(.875)"/><path d="${FACE.ears}"/><path d="${FACE.head}" fill="var(--${n.off ? 'off' : hueOf(n)})"/><path class="scr" d="${FACE.screen}"/><path class="eye" d="${reviews(n) ? FACE.glasses : FACE.eyes}"/></svg>`;
 const gallery = list =>
   `<div class="gal">${list
     .map(n => {
@@ -3390,7 +3405,8 @@ const interactions = n => {
   cited = [];
   const groups = new Map();
   for (const e of n.links) {
-    if (!shown(e) || e.kind === 'core') continue;
+    // a disabled plugin still lists what it holds
+    if (e.kind === 'core' || !(e.kind === 'contains' ? inKind : shown)(e)) continue;
     const out = e.a === n,
       plain = e.kind === 'usage' || (e.kind === 'contains' && e.b.type !== 'hook'),
       key = `${plain ? 1 : 0}${e.kind}${out}`;
@@ -3526,7 +3542,7 @@ const how = n => {
   const synced = p => p.key.endsWith('@synced') || p.paths.some(x => x.includes('/synced/'));
   if (n.hid && !plug)
     return "Another piece with the same name wins over this one. Rename one of them, or move or delete the one you don't use, in local mode (<code>--serve</code>).";
-  if (plug && n.type !== 'hook' && n.type !== 'mcp') {
+  if (plug && (plug.off || (n.type !== 'hook' && n.type !== 'mcp'))) {
     const key =
       plug.key || (synced(plug) && plug.type === 'plugin' ? plug.name.replace(/ .*/, '') + '@synced' : '');
     if (/anthropic-skills/.test(plug.name))
@@ -3583,7 +3599,7 @@ const panel = () => {
   if (sel) {
     const all =
       sel.type === 'core'
-        ? Object.entries(Object.groupBy(sel.links.filter(shown), e => TYPE[(e.a === sel ? e.b : e.a).type]))
+        ? Object.entries(Object.groupBy(sel.links.filter(inKind), e => TYPE[(e.a === sel ? e.b : e.a).type]))
         : [];
     const meta = [
       TYPE[sel.type],
@@ -5250,14 +5266,14 @@ const card = () => {
   x.lineWidth = 1.2;
   x.beginPath();
   for (const e of G.edges)
-    if (e.kind !== 'core') {
+    if (e.kind !== 'core' && connects(e)) {
       x.moveTo(e.a.hx, e.a.hy);
       x.lineTo(e.b.hx, e.b.hy);
     }
   x.stroke();
   x.globalAlpha = 1;
   for (const n of G.by) {
-    x.fillStyle = n.type === 'core' ? C.hot : C[n.lobe + 'N'];
+    x.fillStyle = n.type === 'core' ? C.hot : n.off ? C.off : C[n.lobe + 'N'];
     x.beginPath();
     x.arc(n.hx, n.hy, n.R, 0, 7);
     x.fill();
@@ -5584,10 +5600,11 @@ const alertsOf = list => {
   ].filter(([, , l]) => l.length);
 };
 const rows = list => {
-  const used = list.some(n => n.uses),
-    value = n => (used ? n.uses : n.links.filter(e => e.kind !== 'core' && e.weight > 0).length),
+  const used = list.some(n => n.uses && !n.off),
+    value = n =>
+      used ? n.uses : n.links.filter(e => e.kind !== 'core' && e.weight > 0 && connects(e)).length,
     top = list
-      .filter(value)
+      .filter(n => !n.off && value(n))
       .sort((a, b) => value(b) - value(a))
       .slice(0, 4);
   if (!top.length) return '';
@@ -5598,13 +5615,20 @@ const rows = list => {
     )
     .join('')}`;
 };
+// what is disabled closes the card, in gray and without a bar
+const resting = list => {
+  const off = list.filter(n => n.off).slice(0, 3);
+  return off.length
+    ? `<h3>${T('Disabled', 'pieces')}</h3>${off.map(n => `<button class="br off" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.label)}</span></button>`).join('')}`
+    : '';
+};
 // the other areas linked to these pieces, from the most linked to the least
 const nearby = list => {
   const count = {};
   for (const n of list)
     for (const e of n.links) {
       const { lobe } = e.a === n ? e.b : e.a;
-      if (e.weight > 0 && lobe && lobe !== n.lobe) count[lobe] = (count[lobe] || 0) + 1;
+      if (e.weight > 0 && connects(e) && lobe && lobe !== n.lobe) count[lobe] = (count[lobe] || 0) + 1;
     }
   return Object.entries(count).sort((a, b) => b[1] - a[1]);
 };
@@ -5622,7 +5646,7 @@ const tile = k => {
   <button class="th" data-lobe="${k}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[AREA_ICON[k]]}"/></svg><span>${LOBES[k].what}</span><b>${nf(list.length)}</b></button>
   <div class="tb">${
     list.length
-      ? `${tokens ? `<p>~${nf(tokens)} fixed tokens</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${joined.length ? `<p>Linked to ${joined.join(', ')}</p>` : ''}`
+      ? `${tokens ? `<p>~${nf(tokens)} fixed tokens</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${resting(list)}${joined.length ? `<p>Linked to ${joined.join(', ')}</p>` : ''}`
       : `<p>${reach ? 'No piece in this scope.' : 'No pieces in the scan.'}</p>`
   }</div></section>`;
 };

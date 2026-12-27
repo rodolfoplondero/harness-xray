@@ -78,6 +78,13 @@ write(claude / "plugins/installed_plugins.json", {"plugins": installed})
 ops = claude / "plugins/cache/example/ops/1.0.0"
 write(ops / ".mcp.json", {"mcpServers": {"metrics": {"type": "http", "url": "https://metrics.example/mcp"}}})
 write(ops / "agents/log-reader.md", piece("log-reader", "Reads logs and returns only the relevant lines", ""))
+writing = claude / "plugins/cache/example/writing/1.0.0"  # disabled in settings.json
+write(
+    writing / ".mcp.json", {"mcpServers": {"spelling": {"command": "npx", "args": ["example-spelling-mcp"]}}}
+)
+write(
+    writing / "hooks/hooks.json", {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "true"}]}]}}
+)
 
 for name, description in {
     "architect": "Plans changes that touch several modules",

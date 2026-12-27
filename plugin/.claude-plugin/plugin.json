@@ -1,6 +1,6 @@
 {
   "name": "harness-xray",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Maps everything in the harness of any coding agent as a brain: skills, agents, MCPs, hooks, permissions and memory, with a health score, risk audit and clean-up plan.",
   "author": { "name": "Rodolfo Londero", "url": "https://github.com/rodolfoplondero" },
   "repository": "https://github.com/rodolfoplondero/harness-xray",

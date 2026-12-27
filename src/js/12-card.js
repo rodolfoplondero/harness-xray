@@ -20,14 +20,14 @@ const card = () => {
   x.lineWidth = 1.2;
   x.beginPath();
   for (const e of G.edges)
-    if (e.kind !== 'core') {
+    if (e.kind !== 'core' && connects(e)) {
       x.moveTo(e.a.hx, e.a.hy);
       x.lineTo(e.b.hx, e.b.hy);
     }
   x.stroke();
   x.globalAlpha = 1;
   for (const n of G.by) {
-    x.fillStyle = n.type === 'core' ? C.hot : C[n.lobe + 'N'];
+    x.fillStyle = n.type === 'core' ? C.hot : n.off ? C.off : C[n.lobe + 'N'];
     x.beginPath();
     x.arc(n.hx, n.hy, n.R, 0, 7);
     x.fill();

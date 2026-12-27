@@ -59,7 +59,13 @@ const colors = () => {
     p.style.color = x;
     return getComputedStyle(p).color;
   };
-  C = { bg: get('var(--bg)'), ink: get('var(--ink)'), hot: get('var(--hot)') };
+  C = {
+    bg: get('var(--bg)'),
+    ink: get('var(--ink)'),
+    hot: get('var(--hot)'),
+    off: get('var(--off)'),
+    offText: get('var(--off-text)'),
+  };
   for (const k in LOBES) {
     C[k] = get(`var(--${k})`);
     C[k + 'N'] = get(`color-mix(in srgb,var(--${k}) 38%,var(--ink))`);
@@ -208,7 +214,7 @@ const drawIcon = (n, px) => {
   }
   c.translate(n.x - 12 * f, n.y - 12 * f);
   c.scale(f, f);
-  c.strokeStyle = n.off && n !== sel ? C[n.lobe + 'N'] : C.bg;
+  c.strokeStyle = C.bg;
   c.lineWidth = Math.max(2, (1.1 * px) / f);
   c.stroke(glyph(n.icon));
   c.restore();
@@ -267,17 +273,11 @@ const draw = (ease, now) => {
   for (const n of G.by) {
     if (!n.dim) continue;
     c.globalAlpha = n.dim;
-    c.fillStyle = n === sel || n.type === 'core' ? C.hot : C[n.lobe + 'N'];
+    c.fillStyle = n === sel || n.type === 'core' ? C.hot : n.off ? C.off : C[n.lobe + 'N'];
     c.beginPath();
     c.arc(n.x, n.y, radius(n, px), 0, 7);
     c.fill();
     c.stroke();
-    if (n.off && n !== sel) {
-      c.fillStyle = C.bg;
-      c.beginPath();
-      c.arc(n.x, n.y, Math.max(px, radius(n, px) - 2 * px), 0, 7);
-      c.fill();
-    }
     drawIcon(n, px);
     if (ours(n)) {
       const r = radius(n, px),
@@ -462,7 +462,10 @@ const labels = (k, ease) => {
       n.la += (g - n.la) * ease;
       live = true;
     }
-    if (n.la > 0.02) text(n.label, x, y, f, n.la);
+    if (n.la > 0.02) {
+      c.fillStyle = n.off && n !== sel ? C.offText : C.ink;
+      text(n.label, x, y, f, n.la);
+    }
   }
   c.globalAlpha = 1;
   return live;

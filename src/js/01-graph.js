@@ -247,7 +247,7 @@ const build = (raw, keep) => {
     e.a.links.push(e);
     if (e.a !== e.b) {
       e.b.links.push(e);
-      if (e.kind !== 'core') {
+      if (e.kind !== 'core' && !e.a.off && !e.b.off) {
         e.a.near.push(e.b);
         e.b.near.push(e.a);
       }
@@ -333,7 +333,7 @@ const build = (raw, keep) => {
   usage(!old);
   const tk = G.main.reduce((t, n) => t + n.tokens, 0);
   $('sub').textContent =
-    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains').length} synapses between them` +
+    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains' && connects(e)).length} synapses between them` +
     (tk
       ? `, about ${tk.toLocaleString('en-US')} fixed tokens in the context${G.apps.length > 1 ? ` ${T('for', 'app')} ${APP[G.app]}` : ''}`
       : '');
@@ -391,4 +391,7 @@ const usage = now => {
   board();
   wake();
 };
-const shown = e => e.weight > 0 && (!kind || e.kind === kind);
+const inKind = e => e.weight > 0 && (!kind || e.kind === kind);
+// what is disabled stays on the map, in gray, and connects to nothing
+const connects = e => !e.a.off && !e.b.off;
+const shown = e => inKind(e) && connects(e);

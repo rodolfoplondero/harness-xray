@@ -56,6 +56,7 @@
   "executes: coordinates movement": "executa: coordena o movimento",
   "Brainstem": "Tronco",
   "reflex: acts without the model deciding": "reflexo: age sem o modelo decidir",
+  "Disabled|pieces": "Desativadas",
   "Model": "Modelo",
   "Command": "Comando",
   "MCP connector": "Conector MCP",

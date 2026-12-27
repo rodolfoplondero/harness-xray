@@ -124,7 +124,8 @@ const interactions = n => {
   cited = [];
   const groups = new Map();
   for (const e of n.links) {
-    if (!shown(e) || e.kind === 'core') continue;
+    // a disabled plugin still lists what it holds
+    if (e.kind === 'core' || !(e.kind === 'contains' ? inKind : shown)(e)) continue;
     const out = e.a === n,
       plain = e.kind === 'usage' || (e.kind === 'contains' && e.b.type !== 'hook'),
       key = `${plain ? 1 : 0}${e.kind}${out}`;
