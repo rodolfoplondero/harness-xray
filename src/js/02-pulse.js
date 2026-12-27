@@ -1,5 +1,5 @@
 /* ---- Pulsos: luz que corre por toda conexão à vista, e para sozinha ---- */
-const PULSE = { trip: 2.4, waves: 3, tail: 0.07, steps: 6, most: 600, glow: 0.8 };
+const PULSE = { trip: 2.4, train: 3, pick: 7.2, tail: 0.07, steps: 6, most: 600, glow: 0.8 };
 let pulses = [],
   began = 0,
   ends = 0;
@@ -20,8 +20,10 @@ const courses = edges =>
 const fire = (list, seconds) => {
   pulses = [];
   if (inert()) return;
-  pulses = list; // um por conexão: todos saem e chegam juntos, perto ou longe
-  if (!pulses.length) return;
+  // vários por conexão, em ondas: cada onda sai e chega ao mesmo tempo em todas, perto ou longe
+  const train = Math.max(1, Math.min(PULSE.train, Math.floor(PULSE.most / list.length)));
+  pulses = Array.from({ length: train }, (_, i) => ({ list, wait: i / train }));
+  if (!list.length) return;
   began = last = performance.now();
   ends = began + seconds * 1000;
   wake();
@@ -43,18 +45,25 @@ const drawPulses = (now, px) => {
     fade = PULSE.glow * Math.min(1, seconds / 0.2, (ends - now) / 300),
     dot = (on ? 1.8 : 1.2) * px, // sobre linha já vermelha, a cabeça precisa ser maior para aparecer
     points = [];
-  const u = ((seconds / PULSE.trip) % 1) * (1 + PULSE.tail);
+  const trips = (ends - began) / 1000 / PULSE.trip,
+    waves = pulses.flatMap(({ list, wait }) => {
+      const turn = seconds / PULSE.trip - wait;
+      // só sai a onda que ainda dá tempo de chegar
+      return turn < 0 || Math.floor(turn) + wait + 1 > trips
+        ? []
+        : [{ list, u: (turn % 1) * (1 + PULSE.tail) }];
+    });
   for (let s = 0; s < PULSE.steps; s++) {
     const band = new Path2D();
-    for (const p of pulses) {
+    for (const { list, u } of waves) {
       const end = Math.min(1, u - (s * PULSE.tail) / PULSE.steps),
         start = Math.max(0, u - ((s + 1) * PULSE.tail) / PULSE.steps);
       if (end <= start) continue;
-      const head = along(p, end);
-      band.moveTo(...along(p, start));
-      band.lineTo(...head);
-      if (!s) {
-        points.push(head);
+      for (const p of list) {
+        const head = along(p, end);
+        band.moveTo(...along(p, start));
+        band.lineTo(...head);
+        if (!s) points.push(head);
       }
     }
     c.globalAlpha = fade * (1 - s / PULSE.steps) ** 1.5;

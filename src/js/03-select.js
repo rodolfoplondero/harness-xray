@@ -9,7 +9,7 @@ const lit = e =>
       (lobeSel ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel) : !!kind));
 let lit0 = '';
 // na seleção, pulsam as conexões dela
-const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.trip * PULSE.waves);
+const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.pick);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
   hits = q ? new Set(G.nodes.filter(n => n.hay.includes(q))) : null;

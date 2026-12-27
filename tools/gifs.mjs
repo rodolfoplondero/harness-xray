@@ -91,7 +91,7 @@ const story = async (name, lang, port) => {
   await page.context().close();
   encode(folder, `${name}-${lang}`, 1000 / STEP);
 };
-// os cartões repetem a cada 2,4 s: uma volta basta para um laço sem emenda
+// os cartões repetem a cada 0,8 s: uma onda basta para um laço sem emenda
 const cards = async (lang, port) => {
   const page = await open(`http://127.0.0.1:${port}/`, { viewport: { width: 1260, height: 1400 } });
   await page.click('[data-v=cartoes]');
@@ -99,7 +99,7 @@ const cards = async (lang, port) => {
   const area = await page.locator('#board').boundingBox();
   const folder = `${temporary}/cards-${lang}`;
   mkdirSync(folder);
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 16; i++) {
     await page.evaluate(ms => {
       for (const a of document.querySelector('#wires').getAnimations({ subtree: true })) {
         a.pause();

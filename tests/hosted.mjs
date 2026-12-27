@@ -319,7 +319,7 @@ ok(
   );
   ok(
     'cartões: todos os pulsos saem e chegam juntos',
-    parts.every(([went, whole]) => Math.abs(went - parts[0][0]) < 0.01 && Math.abs(whole - 1) < 0.01),
+    parts.every(([went, whole]) => Math.abs(went - parts[0][0]) < 0.01 && Math.abs(whole - 1 / 3) < 0.01),
     parts,
   );
 }

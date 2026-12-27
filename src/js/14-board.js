@@ -155,9 +155,9 @@ const wires = () => {
       return `<g style="--a:var(--${q.k})"><path d="${d}"/><circle cx="${px}" cy="${py}" r="6"/></g>`;
     })
     .join('');
-  // o tracejado de cada fio tem o comprimento dele: um pulso por fio, e todos saem e chegam juntos
+  // o tracejado de cada fio divide o comprimento dele em partes iguais: todos levam o mesmo número de pulsos, que saem e chegam juntos
   const pulse = (layer, line) =>
-    `<path class="go ${layer}" style="--n:${span(line)}px;animation-duration:${PULSE.trip}s" d="${trace(line)}"/>`;
+    `<path class="go ${layer}" style="--n:${span(line) / PULSE.train}px;animation-duration:${PULSE.trip / PULSE.train}s" d="${trace(line)}"/>`;
   $('wires').innerHTML = base + LAYERS.map(x => lines.map(line => pulse(x, line)).join('')).join('');
 };
 $('board').onclick = e => {

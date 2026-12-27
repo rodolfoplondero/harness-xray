@@ -526,7 +526,7 @@ button:hover {
 #wires circle {
   fill: var(--bg);
 }
-/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço, --n o do fio */
+/* cada camada é um tracejado com a ponta no mesmo lugar: --l é o comprimento do traço, --n a distância entre dois pulsos do fio */
 #wires .go {
   --l: 0.1px;
   stroke: var(--hot);
