@@ -133,6 +133,8 @@ CI runs these checks on every push. The scanner is tested on Linux, macOS and Wi
 
 All test data and screenshots are made up.
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) to propose a change and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
 ## License
 
 [MIT](LICENSE). The page embeds Alegreya Sans, under the [SIL Open Font License](src/fonts-OFL.txt).
