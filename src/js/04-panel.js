@@ -277,12 +277,13 @@ const group = (label, body, active, more = '') =>
   `<div class="grp${active ? ' lim' : ''}${more}" role="group" aria-label="${label}"><small>${label}</small>${body}</div>`;
 const PROJECT_KEY = '<small><i class="key pj"></i>from the project</small>';
 const legend = () =>
-  (G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>broken</small>' : '') +
-  (G.dup.ring.size ? '<small><i class="key dup"></i>duplicate or similar</small>' : '') +
-  (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>disabled</small>' : '') +
+  (G.nodes.some(n => inReach(n) && n.issues.length) ? '<small><i class="key"></i>broken</small>' : '') +
+  (touches([...G.dup.ring]) ? '<small><i class="key dup"></i>duplicate or similar</small>' : '') +
+  (G.nodes.some(n => inReach(n) && n.off) ? '<small><i class="key off"></i>disabled</small>' : '') +
   (G.mixed ? PROJECT_KEY : '');
 const kindMenu = ks => {
-  const count = k => G.edges.filter(e => e.kind === k && e.weight > 0 && connects(e)).length,
+  const count = k =>
+      G.edges.filter(e => e.kind === k && e.weight > 0 && connects(e) && inReach(e.a) && inReach(e.b)).length,
     name = k => (k === 'core' ? T('Calls', 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1));
   return `<select id="kinds" aria-label="Connections"><option value="">All</option>${ks
     .map(k => `<option value="${k}"${kind === k ? ' selected' : ''}>${name(k)} (${nf(count(k))})</option>`)

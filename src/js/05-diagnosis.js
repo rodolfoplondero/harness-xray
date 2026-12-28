@@ -39,13 +39,18 @@ const matches = (m, t) => {
 // the problem of a group of pieces
 const fixOf = (kind, l) =>
   having(kind).filter(x => x.list.length === l.length && l.every(n => x.list.includes(n)));
+const unused = l =>
+  l.filter(
+    n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app' && !n.uses,
+  );
 const diag = () => {
-  const N = G.main.filter(n => !n.off),
-    bodies = N.filter(n => /skill|agent|command/.test(n.type)),
+  const every = G.main.filter(n => !n.off),
+    N = every.filter(inReach),
+    bodies = every.filter(n => /skill|agent|command/.test(n.type)),
     fix = [],
     rev = [],
     cost = [];
-  const same = by(bodies, n => n.hash),
+  const same = by(bodies, n => n.hash).filter(touches),
     dup = new Set(same.flat());
   for (const l of same)
     fix.push(
@@ -76,7 +81,7 @@ const diag = () => {
     bodies.filter(n => n.type !== 'command'),
     n => n.type + n.label.toLowerCase(),
   ))
-    if (!l.every(n => dup.has(n)))
+    if (touches(l) && !l.every(n => dup.has(n)))
       rev.push(
         item(
           `${l[0].label}: same name, different texts`,
@@ -87,8 +92,8 @@ const diag = () => {
         ),
       );
   const srv = new Map();
-  for (const n of N) for (const m of n.mcps) (srv.get(m) || srv.set(m, new Set()).get(m)).add(n);
-  const rep = [...srv].filter(([, v]) => v.size > 1);
+  for (const n of every) for (const m of n.mcps) (srv.get(m) || srv.set(m, new Set()).get(m)).add(n);
+  const rep = [...srv].filter(([, v]) => v.size > 1 && touches([...v]));
   if (rep.length)
     rev.push(
       item(
@@ -99,7 +104,7 @@ const diag = () => {
         having('dup:mcp'),
       ),
     );
-  const imp = bodies.filter(n => /\b(MUST|ALWAYS|NEVER|MANDATORY|REQUIRED|before ANY)\b/.test(n.description));
+  const imp = bodies.filter(n => inReach(n) && LOUD.test(n.description));
   if (imp.length)
     rev.push(
       item(
@@ -111,9 +116,7 @@ const diag = () => {
       ),
     );
   if (G.used) {
-    const idle = N.filter(
-      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app' && !n.uses,
-    ).sort((a, b) => b.tokens - a.tokens);
+    const idle = unused(N).sort((a, b) => b.tokens - a.tokens);
     if (idle.length)
       rev.push(
         item(
@@ -182,8 +185,8 @@ const diag = () => {
     // the detailed lists, closed, so the page reads as one list; a link to one of them opens it
     more = [
       ['struct', 'Structure', faults(), structTab],
-      ['dup', 'Duplicates', G.dup.n, dupTab],
-      ['names', 'Name conflicts', G.clash?.length, clashTab],
+      ['dup', 'Duplicates', repeats().length, dupTab],
+      ['names', 'Name conflicts', G.clash && clashes().length, clashTab],
       ['risk', 'Risk', G.audit && audits().length, riskTab],
     ].filter(x => x[2]);
   return `<div class="det">${sec('Fix', fix) || '<p>Nothing to fix.</p>'}${sec('Review', rev)}${sec('Cost', cost)}${more.length ? `<h2 class="sec">In detail</h2>${more.map(([k, t, n, f]) => `<details class="more" id="sec-${k}"${tab === k || opened.has(k) ? ' open' : ''}><summary>${t} (${nf(n)})</summary>${f()}</details>`).join('')}` : ''}${G.used ? '' : '<p class="meta">To see unused pieces, scan with --usage.</p>'}${appNote()}${reachNote()}</div>`;

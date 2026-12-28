@@ -1,8 +1,9 @@
 /* ---- Health ---- */
-const health = (ex = new Set()) => {
+// the summary passes the scope; the plans weigh the whole harness
+const health = (ex = new Set(), own = () => true) => {
   // each criterion loses points per finding, up to a cap; what the scan did not measure is left out
-  const N = G.main.filter(n => n.type !== 'core' && !n.off && !ex.has(n)),
-    left = l => l.filter(n => !ex.has(n)).length > 1,
+  const N = G.main.filter(n => n.type !== 'core' && !n.off && !ex.has(n) && own(n)),
+    left = l => l.some(own) && l.filter(n => !ex.has(n)).length > 1,
     sk = N.filter(n => /skill|agent|command/.test(n.type) && n.note !== 'subagent' && n.note !== 'missing'),
     tk = N.reduce((t, n) => t + n.tokens, 0),
     hk = N.filter(onTool)

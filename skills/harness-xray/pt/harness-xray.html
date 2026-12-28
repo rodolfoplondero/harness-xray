@@ -466,7 +466,7 @@ button:hover {
   padding: 0 10px;
   font-size: 16px;
 }
-.bar small {
+:is(.bar, .legend) small {
   color: var(--soft);
   font-size: 15px;
 }
@@ -480,14 +480,9 @@ button:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 10px;
-  color: var(--soft);
-  font-size: 15px;
 }
 .legend:empty {
   display: none;
-}
-.legend small {
-  font-size: inherit;
 }
 .stage .legend {
   position: absolute;
@@ -663,16 +658,9 @@ button:hover {
   border-color: var(--hot);
   color: var(--bg);
 }
-#fresh {
-  margin-left: auto;
-}
 #theme {
   width: 46px;
-  margin-left: auto;
   padding: 0;
-}
-#fresh:not([hidden]) + #theme {
-  margin-left: 0;
 }
 #theme .ic {
   margin: 0;
@@ -680,6 +668,13 @@ button:hover {
 .vw {
   display: flex;
   gap: 4px;
+}
+/* the first button after the search goes to the right; a hidden Rescan passes it on */
+#q + * {
+  margin-left: auto;
+}
+#fresh[hidden] + #theme {
+  margin-left: auto;
 }
 .vw button {
   border-radius: 12px;
@@ -1841,7 +1836,7 @@ button:has(.ic.off) {
 <header class="top">
   <div><h1>harness-xray</h1><p id="sub"></p></div>
   <input id="q" type="search" placeholder="Buscar por nome, texto ou caminho" aria-label="Buscar nó">
-  <button id="fresh" data-fresh hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12A8 8 0 1 1 17 6M17 2V6H13"/></svg>Reescanear</button>
+  <button id="fresh" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12A8 8 0 1 1 17 6M17 2V6H13"/></svg>Reescanear</button>
   <button id="theme" aria-label="Tema escuro" title="Tema escuro"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <div class="vw" role="group" aria-label="Modo de exibição"><button data-v="list" aria-pressed="true">Lista</button><button data-v="map" aria-pressed="false">Mapa</button><button data-v="cards" aria-pressed="false">Cartões</button></div>
 </header>
@@ -2326,6 +2321,8 @@ const setReach = (g, raw) => {
   if (g.repo || !g.count[reach]) reach = '';
 };
 const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
+// a problem shared by several pieces counts in the scope of any of them
+const touches = l => l.some(inReach);
 const ours = n => G.mixed && n.from.includes('project');
 // a piece hidden by the filter still shows when the current choice points to it
 const visible = n => inReach(n) || !!on?.has(n);
@@ -2354,7 +2351,7 @@ const pickReach = k => {
 };
 const reachNote = () =>
   reach
-    ? "<p class=\"meta\">O filtro de escopo vale para o mapa, os cartões e a lista de peças. A nota e os achados são do harness inteiro.</p>"
+    ? "<p class=\"meta\">A nota e os achados seguem o escopo. O plano de limpeza vale para o harness inteiro.</p>"
     : '';
 
 /* ---- Graph + layout ---- */
@@ -3979,12 +3976,13 @@ const group = (label, body, active, more = '') =>
   `<div class="grp${active ? ' lim' : ''}${more}" role="group" aria-label="${label}"><small>${label}</small>${body}</div>`;
 const PROJECT_KEY = "<small><i class=\"key pj\"></i>do projeto</small>";
 const legend = () =>
-  (G.nodes.some(n => n.issues.length) ? "<small><i class=\"key\"></i>quebrada</small>" : '') +
-  (G.dup.ring.size ? "<small><i class=\"key dup\"></i>duplicada ou parecida</small>" : '') +
-  (G.nodes.some(n => n.off) ? "<small><i class=\"key off\"></i>desativada</small>" : '') +
+  (G.nodes.some(n => inReach(n) && n.issues.length) ? "<small><i class=\"key\"></i>quebrada</small>" : '') +
+  (touches([...G.dup.ring]) ? "<small><i class=\"key dup\"></i>duplicada ou parecida</small>" : '') +
+  (G.nodes.some(n => inReach(n) && n.off) ? "<small><i class=\"key off\"></i>desativada</small>" : '') +
   (G.mixed ? PROJECT_KEY : '');
 const kindMenu = ks => {
-  const count = k => G.edges.filter(e => e.kind === k && e.weight > 0 && connects(e)).length,
+  const count = k =>
+      G.edges.filter(e => e.kind === k && e.weight > 0 && connects(e) && inReach(e.a) && inReach(e.b)).length,
     name = k => (k === 'core' ? T("Aciona", 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1));
   return `<select id="kinds" aria-label="Conexões"><option value="">Todas</option>${ks
     .map(k => `<option value="${k}"${kind === k ? ' selected' : ''}>${name(k)} (${nf(count(k))})</option>`)
@@ -4097,13 +4095,18 @@ const matches = (m, t) => {
 // the problem of a group of pieces
 const fixOf = (kind, l) =>
   having(kind).filter(x => x.list.length === l.length && l.every(n => x.list.includes(n)));
+const unused = l =>
+  l.filter(
+    n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app' && !n.uses,
+  );
 const diag = () => {
-  const N = G.main.filter(n => !n.off),
-    bodies = N.filter(n => /skill|agent|command/.test(n.type)),
+  const every = G.main.filter(n => !n.off),
+    N = every.filter(inReach),
+    bodies = every.filter(n => /skill|agent|command/.test(n.type)),
     fix = [],
     rev = [],
     cost = [];
-  const same = by(bodies, n => n.hash),
+  const same = by(bodies, n => n.hash).filter(touches),
     dup = new Set(same.flat());
   for (const l of same)
     fix.push(
@@ -4134,7 +4137,7 @@ const diag = () => {
     bodies.filter(n => n.type !== 'command'),
     n => n.type + n.label.toLowerCase(),
   ))
-    if (!l.every(n => dup.has(n)))
+    if (touches(l) && !l.every(n => dup.has(n)))
       rev.push(
         item(
           `${l[0].label}: mesmo nome, textos diferentes`,
@@ -4145,8 +4148,8 @@ const diag = () => {
         ),
       );
   const srv = new Map();
-  for (const n of N) for (const m of n.mcps) (srv.get(m) || srv.set(m, new Set()).get(m)).add(n);
-  const rep = [...srv].filter(([, v]) => v.size > 1);
+  for (const n of every) for (const m of n.mcps) (srv.get(m) || srv.set(m, new Set()).get(m)).add(n);
+  const rep = [...srv].filter(([, v]) => v.size > 1 && touches([...v]));
   if (rep.length)
     rev.push(
       item(
@@ -4157,7 +4160,7 @@ const diag = () => {
         having('dup:mcp'),
       ),
     );
-  const imp = bodies.filter(n => /\b(MUST|ALWAYS|NEVER|MANDATORY|REQUIRED|before ANY)\b/.test(n.description));
+  const imp = bodies.filter(n => inReach(n) && LOUD.test(n.description));
   if (imp.length)
     rev.push(
       item(
@@ -4169,9 +4172,7 @@ const diag = () => {
       ),
     );
   if (G.used) {
-    const idle = N.filter(
-      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app' && !n.uses,
-    ).sort((a, b) => b.tokens - a.tokens);
+    const idle = unused(N).sort((a, b) => b.tokens - a.tokens);
     if (idle.length)
       rev.push(
         item(
@@ -4240,8 +4241,8 @@ const diag = () => {
     // the detailed lists, closed, so the page reads as one list; a link to one of them opens it
     more = [
       ['struct', "Estrutura", faults(), structTab],
-      ['dup', "Duplicatas", G.dup.n, dupTab],
-      ['names', "Conflitos de nome", G.clash?.length, clashTab],
+      ['dup', "Duplicatas", repeats().length, dupTab],
+      ['names', "Conflitos de nome", G.clash && clashes().length, clashTab],
       ['risk', "Risco", G.audit && audits().length, riskTab],
     ].filter(x => x[2]);
   return `<div class="det">${sec("Corrigir", fix) || "<p>Nada para corrigir.</p>"}${sec("Revisar", rev)}${sec("Custo", cost)}${more.length ? `<h2 class="sec">Em detalhe</h2>${more.map(([k, t, n, f]) => `<details class="more" id="sec-${k}"${tab === k || opened.has(k) ? ' open' : ''}><summary>${t} (${nf(n)})</summary>${f()}</details>`).join('')}` : ''}${G.used ? '' : "<p class=\"meta\">Para ver peças sem uso, escaneie com --uso.</p>"}${appNote()}${reachNote()}</div>`;
@@ -4336,7 +4337,6 @@ const dups = () => {
     desc,
     name,
     list,
-    n: list.length,
     ring: new Set([...same.flat(), ...near.flatMap(x => [x[0], x[1]])]),
   };
 };
@@ -4362,12 +4362,15 @@ const rival = n =>
       return `<h3>Conflito de nome</h3><p>${x.win ? `<b>${x.win === n.id ? "Esta é a que vale." : "Esta não é usada."}</b> ` : ''}${esc(x.rule)}</p>${o.length ? `<div class="chips">${o.map(y => btn(y)).join('')}</div>` : ''}`;
     })
     .join('');
+const clashes = () => (G.clash || []).filter(x => touches(x.ids.map(i => byId.get(i))));
+const repeats = () => G.dup.list.filter(x => touches(x.l));
 const clashTab = () => {
+  const all = clashes();
   if (!G.clash)
     return "<div class=\"det\"><p>Este scan é de uma versão anterior e não traz os conflitos. Escaneie de novo.</p></div>";
-  if (!G.clash.length)
+  if (!all.length)
     return `<div class="det"><p><b>Nenhum conflito de nome.</b></p><p class="meta">${session && raw0 === session ? "Esta sessão não tinha um projeto aberto, então só há peças do usuário." : "Nenhuma peça sua esconde outra."}</p></div>`;
-  return `<div class="det"><h2 class="sec">${pl(G.clash.length, "conflito de nome", "conflitos de nome")}</h2><ul class="du">${G.clash
+  return `<div class="det"><h2 class="sec">${pl(all.length, "conflito de nome", "conflitos de nome")}</h2><ul class="du">${all
     .map(
       x =>
         `<li><p><b>${esc(x.name)}</b></p><p><span>${esc(x.rule)}</span></p>${x.ids
@@ -4395,18 +4398,19 @@ const DUP = {
 };
 let dupKind = '';
 const dupTab = () => {
-  const ks = Object.keys(DUP).filter(k => G.dup.list.some(x => x.k === k));
+  const all = repeats(),
+    ks = Object.keys(DUP).filter(k => all.some(x => x.k === k));
   if (!ks.includes(dupKind)) dupKind = '';
   if (!ks.length)
     return "<div class=\"det\"><p><b>Nenhuma duplicidade encontrada.</b></p><p class=\"meta\">Só entram na comparação os textos que vieram no scan.</p></div>";
-  const list = G.dup.list.filter(x => !dupKind || x.k === dupKind);
+  const list = all.filter(x => !dupKind || x.k === dupKind);
   const row = x => {
     const i = groups.push(x.l) - 1;
     return `<li><p><b>${DUP[x.k][0]}${x.k !== 'same' && x.p ? `, ${Math.round(x.p * 100)}%` : ''}</b>${x.t ? ` <span>${esc(x.t)}</span>` : ''}${x.k === 'same' && x.l[0].tokens ? ` <span>~${nf(x.l[0].tokens)} tokens a menos sem a cópia</span>` : ''}</p>
   ${x.f ? x.f.map(p => `<button class="dn" data-file="${esc(p)}" data-of="${esc(G.owner.get(p).id)}">${esc(G.owner.get(p).name)}/${esc(rel(G.owner.get(p), p))}</button>`).join('') : x.l.map(n => `<button class="dn" data-doc="${esc(n.id)}">${esc(n.name)}</button>`).join('')}
   <div class="da">${/file|mcp/.test(x.k) ? '' : `<button data-cmp="${esc(x.l[0].id)}" data-with="${esc(x.l[1].id)}">Comparar</button>`}<button data-mark="${i}">Ver no mapa</button></div>${todo(having(`dup:${x.k}:${x.l.map(n => n.id).join()}`))}</li>`;
   };
-  return `<div class="det"><h2 class="sec">${pl(G.dup.n, "duplicidade", "duplicidades")}</h2><div class="fl" role="group" aria-label="Tipo de duplicidade">${[['', "Todas", G.dup.n], ...ks.map(k => [k, DUP[k][1], G.dup.list.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
+  return `<div class="det"><h2 class="sec">${pl(all.length, "duplicidade", "duplicidades")}</h2><div class="fl" role="group" aria-label="Tipo de duplicidade">${[['', "Todas", all.length], ...ks.map(k => [k, DUP[k][1], all.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
  <p class="meta">${dupKind ? DUP[dupKind][2] : "Toque em um nome para abrir o arquivo. Repetições dentro de um mesmo plugin não entram."}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">e mais ${nf(list.length - 200)}</p>` : ''}</div>`;
 };
 
@@ -4519,12 +4523,14 @@ const structure = () => {
     );
   return (G.struct = { broken, loops: loops(next), locked, orphan, reviewer });
 };
-const faults = () => {
-  const s = structure();
-  return s.broken.length + s.loops.length + s.locked.length + s.orphan.length + s.reviewer.length;
-};
+// the same lists, only with what touches the chosen scope
+const cracks = () =>
+  Object.fromEntries(
+    Object.entries(structure()).map(([k, l]) => [k, l.filter(x => touches([x].flat().filter(n => n.id)))]),
+  );
+const faults = () => Object.values(cracks()).flat().length;
 const structTab = () => {
-  const s = structure(),
+  const s = cracks(),
     out = [];
   if (s.broken.length)
     out.push(
@@ -4580,10 +4586,11 @@ const structTab = () => {
 };
 
 /* ---- Health ---- */
-const health = (ex = new Set()) => {
+// the summary passes the scope; the plans weigh the whole harness
+const health = (ex = new Set(), own = () => true) => {
   // each criterion loses points per finding, up to a cap; what the scan did not measure is left out
-  const N = G.main.filter(n => n.type !== 'core' && !n.off && !ex.has(n)),
-    left = l => l.filter(n => !ex.has(n)).length > 1,
+  const N = G.main.filter(n => n.type !== 'core' && !n.off && !ex.has(n) && own(n)),
+    left = l => l.some(own) && l.filter(n => !ex.has(n)).length > 1,
     sk = N.filter(n => /skill|agent|command/.test(n.type) && n.note !== 'subagent' && n.note !== 'missing'),
     tk = N.reduce((t, n) => t + n.tokens, 0),
     hk = N.filter(onTool)
@@ -4903,7 +4910,7 @@ const planTab = () => {
   return `${actionTab()}<div class="det">${
     out.length
       ? `<h2 class="sec">Recomendo remover</h2><p class="meta">Do maior para o menor ganho.</p>${outcome(ex)}<p class="meta">Resultado se você fizer ${out.length > 1 ? `${T("os", 'masculine')} ${out.length}` : "este"}. ${can() ? "Cada ação pode ser desfeita." : "Para aplicar daqui, abra o mapa no seu computador com --serve."}</p>${out.length > 1 ? "<button data-cutall>Simular todos</button>" : ''}
- <ul class="du">${out.map(x => `<li><p class="ti"><b>${esc(x.title)}</b>${x.tk ? `<b>−${nf(x.tk)} tokens</b>` : ''}</p><p><span>${esc(x.why)}${x.up > 0 ? ` +${x.up} na nota.` : x.tk ? '' : " Sem ganho de tokens nem de nota, só menos peças."}</span></p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
+ <ul class="du">${out.map(x => `<li><p class="ti"><b>${esc(x.title)}</b>${x.tk ? `<b>−${nf(x.tk)} tokens</b>` : ''}</p><p><span>${esc(x.why)}${x.up > 0 ? ` +${x.up} na nota.` : x.tk ? '' : " Sem ganho de tokens nem de nota, só menos peças."}</span></p><div class="da">${doBtns(x.u)}</div>${todo(tasks().filter(t => t.id === `cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
       : `<h2 class="sec">Recomendo remover</h2><p class="meta">Nada que eu recomende remover com os dados deste scan.</p>`
   }
  ${G.used ? '' : "<p class=\"meta\">Sem contagem de uso, o plano não aponta peças paradas. Escaneie com <code>--uso</code> para completar a lista.</p>"}</div>`;
@@ -5217,10 +5224,10 @@ const repoCard = () => {
 };
 
 /* ---- Risk ---- */
-const audits = () => {
+const audits = (own = inReach) => {
   const m = new Map();
   for (const n of G.main)
-    if (!n.off)
+    if (!n.off && own(n))
       for (const x of n.risks) {
         const k = x.level + x.text;
         (m.get(k) || m.set(k, { ...x, l: [] }).get(k)).l.push(n);
@@ -5329,7 +5336,7 @@ const tasks = () => {
     add = (id, list, say) => out.push({ id, list, say }),
     N = G.main.filter(n => n.type !== 'core' && !n.off),
     s = structure();
-  for (const x of audits()) add(`risk:${x.level}:${x.text}`, x.l, x.text);
+  for (const x of audits(() => true)) add(`risk:${x.level}:${x.text}`, x.l, x.text);
   for (const x of alarms())
     add(`news:${x.id}`, byId.has(x.id) ? [byId.get(x.id)] : [], `${TYPE[x.type]} ${x.name}`);
   for (const n of N) if (n.issues.length) add(`issue:${n.id}`, [n], n.issues.join('; '));
@@ -5371,8 +5378,9 @@ const tasks = () => {
     at = x => rank.indexOf(x.id.split(':')[0]);
   return (G.tasks = out.sort((a, b) => at(a) - at(b)));
 };
-// the problems of one or more kinds, such as "dup:same"; with a piece, only its own
-const having = (...kinds) => tasks().filter(x => kinds.some(k => x.id === k || x.id.startsWith(k + ':')));
+// the problems of one or more kinds in the chosen scope, such as "dup:same"; with a piece, only its own
+const having = (...kinds) =>
+  tasks().filter(x => (!reach || touches(x.list)) && kinds.some(k => x.id === k || x.id.startsWith(k + ':')));
 const inPlan = () => tasks().filter(x => picked.has(x.id));
 const todoRow = i => {
   const on = todos[i].every(x => picked.has(x.id));
@@ -5560,7 +5568,7 @@ const gauge = (h, note = '') =>
 /* ---- Summary: strong and weak points ---- */
 const CTX = 200000;
 let points = [];
-// the action plan problems that solve each weak point
+// the clean-up plan problems that solve each weak point
 const SOLVES = {
   cost: ['cost'],
   fix: ['issue'],
@@ -5580,15 +5588,15 @@ const rank = (n, m) =>
 const summary = () => {
   // each point comes from a fact in the scan; what the scan does not measure goes to "No data", not into the score
   points = [];
-  const N = G.main.filter(n => n.type !== 'core' && !n.off),
-    offs = G.main.filter(n => n.off && !n.hid),
+  const N = G.main.filter(n => n.type !== 'core' && !n.off && inReach(n)),
+    offs = G.main.filter(n => inReach(n) && n.off && !n.hid),
     good = [],
     bad = [],
     none = [],
     sum = (l, k) => l.reduce((t, n) => t + n[k], 0),
     pct = x =>
       x < 0.1 ? (x * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : Math.round(x * 100);
-  const hp = health(),
+  const hp = health(undefined, inReach),
     lose = k => hp.rows.find(x => x.k === k)?.lost || 0,
     add = (l, title, text, go, k) =>
       l.push([title, text, go, l === bad && k ? lose(k) : 0, l === bad ? k : '']),
@@ -5618,7 +5626,7 @@ const summary = () => {
         `${pct(own[2] / tk)}% dos tokens fixos vêm de ${own[1].length} peças deste grupo.`,
         { list: own[1].filter(n => n.tokens).sort((a, b) => b.tokens - a.tokens) },
       );
-  } else none.push("Custo fixo: o scan não trouxe tokens.");
+  } else if (!reach) none.push("Custo fixo: o scan não trouxe tokens.");
   const iss = N.filter(n => n.issues.length),
     ni = iss.reduce((t, n) => t + n.issues.length, 0);
   iss.length
@@ -5630,15 +5638,17 @@ const summary = () => {
         'fix',
       )
     : add(good, "Nenhuma declaração quebrada", "Todo MCP tem endereço e todo script de hook existe no disco.");
-  const twin = G.dup.same.length + G.dup.near.length;
+  const same = G.dup.same.filter(touches).length,
+    near = G.dup.near.filter(x => touches(x.slice(0, 2))).length,
+    twin = same + near;
   if (sk.some(n => n.hash))
     twin
       ? add(
           bad,
           pl(twin, "texto repetido ou parecido", "textos repetidos ou parecidos"),
           [
-            G.dup.same.length && pl(G.dup.same.length, "idêntico", T("idênticos", 'plural')),
-            G.dup.near.length && pl(G.dup.near.length, "par parecido", "pares parecidos"),
+            same && pl(same, "idêntico", T("idênticos", 'plural')),
+            near && pl(near, "par parecido", "pares parecidos"),
           ]
             .filter(Boolean)
             .join(" e ") + ". Elas disputam os mesmos pedidos.",
@@ -5675,7 +5685,7 @@ const summary = () => {
       { list: loud },
       'loud',
     );
-  const cl = (G.clash || []).filter(x => x.kind !== 'app' && x.kind !== 'synced');
+  const cl = clashes().filter(x => x.kind !== 'app' && x.kind !== 'synced');
   if (cl.length)
     add(
       bad,
@@ -5746,15 +5756,13 @@ const summary = () => {
       { list: offs },
     );
   const cfgs = N.filter(n => n.type === 'config' && /settings|\.json/.test(n.name) && n.paths.length);
-  if (!cfgs.length) none.push("Configurações: este scan não trouxe nenhum settings.json.");
+  if (!reach && !cfgs.length) none.push("Configurações: este scan não trouxe nenhum settings.json.");
   none.push(
     "Fora do alcance do scan: políticas da organização enviadas por MDM, memória guardada em claude.ai e o prompt interno de cada app.",
   );
   const used = sk.filter(n => n.type === 'skill' && n.uses).sort((a, b) => b.uses - a.uses);
   if (G.used) {
-    const idle = N.filter(
-      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app' && !n.uses,
-    );
+    const idle = unused(N);
     if (idle.length)
       add(
         bad,
@@ -5770,23 +5778,25 @@ const summary = () => {
   const hi = G.audit ? audits().filter(x => x.level === 'high') : [];
   if (hi.length)
     add(bad, pl(hi.length, "sinal de risco alto", "sinais de risco alto"), hi[0].text, { tab: 'risk' }, 'risk');
-  const st = structure(),
-    cracks = st.broken.length + st.loops.length + st.locked.length;
-  if (cracks)
+  const { broken, loops, locked } = cracks(),
+    errors = broken.length + loops.length + locked.length;
+  if (errors)
     add(
       bad,
-      pl(cracks, "delegação com erro", "delegações com erro"),
+      pl(errors, "delegação com erro", "delegações com erro"),
       "Chamadas ao que falta, ciclos ou peças que ninguém chama.",
       { tab: 'struct' },
       'struct',
     );
-  const odd = alarms().length;
+  const moved = alarms(),
+    here = reach && moved.map(x => byId.get(x.id)).filter(n => n && inReach(n)),
+    odd = (here || moved).length;
   if (odd)
     add(
       bad,
       pl(odd, "mudança para conferir", "mudanças para conferir"),
       "Hooks, MCPs ou peças de plugin mudaram fora deste mapa.",
-      { tab: 'diff' },
+      here ? { list: here } : { tab: 'diff' },
       'news',
     );
   // the biggest loss first; what costs no points goes last
@@ -5908,7 +5918,7 @@ const board = () => {
   $('tiles').innerHTML = $('wires').innerHTML = '';
   if (!onBoard()) return;
   alerts = [];
-  const h = health(),
+  const h = health(undefined, inReach),
     hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.count[reach], "peça", "peças")}${{ user: " do usuário", project: " do projeto" }[reach] ?? ''}</small><!--review--></button>`;
   const page = COLUMNS.map(
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,

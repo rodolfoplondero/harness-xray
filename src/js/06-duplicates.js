@@ -87,7 +87,6 @@ const dups = () => {
     desc,
     name,
     list,
-    n: list.length,
     ring: new Set([...same.flat(), ...near.flatMap(x => [x[0], x[1]])]),
   };
 };
@@ -113,12 +112,15 @@ const rival = n =>
       return `<h3>Name conflict</h3><p>${x.win ? `<b>${x.win === n.id ? 'This is the one that wins.' : 'This one is not used.'}</b> ` : ''}${esc(x.rule)}</p>${o.length ? `<div class="chips">${o.map(y => btn(y)).join('')}</div>` : ''}`;
     })
     .join('');
+const clashes = () => (G.clash || []).filter(x => touches(x.ids.map(i => byId.get(i))));
+const repeats = () => G.dup.list.filter(x => touches(x.l));
 const clashTab = () => {
+  const all = clashes();
   if (!G.clash)
     return '<div class="det"><p>This scan comes from an earlier version and has no conflicts. Scan again.</p></div>';
-  if (!G.clash.length)
+  if (!all.length)
     return `<div class="det"><p><b>No name conflicts.</b></p><p class="meta">${session && raw0 === session ? 'This session had no project open, so there are only user pieces.' : 'None of your pieces hides another.'}</p></div>`;
-  return `<div class="det"><h2 class="sec">${pl(G.clash.length, 'name conflict', 'name conflicts')}</h2><ul class="du">${G.clash
+  return `<div class="det"><h2 class="sec">${pl(all.length, 'name conflict', 'name conflicts')}</h2><ul class="du">${all
     .map(
       x =>
         `<li><p><b>${esc(x.name)}</b></p><p><span>${esc(x.rule)}</span></p>${x.ids
@@ -146,17 +148,18 @@ const DUP = {
 };
 let dupKind = '';
 const dupTab = () => {
-  const ks = Object.keys(DUP).filter(k => G.dup.list.some(x => x.k === k));
+  const all = repeats(),
+    ks = Object.keys(DUP).filter(k => all.some(x => x.k === k));
   if (!ks.includes(dupKind)) dupKind = '';
   if (!ks.length)
     return '<div class="det"><p><b>No duplicates found.</b></p><p class="meta">Only texts that came with the scan are compared.</p></div>';
-  const list = G.dup.list.filter(x => !dupKind || x.k === dupKind);
+  const list = all.filter(x => !dupKind || x.k === dupKind);
   const row = x => {
     const i = groups.push(x.l) - 1;
     return `<li><p><b>${DUP[x.k][0]}${x.k !== 'same' && x.p ? `, ${Math.round(x.p * 100)}%` : ''}</b>${x.t ? ` <span>${esc(x.t)}</span>` : ''}${x.k === 'same' && x.l[0].tokens ? ` <span>~${nf(x.l[0].tokens)} fewer tokens without the copy</span>` : ''}</p>
   ${x.f ? x.f.map(p => `<button class="dn" data-file="${esc(p)}" data-of="${esc(G.owner.get(p).id)}">${esc(G.owner.get(p).name)}/${esc(rel(G.owner.get(p), p))}</button>`).join('') : x.l.map(n => `<button class="dn" data-doc="${esc(n.id)}">${esc(n.name)}</button>`).join('')}
   <div class="da">${/file|mcp/.test(x.k) ? '' : `<button data-cmp="${esc(x.l[0].id)}" data-with="${esc(x.l[1].id)}">Compare</button>`}<button data-mark="${i}">Show on map</button></div>${todo(having(`dup:${x.k}:${x.l.map(n => n.id).join()}`))}</li>`;
   };
-  return `<div class="det"><h2 class="sec">${pl(G.dup.n, 'duplicate', 'duplicates')}</h2><div class="fl" role="group" aria-label="Kind of duplicate">${[['', 'All', G.dup.n], ...ks.map(k => [k, DUP[k][1], G.dup.list.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
+  return `<div class="det"><h2 class="sec">${pl(all.length, 'duplicate', 'duplicates')}</h2><div class="fl" role="group" aria-label="Kind of duplicate">${[['', 'All', all.length], ...ks.map(k => [k, DUP[k][1], all.filter(x => x.k === k).length])].map(([k, l, n]) => `<button data-dk="${k}" aria-pressed="${dupKind === k}">${l} ${n}</button>`).join('')}</div>
  <p class="meta">${dupKind ? DUP[dupKind][2] : 'Tap a name to open the file. Repeats inside one plugin are left out.'}</p><ul class="du">${list.slice(0, 200).map(row).join('')}</ul>${list.length > 200 ? `<p class="meta">and more: ${nf(list.length - 200)}</p>` : ''}</div>`;
 };

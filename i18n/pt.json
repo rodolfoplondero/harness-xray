@@ -974,7 +974,6 @@
   "User": "Usuário",
   "Project": "Projeto",
   "Scope": "Escopo",
-  "The scope filter applies to the map, the cards and the list of pieces. The score and the findings cover the whole harness.": "O filtro de escopo vale para o mapa, os cartões e a lista de peças. A nota e os achados são do harness inteiro.",
   "from the project": "do projeto",
   "from the user": "do usuário",
   "No piece in this scope.": "Nenhuma peça neste escopo.",
@@ -1088,5 +1087,6 @@
   "point": "ponto",
   "points": "pontos",
   "In Copilot, use": "No Copilot, use",
-  "history since": "histórico desde"
+  "history since": "histórico desde",
+  "The score and the findings follow the scope. The clean-up plan covers the whole harness.": "A nota e os achados seguem o escopo. O plano de limpeza vale para o harness inteiro."
 }

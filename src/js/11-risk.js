@@ -1,8 +1,8 @@
 /* ---- Risk ---- */
-const audits = () => {
+const audits = (own = inReach) => {
   const m = new Map();
   for (const n of G.main)
-    if (!n.off)
+    if (!n.off && own(n))
       for (const x of n.risks) {
         const k = x.level + x.text;
         (m.get(k) || m.set(k, { ...x, l: [] }).get(k)).l.push(n);
