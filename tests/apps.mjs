@@ -175,6 +175,48 @@ ok('no errors', !p.err.length, p.err);
   ok('scope: no errors', !page.err.length, page.err);
 }
 {
+  // the map gives the whole area to the pieces of the chosen scope, instead of only hiding the others
+  const page = await open('http://127.0.0.1:4794/', { reducedMotion: 'reduce' });
+  await page.evaluate(() => {
+    const arc = CanvasRenderingContext2D.prototype.arc;
+    window.drawn = new Set();
+    CanvasRenderingContext2D.prototype.arc = function (x, y, ...more) {
+      if (this.canvas.id === 'cv') window.drawn.add(`${x.toFixed(1)},${y.toFixed(1)}`);
+      return arc.call(this, x, y, ...more);
+    };
+  });
+  // where the circles are once the map is still
+  const places = async k => {
+    await page.click(`#bar [data-reach="${k}"]`);
+    // at rest, the page stops drawing
+    for (let tries = 0, moving = true; moving && tries < 40; tries++) {
+      await page.evaluate(() => window.drawn.clear());
+      await sleep(200);
+      moving = await page.evaluate(() => window.drawn.size > 0);
+    }
+    await page.click('#zr');
+    await sleep(200);
+    return page.evaluate(() => [...window.drawn]);
+  };
+  for (const shape of ['brain', 'wheel']) {
+    await page.click(`[data-shape=${shape}]`);
+    const every = await places('');
+    for (const k of ['user', 'project']) {
+      const now = await places(k);
+      const moved = now.filter(at => !every.includes(at));
+      ok(`scope: the ${shape} lays out the ${k} pieces again`, moved.length > now.length / 2, [
+        moved.length,
+        now.length,
+      ]);
+      await shot(page, `a-${shape}-${k}`);
+    }
+    const back = await places('');
+    ok(`scope: the ${shape} comes back the same`, back.sort().join() === every.sort().join());
+    await shot(page, `a-${shape}-all`);
+  }
+  ok('scope: layout without errors', !page.err.length, page.err);
+}
+{
   // the score, the weak points and the findings follow the scope; the clean-up plan doesn't
   const page = await open('http://127.0.0.1:4794/');
   const text = () => page.textContent('#side');

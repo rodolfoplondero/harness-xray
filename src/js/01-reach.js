@@ -57,6 +57,7 @@ const reachTabs = () =>
   reachUseful() ? `<div class="fl ap" role="group" aria-label="Scope">${reachKeys()}</div>` : '';
 const pickReach = k => {
   reach = k;
+  arrange();
   lit0 = '';
   bar();
   board();
