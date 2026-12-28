@@ -11,21 +11,21 @@
   color-scheme: light dark;
   --bg: light-dark(#fff, #191213);
   --ink: light-dark(#2a1518, #f7e9e4);
-  --soft: light-dark(#6d5054, #c3a9a6);
-  --line: light-dark(#e6d5d2, #46312f);
-  --hot: light-dark(#c8102e, #ff5a67);
-  --field: light-dark(#fbe4de, #2a1c1c);
-  --frontal: light-dark(#f5aea2, #7d3a35);
-  --parietal: light-dark(#f7d57e, #75571a);
-  --temporal: light-dark(#9fd0c4, #245a50);
-  --occipital: light-dark(#b9b4e0, #4a437c);
-  --cerebellum: light-dark(#a9cdea, #28516f);
-  --brainstem: light-dark(#d9c8b4, #5d4c3b);
-  --callosum: light-dark(#e9b7d3, #6d3f59);
-  --thalamus: light-dark(#c6d38f, #4d5a26);
-  --amygdala: light-dark(#f3b27a, #7a4a1e);
-  --off: light-dark(#969293, #6f6a6b);
-  --off-text: light-dark(#6e6a6b, #a29d9e);
+  --soft: light-dark(#6d5054, #cdb6b3);
+  --line: light-dark(#e6d5d2, #5c4543);
+  --hot: light-dark(#c8102e, #ff6b76);
+  --field: light-dark(#fbe4de, #352626);
+  --frontal: light-dark(#f5aea2, #6d322e);
+  --parietal: light-dark(#f7d57e, #664c17);
+  --temporal: light-dark(#9fd0c4, #1f4e46);
+  --occipital: light-dark(#b9b4e0, #403a6c);
+  --cerebellum: light-dark(#a9cdea, #234661);
+  --brainstem: light-dark(#d9c8b4, #514233);
+  --callosum: light-dark(#e9b7d3, #5f374d);
+  --thalamus: light-dark(#c6d38f, #434e21);
+  --amygdala: light-dark(#f3b27a, #6a401a);
+  --off: light-dark(#969293, #8f898a);
+  --off-text: light-dark(#6e6a6b, #c2bcbd);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -604,10 +604,17 @@ button:hover {
   border-color: var(--hot);
   color: var(--bg);
 }
+#theme {
+  width: 46px;
+  margin-left: auto;
+  padding: 0;
+}
+#theme .ic {
+  margin: 0;
+}
 .vw {
   display: flex;
   gap: 4px;
-  margin-left: auto;
 }
 .vw button {
   border-radius: 12px;
@@ -883,18 +890,20 @@ button:hover {
   justify-items: center;
   padding: 14px;
   border: 0;
-  background: var(--ink);
-  color: var(--bg);
+  /* in the dark, a large light card would glare */
+  background: light-dark(var(--ink), var(--field));
+  color: light-dark(var(--bg), var(--ink));
   line-height: 1.25;
 }
 .hub:hover {
-  background: color-mix(in srgb, var(--ink) 85%, var(--bg));
+  background: light-dark(color-mix(in srgb, var(--ink) 85%, var(--bg)), var(--line));
 }
 .hub em {
   margin-top: 8px;
   padding: 3px 12px;
   border-radius: 12px;
   background: var(--hot);
+  color: var(--bg);
   font-style: normal;
   font-size: 15px;
 }
@@ -1758,11 +1767,13 @@ button:has(.ic.off) {
   padding-top: 10px;
 }
 </style>
+<script>try{localStorage['harness-theme']&&(document.documentElement.dataset.theme=localStorage['harness-theme'])}catch{}</script>
 </head>
 <body>
 <header class="top">
   <div><h1>harness-xray</h1><p id="sub"></p></div>
   <input id="q" type="search" placeholder="Buscar por nome, texto ou caminho" aria-label="Buscar nó">
+  <button id="theme" aria-label="Tema escuro" title="Tema escuro"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <div class="vw" role="group" aria-label="Modo de exibição"><button data-v="list" aria-pressed="true">Lista</button><button data-v="map" aria-pressed="false">Mapa</button><button data-v="cards" aria-pressed="false">Cartões</button></div>
 </header>
 <main id="main" data-view="list">
@@ -6976,13 +6987,30 @@ const size = () => {
   cv.height = H * dpr;
   fit(1);
 };
-colors();
 size();
 const ro = new ResizeObserver(size);
 ro.observe(cv);
-const mo = new MutationObserver(colors);
-mo.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change', colors);
+/* ---- Theme: follows the system until the person picks the other one ---- */
+const night = matchMedia('(prefers-color-scheme:dark)'),
+  isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : night.matches),
+  themed = () => {
+    $('theme').setAttribute('aria-pressed', isDark());
+    colors();
+  };
+$('theme').onclick = () => {
+  const dark = !isDark(),
+    theme = dark ? 'dark' : 'light';
+  try {
+    // back to the system's theme: forget the choice
+    if (dark === night.matches) localStorage.removeItem('harness-theme');
+    else localStorage.setItem('harness-theme', theme);
+  } catch {}
+  if (dark === night.matches) delete root.dataset.theme;
+  else root.dataset.theme = theme;
+};
+new MutationObserver(themed).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+night.addEventListener('change', themed);
+themed();
 document.fonts?.ready.then(() => {
   widths.clear();
   wake();

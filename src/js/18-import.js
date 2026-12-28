@@ -93,13 +93,30 @@ const size = () => {
   cv.height = H * dpr;
   fit(1);
 };
-colors();
 size();
 const ro = new ResizeObserver(size);
 ro.observe(cv);
-const mo = new MutationObserver(colors);
-mo.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change', colors);
+/* ---- Theme: follows the system until the person picks the other one ---- */
+const night = matchMedia('(prefers-color-scheme:dark)'),
+  isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : night.matches),
+  themed = () => {
+    $('theme').setAttribute('aria-pressed', isDark());
+    colors();
+  };
+$('theme').onclick = () => {
+  const dark = !isDark(),
+    theme = dark ? 'dark' : 'light';
+  try {
+    // back to the system's theme: forget the choice
+    if (dark === night.matches) localStorage.removeItem('harness-theme');
+    else localStorage.setItem('harness-theme', theme);
+  } catch {}
+  if (dark === night.matches) delete root.dataset.theme;
+  else root.dataset.theme = theme;
+};
+new MutationObserver(themed).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+night.addEventListener('change', themed);
+themed();
 document.fonts?.ready.then(() => {
   widths.clear();
   wake();
