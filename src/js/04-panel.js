@@ -179,7 +179,7 @@ const panel = () => {
   ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
   ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'file' ? `<p class="meta">${NOTE.file}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
-    const l = hits ? [...hits] : G.nodes.filter(n => inReach(n) && n.lobe === lobeSel);
+    const l = hits ? [...hits] : G.nodes.filter(n => inView(n) && n.lobe === lobeSel);
     l.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
     s.innerHTML = `<div class="det"><button id="back">All areas</button><h2>${hits ? `${l.length} ${l.length === 1 ? 'result' : 'results'}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
       l
@@ -206,7 +206,7 @@ const panel = () => {
     if (tab !== 'diag') s.querySelector(`#sec-${tab}`)?.scrollIntoView();
   } else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
-    const q = k => G.nodes.filter(n => inReach(n) && n.lobe === k).length,
+    const q = k => G.nodes.filter(n => inView(n) && n.lobe === k).length,
       m = Math.max(1, ...Object.keys(LOBES).map(q));
     s.innerHTML =
       tabs() +
@@ -267,7 +267,7 @@ const tabs = () => {
               ['repo', 'Repository'],
             ])
           : '') +
-    (up === 'areas' ? reachTabs() : '')
+    (up === 'areas' ? reachTabs() + offTabs() : '')
   );
 };
 const nf = x => x.toLocaleString('en-US'),
@@ -277,9 +277,9 @@ const group = (label, body, active, more = '') =>
   `<div class="grp${active ? ' lim' : ''}${more}" role="group" aria-label="${label}"><small>${label}</small>${body}</div>`;
 const PROJECT_KEY = '<small><i class="key pj"></i>from the project</small>';
 const legend = () =>
-  (G.nodes.some(n => inReach(n) && n.issues.length) ? '<small><i class="key"></i>broken</small>' : '') +
+  (G.nodes.some(n => inView(n) && n.issues.length) ? '<small><i class="key"></i>broken</small>' : '') +
   (touches([...G.dup.ring]) ? '<small><i class="key dup"></i>duplicate or similar</small>' : '') +
-  (G.nodes.some(n => inReach(n) && n.off) ? '<small><i class="key off"></i>disabled</small>' : '') +
+  (G.nodes.some(n => inView(n) && n.off) ? '<small><i class="key off"></i>disabled</small>' : '') +
   (G.mixed ? PROJECT_KEY : '');
 const kindMenu = ks => {
   const count = k =>
@@ -303,17 +303,19 @@ const periodMenu = () => {
 };
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k)),
+    hidden = hideOff && offUseful(),
     box = $('bar'),
     held = box.contains(document.activeElement) && document.activeElement;
   if (!ks.includes(kind)) kind = ''; // the chosen app may have no connection of this kind
   box.innerHTML =
     appBar() +
     reachBar() +
+    offBar() +
     group('Connections', kindMenu(ks), kind, ' kx') +
     (G.dated ? group('Use', periodMenu()) : '') +
     // the cards don't use the connection filter, so there it is not a reason to clear
-    (app || reach || kind
-      ? `<button data-clear${app || reach ? '' : ' class="kx"'}>Clear filters</button>`
+    (app || reach || kind || hidden
+      ? `<button data-clear${app || reach || hidden ? '' : ' class="kx"'}>Clear filters</button>`
       : '');
   $('legend').innerHTML = legend();
   $('fresh').hidden = !live || !!G.repo;
@@ -330,7 +332,9 @@ $('bar').onclick = e => {
   if (!b) return;
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
+  if ('off' in b.dataset) return pickOff(b.dataset.off);
   app = reach = kind = '';
+  setHideOff(false);
   build(raw0, true);
 };
 const pickKind = k => {
