@@ -82,6 +82,7 @@ const tile = k => {
   }</div></section>`;
 };
 const board = () => {
+  $('legend2').innerHTML = G.mixed ? PROJECT_KEY : '';
   $('tiles').innerHTML = $('wires').innerHTML = '';
   if (!onBoard()) return;
   alerts = [];
