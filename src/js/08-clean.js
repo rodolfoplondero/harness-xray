@@ -249,7 +249,8 @@ const png = () =>
   new File([Uint8Array.from(atob(M.src.split(',')[1]), x => x.charCodeAt())], 'harness.png', {
     type: 'image/png',
   });
-let armed = '';
+let armed = '',
+  disarm = 0;
 const apply = async (u, b) => {
   const a = act1(u);
   if (armed !== u.id) {
@@ -257,7 +258,7 @@ const apply = async (u, b) => {
     const t = b.textContent;
     b.textContent = a.k === 'del' ? 'Move to trash?' : 'Confirm?';
     b.classList.add('pri');
-    setTimeout(() => {
+    disarm = setTimeout(() => {
       if (armed === u.id) armed = '';
       if (b.isConnected) {
         b.textContent = t;
@@ -267,7 +268,10 @@ const apply = async (u, b) => {
     return;
   }
   armed = '';
+  clearTimeout(disarm);
   b.disabled = true;
+  b.setAttribute('aria-busy', true);
+  b.textContent = { del: 'Deleting…', off: 'Disabling…', on: 'Enabling…' }[a.k];
   try {
     let j;
     if (a.k !== 'del') j = await call('plugins', { set: { [u.key]: a.k === 'on' } });
@@ -290,6 +294,9 @@ const apply = async (u, b) => {
   } catch (e) {
     toast(e.message);
     b.disabled = false;
+    b.removeAttribute('aria-busy');
+    b.classList.remove('pri');
+    b.textContent = a.label;
   }
 };
 const done = (x, id) =>

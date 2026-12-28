@@ -708,6 +708,21 @@ button:hover {
 .det .acts {
   margin: 12px 0;
 }
+[aria-busy='true'] {
+  cursor: progress;
+}
+[aria-busy='true']::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2px solid;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: sweep 0.8s linear infinite;
+}
 .pri {
   background: var(--ink);
   color: var(--bg);
@@ -5212,7 +5227,8 @@ const png = () =>
   new File([Uint8Array.from(atob(M.src.split(',')[1]), x => x.charCodeAt())], 'harness.png', {
     type: 'image/png',
   });
-let armed = '';
+let armed = '',
+  disarm = 0;
 const apply = async (u, b) => {
   const a = act1(u);
   if (armed !== u.id) {
@@ -5220,7 +5236,7 @@ const apply = async (u, b) => {
     const t = b.textContent;
     b.textContent = a.k === 'del' ? "Mover para a lixeira?" : "Confirmar?";
     b.classList.add('pri');
-    setTimeout(() => {
+    disarm = setTimeout(() => {
       if (armed === u.id) armed = '';
       if (b.isConnected) {
         b.textContent = t;
@@ -5230,7 +5246,10 @@ const apply = async (u, b) => {
     return;
   }
   armed = '';
+  clearTimeout(disarm);
   b.disabled = true;
+  b.setAttribute('aria-busy', true);
+  b.textContent = { del: "Excluindo…", off: "Desativando…", on: "Ativando…" }[a.k];
   try {
     let j;
     if (a.k !== 'del') j = await call('plugins', { set: { [u.key]: a.k === 'on' } });
@@ -5253,6 +5272,9 @@ const apply = async (u, b) => {
   } catch (e) {
     toast(e.message);
     b.disabled = false;
+    b.removeAttribute('aria-busy');
+    b.classList.remove('pri');
+    b.textContent = a.label;
   }
 };
 const done = (x, id) =>

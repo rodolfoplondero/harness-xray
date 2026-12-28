@@ -443,12 +443,37 @@ ok('disabled one is marked', /disabled/.test(await p.textContent('#side .hd')));
   ok('piece: says it applies to the plugin', /apply to all of off/.test(await side()), await side());
   await enable.click();
   ok('piece: enabling asks first', enabled() === false);
+  // the answer is held back: the button shows that it is working, even past the time the question lasts
+  let answer;
+  const held = new Promise(done => (answer = done));
+  await p.route('**/plugins', async r => (await held, r.continue()));
   await enable.click();
+  await sleep(4300);
+  ok(
+    'piece: shows that it is working',
+    (await enable.textContent()) === 'Enabling…' &&
+      (await enable.isDisabled()) &&
+      (await enable.getAttribute('aria-busy')) === 'true',
+    await enable.textContent(),
+  );
+  await shot(p, 's-busy');
+  answer();
   await p.waitForSelector('#toast button:visible');
   ok('piece: enabled', enabled() === true && /off enabled/.test(await p.textContent('#toast')));
+  await p.unroute('**/plugins');
   await p.click('#toast button');
   await sleep(900);
   ok('piece: enabling can be undone', enabled() === false);
+  // a refusal gives the button back
+  await p.route('**/plugins', r => r.fulfill({ status: 403, json: { error: 'Refused' } }));
+  await enable.click();
+  await enable.click();
+  await sleep(300);
+  ok(
+    'piece: a refusal gives the button back',
+    (await enable.textContent()) === 'Enable now' && (await enable.isEnabled()),
+  );
+  await p.unroute('**/plugins');
   await p.fill('#q', 'idle');
   await p.locator('#side .chips button').filter({ hasText: /^idle/ }).first().click();
   ok(

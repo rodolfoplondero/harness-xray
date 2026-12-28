@@ -699,6 +699,21 @@ button:hover {
 .det .acts {
   margin: 12px 0;
 }
+[aria-busy='true'] {
+  cursor: progress;
+}
+[aria-busy='true']::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2px solid;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: sweep 0.8s linear infinite;
+}
 .pri {
   background: var(--ink);
   color: var(--bg);
