@@ -50,13 +50,13 @@ O mapa acha sozinho os agentes da sua máquina e do projeto. Não precisa do Cla
 
 | Agente | O que entra no mapa | O que fica de fora |
 | --- | --- | --- |
-| Claude Code | `npx skills add rodolfoplondero/harness-xray -g -a claude-code`, ou copie a pasta (abaixo) | `/harness-xray pt`, ou peça | Ainda não conferido |
-| Codex | `npx skills add rodolfoplondero/harness-xray -g -a codex` | peça | Ainda não conferido |
+| Claude Code | Tudo o que está abaixo, mais o uso, pelos transcripts | Políticas por MDM, memória do claude.ai |
+| Codex | Instruções, skills, agentes, plugins, MCPs, hooks, regras, sandbox | Uso |
 | GitHub Copilot | Instruções, prompts, skills, agentes, plugins, MCPs, hooks, aprovações | Uso, configurações da organização |
 | Cursor | Regras, `AGENTS.md`, skills, subagentes, comandos, MCPs, hooks, plugins locais | Regras salvas no app, plugins do marketplace, permissões, o que está ligado ou desligado |
 | Gemini CLI | `GEMINI.md`, skills, subagentes, comandos, extensões, MCPs, hooks, políticas, modo de aprovação | Configuração do sistema, arquivos importados pelo `GEMINI.md`, extensões desligadas por pasta |
 | OpenCode | `AGENTS.md`, `instructions`, skills, agentes, comandos, plugins, MCPs, permissões, nos formatos das versões 1 e 2 | Configuração remota, `skills` de outras pastas ou URLs |
-| Devin/Windsurf | `npx skills add rodolfoplondero/harness-xray -g -a windsurf` | peça | Ainda não conferido |
+| Devin/Windsurf | Regras, skills, subagentes, workflows, MCPs, hooks, permissões, em `.devin` e `.windsurf` | Plugins e configurações do Devin Cloud |
 | Cline | Regras, skills, workflows, hooks, agentes, plugins, MCPs e o que eles aprovam sozinhos | Configurações e regras ligadas ou desligadas no app |
 | Qualquer outro | `AGENTS.md` e `.agents/skills`, mais skills, agentes, comandos, regras, MCPs e hooks na pasta oculta do próprio agente, quando seguem os formatos comuns | Formatos próprios, tools embutidas |
 
