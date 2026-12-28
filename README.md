@@ -71,7 +71,7 @@ A new agent is one entry in the `AGENTS` table of `src/scan_harness.py`, with no
 - **Every agent on one map**: filter by app. The score, costs and findings are always for one app. Files that several apps read show up once.
 - **Cards**: the same harness as a floor plan, with one card per area: total, most used pieces, what to review and which areas it links to.
 - **Dark theme**: the page follows your system. The button in the header switches between light and dark and remembers your choice.
-- **Role sheet**: what each skill or agent does, when it steps in and when it stays out, taken from its own file. Anything the file leaves out shows as "Not stated". The split is keyword-based.
+- **Role sheet**: what each skill or agent does, when it steps in and when it stays out, taken from its own file. Anything the file leaves out shows as "Not stated". The split is keyword-based. At the top are the actions for that piece: delete, disable, enable again or simulate its removal.
 - **Agents**: a gallery with one robot per agent. The accessory shows the subject and glasses mark the reviewers.
 - **How it interacts**: opening a piece shows the original passage behind each connection, both ways. Tap a passage to open the full text there.
 - **Radar**: sweeps the screen while the map is being generated or updated.

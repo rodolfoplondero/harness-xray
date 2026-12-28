@@ -8,6 +8,7 @@ The main changes in each version. Versions follow [Semantic Versioning](https://
 - New layout: one bar at the top with four tabs, and the filters under the map.
 - Every problem in one list. Open one to see its pieces on the map and the instruction for the agent.
 - The same problems as a table, with what each correction brings in score and tokens.
+- Each piece shows at the top what can be done with it: delete, disable, enable again or simulate its removal.
 - The plan stays at the foot of the page, with its gain and a button to copy the prompt.
 
 ## [1.0.0](https://github.com/rodolfoplondero/harness-xray/releases/tag/v1.0.0) - 2026-12-28

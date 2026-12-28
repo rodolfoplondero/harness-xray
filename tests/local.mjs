@@ -435,6 +435,29 @@ await p.click('#zr');
 await p.fill('#q', 'sleeper');
 await p.locator('#side .chips button').first().click();
 ok('disabled one is marked', /disabled/.test(await p.textContent('#side .hd')));
+{
+  // the actions of a piece act on its whole plugin, ask first and can be undone
+  const enabled = () => cfg().enabledPlugins['off@m'];
+  const enable = p.locator('#side .acts [data-apply]').first();
+  ok('piece: a disabled plugin can be enabled', (await enable.textContent()) === 'Enable now');
+  ok('piece: says it applies to the plugin', /apply to all of off/.test(await side()), await side());
+  await enable.click();
+  ok('piece: enabling asks first', enabled() === false);
+  await enable.click();
+  await p.waitForSelector('#toast button:visible');
+  ok('piece: enabled', enabled() === true && /off enabled/.test(await p.textContent('#toast')));
+  await p.click('#toast button');
+  await sleep(900);
+  ok('piece: enabling can be undone', enabled() === false);
+  await p.fill('#q', 'idle');
+  await p.locator('#side .chips button').filter({ hasText: /^idle/ }).first().click();
+  ok(
+    'piece: its own file can be deleted',
+    (await p.locator('#side .acts [data-apply]').first().textContent()) === 'Delete now',
+  );
+  await p.fill('#q', 'sleeper');
+  await p.locator('#side .chips button').first().click();
+}
 await p.locator('.how summary').click();
 ok('how to turn it back on', /claude plugin enable off@m/.test(await p.textContent('.how')));
 ok('disabled one interacts with nothing but its plugin', (await p.locator('.ixs button').count()) === 1);

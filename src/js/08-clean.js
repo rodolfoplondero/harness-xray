@@ -31,7 +31,9 @@ const act1 = u => {
   // what can be done with the piece: disable, delete or only advise
   if (u.type === 'plugin')
     return u.key
-      ? { k: 'off', label: 'Disable now', cmd: `claude plugin disable ${u.key}` }
+      ? u.off
+        ? { k: 'on', label: 'Enable now', cmd: `claude plugin enable ${u.key}` }
+        : { k: 'off', label: 'Disable now', cmd: `claude plugin disable ${u.key}` }
       : { k: 'how', label: 'How to remove' };
   if (u.type === 'mcp')
     return u.paths.length && !owner(u) && u.apps.includes('claude')
@@ -45,6 +47,24 @@ const can = () => live && G.token && !G.readonly;
 const doBtns = u => {
   const a = act1(u);
   return `<button data-cut="${esc(u.id)}" aria-pressed="${cut.has(u.id)}">${cut.has(u.id) ? 'Remove from simulation' : 'Simulate'}</button>${can() && /off|del/.test(a.k) ? `<button data-apply="${esc(u.id)}">${a.label}</button>` : a.cmd ? `<button data-cp="${esc(a.cmd)}">Copy command</button>` : `<button data-id="${esc(u.id)}">How to remove</button>`}`;
+};
+// at the top of each piece: what can be done with it right now
+const pieceActs = n => {
+  const u = n.type !== 'core' && !G.repo && unit(n);
+  if (!u) return '';
+  const a = act1(u),
+    now =
+      can() && /on|off|del/.test(a.k)
+        ? `<button data-apply="${esc(u.id)}">${a.label}</button>`
+        : a.cmd
+          ? `<button data-cp="${esc(a.cmd)}">Copy command</button>`
+          : '',
+    sim = u.off
+      ? ''
+      : `<button data-cut="${esc(u.id)}" aria-pressed="${cut.has(u.id)}">${cut.has(u.id) ? 'Remove from simulation' : 'Simulate removal'}</button>`;
+  return now + sim
+    ? `<div class="acts">${now}${sim}</div>${u === n ? '' : `<p class="meta">They apply to all of ${esc(u.name)}, not just to this piece.</p>`}`
+    : '';
 };
 const outcome = ex => {
   const a = health(),
@@ -250,7 +270,7 @@ const apply = async (u, b) => {
   b.disabled = true;
   try {
     let j;
-    if (a.k === 'off') j = await call('plugins', { set: { [u.key]: false } });
+    if (a.k !== 'del') j = await call('plugins', { set: { [u.key]: a.k === 'on' } });
     else {
       const p = u.paths[0],
         f = await call('file?path=' + encodeURIComponent(p));
@@ -260,9 +280,11 @@ const apply = async (u, b) => {
     cut.delete(u.id);
     await sync();
     done(
-      a.k === 'off'
-        ? `${u.name} disabled. It applies from the next session.`
-        : `${u.called} went to the trash.`,
+      a.k === 'del'
+        ? `${u.called} went to the trash.`
+        : a.k === 'on'
+          ? `${u.name} enabled. It applies from the next session.`
+          : `${u.name} disabled. It applies from the next session.`,
       j.id,
     );
   } catch (e) {

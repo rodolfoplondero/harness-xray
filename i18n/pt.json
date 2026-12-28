@@ -145,7 +145,6 @@
   "Risk": "Risco",
   "Remove from simulation": "Tirar da simulação",
   "Simulate removal": "Simular remoção",
-  "Simulate without": "Simular sem",
   "Files (": "Arquivos (",
   "Files": "Arquivos",
   "Folder": "Pasta",
@@ -1105,5 +1104,9 @@
   "Tokens": "Tokens",
   "In the plan:": "No plano:",
   "What each correction brings by itself, at most. The last row counts the whole plan.": "O que cada correção rende sozinha, no máximo. A última linha conta o plano inteiro.",
-  "More filters": "Mais filtros"
+  "More filters": "Mais filtros",
+  "Enable now": "Ativar agora",
+  "They apply to all of": "Valem para",
+  ", not just to this piece.": " por inteiro, não só para esta peça.",
+  "enabled. It applies from the next session.": "ativado. Vale nas próximas sessões."
 }

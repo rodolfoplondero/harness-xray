@@ -4094,9 +4094,9 @@ const panel = () => {
       .join('');
     s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'summary' ? 'Back' : 'Close'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Read and edit' : sel.body || sel.front ? 'Read in full' : 'Open'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Map</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problem:</b> ${esc(x)}</p>`).join('')}
+  ${pieceActs(sel)}
   ${todo(tasks().filter(x => x.list.includes(sel) && x.id !== 'cost'))}
   ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Description</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risk</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
-  ${sel.type !== 'core' && !G.repo && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Remove from simulation' : unit(sel) === sel ? 'Simulate removal' : `Simulate without ${esc(unit(sel).name)}`}</button></div>` : ''}
   ${sel.paths.length > 2 ? `<details><summary>Files (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Files' : sel.type === 'plugin' ? 'Folder' : 'File'}</h3>${files}`}
   ${sel.files.length ? `<details><summary>Other files (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
   ${NOTE[sel.note] && sel.note !== 'file' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memory' && !sel.body ? " The text didn't come with this scan." : ''}</p>` : ''}
@@ -4994,7 +4994,9 @@ const act1 = u => {
   // what can be done with the piece: disable, delete or only advise
   if (u.type === 'plugin')
     return u.key
-      ? { k: 'off', label: 'Disable now', cmd: `claude plugin disable ${u.key}` }
+      ? u.off
+        ? { k: 'on', label: 'Enable now', cmd: `claude plugin enable ${u.key}` }
+        : { k: 'off', label: 'Disable now', cmd: `claude plugin disable ${u.key}` }
       : { k: 'how', label: 'How to remove' };
   if (u.type === 'mcp')
     return u.paths.length && !owner(u) && u.apps.includes('claude')
@@ -5008,6 +5010,24 @@ const can = () => live && G.token && !G.readonly;
 const doBtns = u => {
   const a = act1(u);
   return `<button data-cut="${esc(u.id)}" aria-pressed="${cut.has(u.id)}">${cut.has(u.id) ? 'Remove from simulation' : 'Simulate'}</button>${can() && /off|del/.test(a.k) ? `<button data-apply="${esc(u.id)}">${a.label}</button>` : a.cmd ? `<button data-cp="${esc(a.cmd)}">Copy command</button>` : `<button data-id="${esc(u.id)}">How to remove</button>`}`;
+};
+// at the top of each piece: what can be done with it right now
+const pieceActs = n => {
+  const u = n.type !== 'core' && !G.repo && unit(n);
+  if (!u) return '';
+  const a = act1(u),
+    now =
+      can() && /on|off|del/.test(a.k)
+        ? `<button data-apply="${esc(u.id)}">${a.label}</button>`
+        : a.cmd
+          ? `<button data-cp="${esc(a.cmd)}">Copy command</button>`
+          : '',
+    sim = u.off
+      ? ''
+      : `<button data-cut="${esc(u.id)}" aria-pressed="${cut.has(u.id)}">${cut.has(u.id) ? 'Remove from simulation' : 'Simulate removal'}</button>`;
+  return now + sim
+    ? `<div class="acts">${now}${sim}</div>${u === n ? '' : `<p class="meta">They apply to all of ${esc(u.name)}, not just to this piece.</p>`}`
+    : '';
 };
 const outcome = ex => {
   const a = health(),
@@ -5213,7 +5233,7 @@ const apply = async (u, b) => {
   b.disabled = true;
   try {
     let j;
-    if (a.k === 'off') j = await call('plugins', { set: { [u.key]: false } });
+    if (a.k !== 'del') j = await call('plugins', { set: { [u.key]: a.k === 'on' } });
     else {
       const p = u.paths[0],
         f = await call('file?path=' + encodeURIComponent(p));
@@ -5223,9 +5243,11 @@ const apply = async (u, b) => {
     cut.delete(u.id);
     await sync();
     done(
-      a.k === 'off'
-        ? `${u.name} disabled. It applies from the next session.`
-        : `${u.called} went to the trash.`,
+      a.k === 'del'
+        ? `${u.called} went to the trash.`
+        : a.k === 'on'
+          ? `${u.name} enabled. It applies from the next session.`
+          : `${u.name} disabled. It applies from the next session.`,
       j.id,
     );
   } catch (e) {
