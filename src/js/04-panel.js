@@ -141,6 +141,7 @@ const how = n => {
 const panel = () => {
   const s = $('side');
   todos = [];
+  groups = [];
   s.classList.toggle('open', !!(sel || hits || lobeSel || look));
   if (sel) {
     const all =
@@ -191,9 +192,7 @@ const panel = () => {
   else if (tab === 'summary') s.innerHTML = tabs() + repoCard() + summary();
   else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
-  else if (tab === 'dup') s.innerHTML = tabs() + dupTab();
-  else if (tab === 'risk') s.innerHTML = tabs() + riskTab();
-  else if (tab === 'plan') s.innerHTML = tabs() + planTab();
+  else if (tab === 'plan' || tab === 'action') s.innerHTML = tabs() + planTab();
   else if (tab === 'cost') s.innerHTML = tabs() + costTab();
   else if (tab === 'sim') s.innerHTML = tabs() + simTab();
   else if (tab === 'profiles') s.innerHTML = tabs() + profTab();
@@ -202,11 +201,10 @@ const panel = () => {
     $('pq').value = asked;
     ask();
   } else if (tab === 'repo') s.innerHTML = tabs() + repoTab();
-  else if (tab === 'struct') s.innerHTML = tabs() + structTab();
-  else if (tab === 'names') s.innerHTML = tabs() + clashTab();
-  else if (tab === 'action') s.innerHTML = tabs() + actionTab();
-  else if (tab === 'diag') s.innerHTML = tabs() + diag();
-  else if (tab === 'diff') s.innerHTML = tabs() + diff();
+  else if (UNDER[tab] === 'diag' || tab === 'diag') {
+    s.innerHTML = tabs() + diag();
+    if (tab !== 'diag') s.querySelector(`#sec-${tab}`)?.scrollIntoView();
+  } else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
     const q = k => G.nodes.filter(n => inReach(n) && n.lobe === k).length,
       m = Math.max(1, ...Object.keys(LOBES).map(q));
@@ -215,7 +213,7 @@ const panel = () => {
       Object.entries(LOBES)
         .map(
           ([k, l]) =>
-            `<button class="lrow" data-lobe="${k}"><span><b>${l.what}</b><b>${q(k)}</b></span><i style="width:${Math.max(2, (q(k) / m) * 100)}%;background:var(--${k})"></i><small>${l.name} ${l.why}</small></button>`,
+            `<button class="lrow" data-lobe="${k}"><span><b>${l.what}</b><b>${q(k)}</b></span><i style="width:${Math.max(2, (q(k) / m) * 100)}%;background:var(--${k})"></i></button>`,
         )
         .join('');
   }
@@ -231,7 +229,7 @@ const UNDER = {
   dup: 'diag',
   names: 'diag',
   struct: 'diag',
-  action: 'diag',
+  action: 'plan',
   repo: 'prompt',
 }; // lists that live inside another tab
 const seg = l =>
@@ -243,7 +241,7 @@ const tabs = () => {
       ['summary', 'Summary'],
       ['areas', 'Pieces'],
       ['diag', 'Diagnosis'],
-      ['plan', 'Clean up'],
+      ['plan', planLabel()],
       ['prompt', 'Test'],
       ['diff', alarms().length ? `Compare ${alarms().length}` : 'Compare'],
     ]
@@ -263,21 +261,12 @@ const tabs = () => {
             ['cost', 'Cost and use'],
             ['sim', `Simulate${cut.size ? ` ${cut.size}` : ''}`],
           ])
-        : up === 'diag'
+        : up === 'prompt'
           ? seg([
-              ['diag', 'Findings'],
-              ['action', planLabel()],
-              ['struct', `Structure ${faults()}`],
-              ['dup', `Duplicates ${G.dup.n}`],
-              ...(G.clash ? [['names', `Conflicts ${G.clash.length}`]] : []),
-              ...(G.audit ? [['risk', `Risk ${audits().length}`]] : []),
+              ['prompt', 'Request'],
+              ['repo', 'Repository'],
             ])
-          : up === 'prompt'
-            ? seg([
-                ['prompt', 'Request'],
-                ['repo', 'Repository'],
-              ])
-            : '') +
+          : '') +
     (up === 'areas' ? reachTabs() : '')
   );
 };

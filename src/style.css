@@ -1366,6 +1366,39 @@ button[aria-pressed='true'][data-cut] {
   background: var(--ink);
   color: var(--bg);
 }
+/* a summary point with its plan button on the right */
+.pr {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+.pr .pt {
+  flex: 1;
+  border-top: 0;
+}
+.pr .td {
+  flex: none;
+  padding-top: 10px;
+}
+.td button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  white-space: nowrap;
+}
+.td button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+details.more {
+  border-top: 1px solid var(--line);
+}
+details.more > summary {
+  color: var(--hot);
+}
 .pt em {
   font-style: normal;
   color: var(--hot);

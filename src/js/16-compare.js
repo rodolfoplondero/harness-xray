@@ -79,7 +79,6 @@ const change = (o, n) => {
   return w;
 };
 const diff = () => {
-  groups = [];
   const old = base && (app ? { ...base, nodes: base.nodes.filter(n => n.apps.includes(app)) } : base);
   const pickr = `<div class="acts"><label class="pick">Choose an older scan<input type="file" id="bf" accept=".json,application/json"></label><button data-base>Use the current one as the base</button></div>`;
   if (!base)

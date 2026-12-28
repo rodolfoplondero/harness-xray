@@ -38,17 +38,20 @@ const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
 const ours = n => G.mixed && n.from.includes('project');
 // a piece hidden by the filter still shows when the current choice points to it
 const visible = n => inReach(n) || !!on?.has(n);
+// a scope with no pieces is left out, and the filter too when no choice would change the list
 const reachKeys = () =>
   Object.entries(REACH)
+    .filter(([k]) => G.count[k])
     .map(
-      ([k, l]) =>
-        `<button data-reach="${k}" aria-pressed="${reach === k}"${G.count[k] ? '' : ' disabled'}>${l} ${nf(G.count[k])}</button>`,
+      ([k, l]) => `<button data-reach="${k}" aria-pressed="${reach === k}">${l} ${nf(G.count[k])}</button>`,
     )
     .join('');
-const reachBar = () => (G.repo ? '' : `<small>Scope</small>${reachKeys()}<span class="gap"></span>`);
+const reachUseful = () =>
+  !G.repo && Object.keys(REACH).some(k => k && G.count[k] && G.count[k] < G.count['']);
+const reachBar = () => (reachUseful() ? `<small>Scope</small>${reachKeys()}<span class="gap"></span>` : '');
 // the bar is not shown in the phone list, so the filter goes next to the pieces
 const reachTabs = () =>
-  G.repo ? '' : `<div class="fl ap" role="group" aria-label="Scope">${reachKeys()}</div>`;
+  reachUseful() ? `<div class="fl ap" role="group" aria-label="Scope">${reachKeys()}</div>` : '';
 const pickReach = k => {
   reach = k;
   lit0 = '';

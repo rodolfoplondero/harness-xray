@@ -112,7 +112,6 @@ const faults = () => {
   return s.broken.length + s.loops.length + s.locked.length + s.orphan.length + s.reviewer.length;
 };
 const structTab = () => {
-  groups = [];
   const s = structure(),
     out = [];
   if (s.broken.length)

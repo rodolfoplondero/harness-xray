@@ -60,6 +60,6 @@ const card = () => {
   return k.toDataURL('image/png');
 };
 
-const gauge =
-  h => `<section class="hp"><div class="hn"><b>${h.score}</b><span>out of 100<br><strong>${h.score >= 85 ? 'Good health' : h.score >= 65 ? 'Fair health' : 'Needs attention'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plan">View clean-up plan</button> <button data-card>Create card</button></div>'}
- <details><summary>How the score works</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'no loss'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Left out for lack of data in this scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">This tool's own criteria, not an official measure. Use it to compare your harness with itself.</p></details></section>`;
+const gauge = (h, note = '') =>
+  `<section class="hp"><div class="hn"><b>${h.score}</b><span>out of 100<br><strong>${h.score >= 85 ? 'Good health' : h.score >= 65 ? 'Fair health' : 'Needs attention'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plan">View clean-up plan</button> <button data-card>Create card</button></div>'}
+ <details><summary>How the score works</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'no loss'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Left out for lack of data in this scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">This tool's own criteria, not an official measure. Use it to compare your harness with itself.</p>${note}</details></section>`;

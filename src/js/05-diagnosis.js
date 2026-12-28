@@ -5,6 +5,16 @@ const chips = l =>
     .map(n => btn(n))
     .join('')}</div>${l.length > 24 ? `<p>and more: ${l.length - 24}</p>` : ''}`;
 let groups = [];
+// the detail sections stay open when the panel is drawn again
+const opened = new Set();
+$('side').addEventListener(
+  'toggle',
+  e => {
+    const k = e.target.id?.startsWith('sec-') && e.target.id.slice(4);
+    if (k) e.target.open ? opened.add(k) : opened.delete(k);
+  },
+  true,
+);
 const item = (title, text, list, extra = '', fixes = []) => {
   const i = groups.push(list) - 1;
   return `<div class="fd"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${extra}${list.length ? chips(list) : ''}${list.length > 1 ? `<button data-mark="${i}">Show on map</button>` : ''}${todo(fixes)}</div>`;
@@ -29,7 +39,6 @@ const matches = (m, t) => {
 const fixOf = (kind, l) =>
   having(kind).filter(x => x.list.length === l.length && l.every(n => x.list.includes(n)));
 const diag = () => {
-  groups = [];
   const N = G.main.filter(n => !n.off),
     bodies = N.filter(n => /skill|agent|command/.test(n.type)),
     fix = [],
@@ -129,16 +138,20 @@ const diag = () => {
         }))
         .filter(x => x.a + x.b)
         .sort((x, y) => y.sy - x.sy || y.a + y.b - x.a - x.b);
-    if (rows.length)
+    if (rows.length) {
+      const most = rows.filter(x => x.sy === rows[0].sy).map(x => x.t);
       cost.push(
         item(
           'Hooks per tool call',
-          'Synchronous ones hold up execution; async ones run in parallel.',
+          rows[0].sy
+            ? `${allOf(most)} ${most.length > 1 ? 'wait for' : 'waits for'} ${pl(rows[0].sy, 'synchronous hook', 'synchronous hooks')} on every call.`
+            : 'No hook holds up the tools: they all run in parallel.',
           hk.filter(n => /ToolUse$/.test(n.plain)),
-          `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} before, ${x.b} after, ${pl(x.sy, 'synchronous', T('synchronous', 'plural'))}</li>`).join('')}</ul>`,
+          `<details><summary>Per tool</summary><ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} before, ${x.b} after, ${pl(x.sy, 'synchronous', T('synchronous', 'plural'))}</li>`).join('')}</ul></details>`,
           having('hook'),
         ),
       );
+    }
   }
   const own = N.filter(n => n.type === 'plugin')
     .map(p => [
@@ -163,6 +176,13 @@ const diag = () => {
     cost.push(
       `<div class="fd"><h3>Most expensive pieces</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
-  const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : '');
-  return `<div class="det">${appNote()}${reachNote()}${sec('Fix', fix) || '<p>No duplicates or broken declarations.</p>'}${sec('Review', rev)}${sec('Cost', cost)}${G.used ? '' : '<p class="meta">To see unused pieces, scan with --usage.</p>'}</div>`;
+  const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : ''),
+    // the detailed lists, closed, so the page reads as one list; a link to one of them opens it
+    more = [
+      ['struct', 'Structure', faults(), structTab],
+      ['dup', 'Duplicates', G.dup.n, dupTab],
+      ['names', 'Name conflicts', G.clash?.length, clashTab],
+      ['risk', 'Risk', G.audit && audits().length, riskTab],
+    ].filter(x => x[2]);
+  return `<div class="det">${sec('Fix', fix) || '<p>Nothing to fix.</p>'}${sec('Review', rev)}${sec('Cost', cost)}${more.length ? `<h2 class="sec">In detail</h2>${more.map(([k, t, n, f]) => `<details class="more" id="sec-${k}"${tab === k || opened.has(k) ? ' open' : ''}><summary>${t} (${nf(n)})</summary>${f()}</details>`).join('')}` : ''}${G.used ? '' : '<p class="meta">To see unused pieces, scan with --usage.</p>'}${appNote()}${reachNote()}</div>`;
 };

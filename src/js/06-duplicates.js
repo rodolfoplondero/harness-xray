@@ -146,7 +146,6 @@ const DUP = {
 };
 let dupKind = '';
 const dupTab = () => {
-  groups = [];
   const ks = Object.keys(DUP).filter(k => G.dup.list.some(x => x.k === k));
   if (!ks.includes(dupKind)) dupKind = '';
   if (!ks.length)

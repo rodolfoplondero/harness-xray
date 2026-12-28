@@ -1,6 +1,6 @@
 // Codex and Copilot on the map, structure problems, what changed outside the map and a repository before installing
 import { writeFileSync } from 'node:fs';
-import { fakeHome, finish, ok, open, shot, sleep, startServer } from './helpers.mjs';
+import { fakeHome, finish, ok, open, shot, sleep, startServer, section } from './helpers.mjs';
 
 const home = fakeHome('fixture_apps.py');
 await startServer(home, 4794);
@@ -29,8 +29,8 @@ ok('Copilot diagnosis', !p.err.length, p.err);
 await p.click('[data-app=""]');
 
 await p.click('[data-tab=diag]');
-await p.click('[data-tab=struct]');
-const found = await side();
+await section(p, 'struct');
+const found = await p.textContent('#sec-struct');
 ok('broken delegation', /calls-nobody calls ghost/.test(found), found);
 ok('circular delegation', /loop-(one|two) → loop-(one|two) → loop-/.test(found), found);
 ok('a mention is not a loop', !/only-mentions/.test(found), found);
@@ -61,7 +61,7 @@ ok(
 );
 await shot(p, 'a-changed');
 await p.click('[data-tab=summary]');
-ok('alert in the summary', /1 change to check/.test(await p.textContent('.pt >> nth=0')));
+ok('alert in the summary', /1 change to check/.test(await p.textContent('.sum')));
 await p.fill('#q', 'lost-one');
 await p.click('#side .chips button >> text=lost-one');
 await p.click('[data-open]');

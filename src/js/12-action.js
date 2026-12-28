@@ -123,9 +123,8 @@ const tasks = () => {
 const having = (...kinds) => tasks().filter(x => kinds.some(k => x.id === k || x.id.startsWith(k + ':')));
 const inPlan = () => tasks().filter(x => picked.has(x.id));
 const todoRow = i => {
-  const l = todos[i],
-    on = l.every(x => picked.has(x.id));
-  return `<button data-todo="${i}" aria-pressed="${on}">${on ? 'In the action plan. Remove' : 'Add to action plan'}</button>${on ? `<button data-tab="action">View plan (${inPlan().length})</button>` : ''}`;
+  const on = todos[i].every(x => picked.has(x.id));
+  return `<button data-todo="${i}" aria-pressed="${on}" aria-label="${on ? 'In the clean-up plan. Remove' : 'Add to the clean-up plan'}">${on ? '✓ In plan' : '+ Plan'}</button>`;
 };
 // l: problems the button adds; with none, the fix is out of the person's reach
 const todo = l => (l.length ? `<div class="da td">${todoRow(todos.push(l) - 1)}</div>` : '');
@@ -193,9 +192,9 @@ const actionTab = () => {
     left = every.length - l.length,
     fill = left ? `<button data-fill>${l.length ? 'Add the others' : 'Add all'} (${nf(left)})</button>` : '';
   if (!l.length)
-    return `<div class="det"><h2 class="sec">Action plan</h2><p><b>${every.length ? 'No problems in the plan yet.' : 'No problems to fix.'}</b></p><p>Tap Add to action plan on the problems you want to solve. The plan becomes a prompt, ready for the agent to fix everything at once.</p><div class="acts">${fill}</div></div>`;
+    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap + Plan on a problem, in Summary, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
   const kinds = Object.keys(TASK).filter(k => l.some(x => x.id.split(':')[0] === k));
-  return `<div class="det"><h2 class="sec">Action plan: ${pl(l.length, 'problem', 'problems')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
+  return `<div class="det"><h2 class="sec">Your clean-up plan: ${pl(l.length, 'problem', 'problems')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
  <div class="acts"><button data-prompt class="pri">Copy prompt</button>${fill}<button data-empty>Empty</button></div>
  ${kinds
    .map(k => {
@@ -226,7 +225,7 @@ const planClick = b => {
     for (const x of $('side').querySelectorAll('.td'))
       x.innerHTML = todoRow(x.querySelector('[data-todo]').dataset.todo);
     $('side').querySelector(`[data-todo="${d.todo}"]`).focus({ preventScroll: true });
-    for (const x of $('side').querySelectorAll('.sg [data-tab=action]')) x.textContent = planLabel();
+    for (const x of $('side').querySelectorAll('.tabs [data-tab=plan]')) x.textContent = planLabel();
     return true;
   }
   if ('prompt' in d) copy(b, actionPrompt());
@@ -238,4 +237,4 @@ const planClick = b => {
   } else return false;
   return true;
 };
-const planLabel = () => `Action plan${inPlan().length ? ` ${inPlan().length}` : ''}`;
+const planLabel = () => `Clean up${inPlan().length ? ` ${inPlan().length}` : ''}`;

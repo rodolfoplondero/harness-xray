@@ -44,7 +44,7 @@ const summary = () => {
     add(
       p <= 0.05 ? good : bad,
       p <= 0.05 ? 'Low fixed cost' : 'High fixed cost',
-      `~${nf(tk)} tokens enter every session, ${pct(p)}% of a 200k window. MCP schemas are not included.`,
+      `~${nf(tk)} tokens in every session, ${pct(p)}% of a 200k window.`,
       { list: l },
       'cost',
     );
@@ -66,7 +66,7 @@ const summary = () => {
     ? add(
         bad,
         pl(ni, 'broken declaration', 'broken declarations'),
-        [...new Set(iss.flatMap(n => n.issues))].slice(0, 2).join('; ') + (ni > 2 ? '…' : ''),
+        [...new Set(iss.flatMap(n => n.issues))][0] + (ni > 1 ? '…' : ''),
         { list: iss },
         'fix',
       )
@@ -82,7 +82,7 @@ const summary = () => {
             G.dup.near.length && pl(G.dup.near.length, 'similar pair', 'similar pairs'),
           ]
             .filter(Boolean)
-            .join(' and ') + ". Overlapping pieces compete for the model's choice.",
+            .join(' and ') + '. They compete for the same requests.',
           { tab: 'dup' },
           'dup',
         )
@@ -93,7 +93,7 @@ const summary = () => {
       ? add(
           bad,
           `${pl(mute.length, 'empty or short description', 'empty or short descriptions')}`,
-          'The model decides whether to use a piece by its description. With fewer than 40 characters, it has little to go on.',
+          'Under 40 characters, the model has little to choose by.',
           { list: mute },
           'mute',
         )
@@ -103,7 +103,7 @@ const summary = () => {
     add(
       bad,
       pl(vague.length, "piece doesn't say when to step in", "pieces don't say when to step in"),
-      'The description says what the piece does, but not when to use it. This is a keyword-based estimate.',
+      'They say what they do, not when. A keyword estimate.',
       { list: vague },
       'vague',
     );
@@ -121,7 +121,7 @@ const summary = () => {
     add(
       bad,
       pl(cl.length, 'name conflict', 'name conflicts'),
-      'Pieces with the same name: one may hide the other.',
+      'Same name: one may hide the other.',
       { tab: 'names' },
       'name',
     );
@@ -217,13 +217,12 @@ const summary = () => {
     add(
       bad,
       pl(cracks, 'delegation error', 'delegation errors'),
-      "Pieces that call what doesn't exist, that loop back to the start or that nobody can call.",
+      'Calls to what is missing, loops, or pieces nobody can call.',
       { tab: 'struct' },
       'struct',
     );
-  bad.sort((a, b) => b[3] - a[3]);
   const odd = alarms().length;
-  if (odd) {
+  if (odd)
     add(
       bad,
       pl(odd, 'change to check', 'changes to check'),
@@ -231,17 +230,20 @@ const summary = () => {
       { tab: 'diff' },
       'news',
     );
-    bad.unshift(bad.pop());
-  }
+  // the biggest loss first; what costs no points goes last
+  bad.sort((a, b) => b[3] - a[3]);
   const row = ([t, x, go, lost, k]) => {
     const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
       h = `<b>${esc(t)}${lost ? ` <em>−${lost}</em>` : ''}</b><span>${esc(x)}</span>`;
-    return `${
+    return `<div class="pr">${
       go
         ? `<button class="pt" data-pt="${i}">${h} <u>View ${go.tab ? 'the list' : pl(go.list.length, 'piece', 'pieces')}</u></button>`
         : `<div class="pt">${h}</div>`
-    }${k ? todo(having(...(SOLVES[k] || []))) : ''}`;
+    }${k ? todo(having(...(SOLVES[k] || []))) : ''}</div>`;
   };
+  // three weak points in view; the rest and the strong points one tap away
+  const fold = (l, t) =>
+    l.length ? `<details class="more"><summary>${t}</summary>${l.join('')}</details>` : '';
   const top = used.length
     ? `<h2>Most used skills</h2><p class="meta">Calls ${span}, by the model or with /command.</p><div class="rk">${used
         .slice(0, 5)
@@ -252,5 +254,9 @@ const summary = () => {
     : G.used
       ? `<h2>Most used skills</h2><p class="meta">No skill was called ${span}.</p>`
       : '';
-  return `<div class="det sum">${appNote()}${reachNote()}${gauge(hp)}<h2 class="bad">Weak points</h2>${bad.map(row).join('') || '<p class="meta">None found.</p>'}<h2 class="good">Strong points</h2>${good.map(row).join('') || '<p class="meta">None the scan can prove.</p>'}${top}${none.length ? `<h2>No data</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
+  const weak = bad.map(row);
+  return `<div class="det sum">${gauge(hp, appNote() + reachNote())}<h2 class="bad">Weak points</h2>${weak.slice(0, 3).join('') || '<p class="meta">None found.</p>'}${fold(weak.slice(3), `${pl(weak.length - 3, 'more weak point', 'more weak points')}`)}${good.length ? `<h2 class="good">Strong points</h2>${fold(good.map(row), `View ${pl(good.length, 'strong point', 'strong points')}`)}` : ''}${top}${fold(
+    none.map(x => `<p class="meta">${esc(x)}</p>`),
+    "What the scan doesn't see",
+  )}</div>`;
 };

@@ -1375,6 +1375,39 @@ button[aria-pressed='true'][data-cut] {
   background: var(--ink);
   color: var(--bg);
 }
+/* a summary point with its plan button on the right */
+.pr {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+.pr .pt {
+  flex: 1;
+  border-top: 0;
+}
+.pr .td {
+  flex: none;
+  padding-top: 10px;
+}
+.td button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  white-space: nowrap;
+}
+.td button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+details.more {
+  border-top: 1px solid var(--line);
+}
+details.more > summary {
+  color: var(--hot);
+}
 .pt em {
   font-style: normal;
   color: var(--hot);
@@ -2135,17 +2168,20 @@ const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
 const ours = n => G.mixed && n.from.includes('project');
 // a piece hidden by the filter still shows when the current choice points to it
 const visible = n => inReach(n) || !!on?.has(n);
+// a scope with no pieces is left out, and the filter too when no choice would change the list
 const reachKeys = () =>
   Object.entries(REACH)
+    .filter(([k]) => G.count[k])
     .map(
-      ([k, l]) =>
-        `<button data-reach="${k}" aria-pressed="${reach === k}"${G.count[k] ? '' : ' disabled'}>${l} ${nf(G.count[k])}</button>`,
+      ([k, l]) => `<button data-reach="${k}" aria-pressed="${reach === k}">${l} ${nf(G.count[k])}</button>`,
     )
     .join('');
-const reachBar = () => (G.repo ? '' : `<small>Escopo</small>${reachKeys()}<span class="gap"></span>`);
+const reachUseful = () =>
+  !G.repo && Object.keys(REACH).some(k => k && G.count[k] && G.count[k] < G.count['']);
+const reachBar = () => (reachUseful() ? `<small>Escopo</small>${reachKeys()}<span class="gap"></span>` : '');
 // the bar is not shown in the phone list, so the filter goes next to the pieces
 const reachTabs = () =>
-  G.repo ? '' : `<div class="fl ap" role="group" aria-label="Escopo">${reachKeys()}</div>`;
+  reachUseful() ? `<div class="fl ap" role="group" aria-label="Escopo">${reachKeys()}</div>` : '';
 const pickReach = k => {
   reach = k;
   lit0 = '';
@@ -3645,6 +3681,7 @@ const how = n => {
 const panel = () => {
   const s = $('side');
   todos = [];
+  groups = [];
   s.classList.toggle('open', !!(sel || hits || lobeSel || look));
   if (sel) {
     const all =
@@ -3695,9 +3732,7 @@ const panel = () => {
   else if (tab === 'summary') s.innerHTML = tabs() + repoCard() + summary();
   else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
-  else if (tab === 'dup') s.innerHTML = tabs() + dupTab();
-  else if (tab === 'risk') s.innerHTML = tabs() + riskTab();
-  else if (tab === 'plan') s.innerHTML = tabs() + planTab();
+  else if (tab === 'plan' || tab === 'action') s.innerHTML = tabs() + planTab();
   else if (tab === 'cost') s.innerHTML = tabs() + costTab();
   else if (tab === 'sim') s.innerHTML = tabs() + simTab();
   else if (tab === 'profiles') s.innerHTML = tabs() + profTab();
@@ -3706,11 +3741,10 @@ const panel = () => {
     $('pq').value = asked;
     ask();
   } else if (tab === 'repo') s.innerHTML = tabs() + repoTab();
-  else if (tab === 'struct') s.innerHTML = tabs() + structTab();
-  else if (tab === 'names') s.innerHTML = tabs() + clashTab();
-  else if (tab === 'action') s.innerHTML = tabs() + actionTab();
-  else if (tab === 'diag') s.innerHTML = tabs() + diag();
-  else if (tab === 'diff') s.innerHTML = tabs() + diff();
+  else if (UNDER[tab] === 'diag' || tab === 'diag') {
+    s.innerHTML = tabs() + diag();
+    if (tab !== 'diag') s.querySelector(`#sec-${tab}`)?.scrollIntoView();
+  } else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
     const q = k => G.nodes.filter(n => inReach(n) && n.lobe === k).length,
       m = Math.max(1, ...Object.keys(LOBES).map(q));
@@ -3719,7 +3753,7 @@ const panel = () => {
       Object.entries(LOBES)
         .map(
           ([k, l]) =>
-            `<button class="lrow" data-lobe="${k}"><span><b>${l.what}</b><b>${q(k)}</b></span><i style="width:${Math.max(2, (q(k) / m) * 100)}%;background:var(--${k})"></i><small>${l.name} ${l.why}</small></button>`,
+            `<button class="lrow" data-lobe="${k}"><span><b>${l.what}</b><b>${q(k)}</b></span><i style="width:${Math.max(2, (q(k) / m) * 100)}%;background:var(--${k})"></i></button>`,
         )
         .join('');
   }
@@ -3735,7 +3769,7 @@ const UNDER = {
   dup: 'diag',
   names: 'diag',
   struct: 'diag',
-  action: 'diag',
+  action: 'plan',
   repo: 'prompt',
 }; // lists that live inside another tab
 const seg = l =>
@@ -3747,7 +3781,7 @@ const tabs = () => {
       ['summary', "Resumo"],
       ['areas', "Peças"],
       ['diag', "Diagnóstico"],
-      ['plan', "Limpar"],
+      ['plan', planLabel()],
       ['prompt', "Testar"],
       ['diff', alarms().length ? `Comparar ${alarms().length}` : "Comparar"],
     ]
@@ -3767,21 +3801,12 @@ const tabs = () => {
             ['cost', "Custo e uso"],
             ['sim', `Simular${cut.size ? ` ${cut.size}` : ''}`],
           ])
-        : up === 'diag'
+        : up === 'prompt'
           ? seg([
-              ['diag', "Achados"],
-              ['action', planLabel()],
-              ['struct', `Estrutura ${faults()}`],
-              ['dup', `Duplicatas ${G.dup.n}`],
-              ...(G.clash ? [['names', `Conflitos ${G.clash.length}`]] : []),
-              ...(G.audit ? [['risk', `Risco ${audits().length}`]] : []),
+              ['prompt', "Pedido"],
+              ['repo', "Repositório"],
             ])
-          : up === 'prompt'
-            ? seg([
-                ['prompt', "Pedido"],
-                ['repo', "Repositório"],
-              ])
-            : '') +
+          : '') +
     (up === 'areas' ? reachTabs() : '')
   );
 };
@@ -3842,6 +3867,16 @@ const chips = l =>
     .map(n => btn(n))
     .join('')}</div>${l.length > 24 ? `<p>e mais ${l.length - 24}</p>` : ''}`;
 let groups = [];
+// the detail sections stay open when the panel is drawn again
+const opened = new Set();
+$('side').addEventListener(
+  'toggle',
+  e => {
+    const k = e.target.id?.startsWith('sec-') && e.target.id.slice(4);
+    if (k) e.target.open ? opened.add(k) : opened.delete(k);
+  },
+  true,
+);
 const item = (title, text, list, extra = '', fixes = []) => {
   const i = groups.push(list) - 1;
   return `<div class="fd"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${extra}${list.length ? chips(list) : ''}${list.length > 1 ? `<button data-mark="${i}">Ver no mapa</button>` : ''}${todo(fixes)}</div>`;
@@ -3866,7 +3901,6 @@ const matches = (m, t) => {
 const fixOf = (kind, l) =>
   having(kind).filter(x => x.list.length === l.length && l.every(n => x.list.includes(n)));
 const diag = () => {
-  groups = [];
   const N = G.main.filter(n => !n.off),
     bodies = N.filter(n => /skill|agent|command/.test(n.type)),
     fix = [],
@@ -3966,16 +4000,20 @@ const diag = () => {
         }))
         .filter(x => x.a + x.b)
         .sort((x, y) => y.sy - x.sy || y.a + y.b - x.a - x.b);
-    if (rows.length)
+    if (rows.length) {
+      const most = rows.filter(x => x.sy === rows[0].sy).map(x => x.t);
       cost.push(
         item(
           "Hooks por chamada de tool",
-          "Os síncronos seguram a execução; os async rodam em paralelo.",
+          rows[0].sy
+            ? `${allOf(most)} ${most.length > 1 ? "esperam" : "espera"} ${pl(rows[0].sy, "hook síncrono", "hooks síncronos")} a cada chamada.`
+            : "Nenhum hook segura as tools: todos rodam em paralelo.",
           hk.filter(n => /ToolUse$/.test(n.plain)),
-          `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} antes, ${x.b} depois, ${pl(x.sy, "síncrono", T("síncronos", 'plural'))}</li>`).join('')}</ul>`,
+          `<details><summary>Por tool</summary><ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} antes, ${x.b} depois, ${pl(x.sy, "síncrono", T("síncronos", 'plural'))}</li>`).join('')}</ul></details>`,
           having('hook'),
         ),
       );
+    }
   }
   const own = N.filter(n => n.type === 'plugin')
     .map(p => [
@@ -4000,8 +4038,15 @@ const diag = () => {
     cost.push(
       `<div class="fd"><h3>Peças mais caras</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
-  const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : '');
-  return `<div class="det">${appNote()}${reachNote()}${sec("Corrigir", fix) || "<p>Nenhuma duplicata nem declaração quebrada.</p>"}${sec("Revisar", rev)}${sec("Custo", cost)}${G.used ? '' : "<p class=\"meta\">Para ver peças sem uso, escaneie com --uso.</p>"}</div>`;
+  const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : ''),
+    // the detailed lists, closed, so the page reads as one list; a link to one of them opens it
+    more = [
+      ['struct', "Estrutura", faults(), structTab],
+      ['dup', "Duplicatas", G.dup.n, dupTab],
+      ['names', "Conflitos de nome", G.clash?.length, clashTab],
+      ['risk', "Risco", G.audit && audits().length, riskTab],
+    ].filter(x => x[2]);
+  return `<div class="det">${sec("Corrigir", fix) || "<p>Nada para corrigir.</p>"}${sec("Revisar", rev)}${sec("Custo", cost)}${more.length ? `<h2 class="sec">Em detalhe</h2>${more.map(([k, t, n, f]) => `<details class="more" id="sec-${k}"${tab === k || opened.has(k) ? ' open' : ''}><summary>${t} (${nf(n)})</summary>${f()}</details>`).join('')}` : ''}${G.used ? '' : "<p class=\"meta\">Para ver peças sem uso, escaneie com --uso.</p>"}${appNote()}${reachNote()}</div>`;
 };
 
 /* ---- Duplicates ---- */
@@ -4152,7 +4197,6 @@ const DUP = {
 };
 let dupKind = '';
 const dupTab = () => {
-  groups = [];
   const ks = Object.keys(DUP).filter(k => G.dup.list.some(x => x.k === k));
   if (!ks.includes(dupKind)) dupKind = '';
   if (!ks.length)
@@ -4282,7 +4326,6 @@ const faults = () => {
   return s.broken.length + s.loops.length + s.locked.length + s.orphan.length + s.reviewer.length;
 };
 const structTab = () => {
-  groups = [];
   const s = structure(),
     out = [];
   if (s.broken.length)
@@ -4620,7 +4663,6 @@ const costTab = () => {
 const plan = () => {
   // each item: what to do, why and how much it saves
   const out = [],
-    fix = [],
     got = new Set(),
     h0 = health(),
     add = (k, u, title, why) => {
@@ -4634,18 +4676,9 @@ const plan = () => {
       add('hid', n, `Excluir ${n.name}`, "Outra peça de mesmo nome já vale no lugar dela.");
   for (const g of G.dup.same) {
     const own = g.filter(n => unit(n) === n && n.type !== 'mcp'),
-      keep = [...g].sort((a, b) => b.all - a.all || own.includes(a) - own.includes(b))[0],
-      drop = own.filter(n => n !== keep);
-    if (drop.length)
-      for (const n of drop)
-        add('dup', n, `Excluir ${n.name}`, `O texto é idêntico ao de ${keep.name}, que fica.`);
-    else
-      fix.push({
-        t: `${g[0].label}: cópias idênticas dentro de plugins`,
-        w: "Cada cópia sai só com o plugin inteiro. Compare e decida qual plugin manter.",
-        l: g,
-        cmp: g,
-      });
+      keep = [...g].sort((a, b) => b.all - a.all || own.includes(a) - own.includes(b))[0];
+    for (const n of own.filter(n => n !== keep))
+      add('dup', n, `Excluir ${n.name}`, `O texto é idêntico ao de ${keep.name}, que fica.`);
   }
   if (G.used)
     for (const x of units())
@@ -4663,52 +4696,19 @@ const plan = () => {
           `Nenhuma chamada em ${pl(Math.round(weeks()), "semana", "semanas")} de histórico.`,
         );
   out.sort((a, b) => b.tk - a.tk || b.up - a.up);
-  for (const [a, b, p] of G.dup.near)
-    if (!got.has(unit(a)) && !got.has(unit(b)))
-      fix.push({
-        t: `${a.label} e ${b.label}: ${Math.round(p * 100)}${T("% iguais", 'plural')}`,
-        w: "Compare. Se fazem a mesma coisa, fique com uma.",
-        l: [a, b],
-        cmp: [a, b],
-      });
-  const iss = G.main.filter(n => !n.off && n.issues.length && !got.has(unit(n)));
-  for (const n of iss)
-    fix.unshift({
-      t: `${n.name}: ${pl(n.issues.length, "declaração quebrada", "declarações quebradas")}`,
-      w: n.issues.join('; '),
-      l: [n],
-    });
-  const txt = G.main.filter(
-      n => !n.off && /skill|agent/.test(n.type) && !/subagent|missing/.test(n.note) && !got.has(unit(n)),
-    ),
-    mute = txt.filter(n => n.description.length < 40),
-    loud = txt.filter(n => LOUD.test(n.description));
-  if (mute.length)
-    fix.push({
-      t: pl(mute.length, "descrição vazia ou curta", "descrições vazias ou curtas"),
-      w: "Escreva quando usar a peça. É só pela descrição que o modelo decide.",
-      l: mute,
-    });
-  if (loud.length)
-    fix.push({
-      t: pl(loud.length, "descrição com ordens", "descrições com ordens"),
-      w: "Troque MUST e ALWAYS pela situação em que a peça ajuda.",
-      l: loud,
-    });
-  return { out, fix };
+  return { out };
 };
+// the plan the person builds comes first, then what the scan recommends removing
 const planTab = () => {
-  const { out, fix } = plan(),
+  const { out } = plan(),
     ex = all(out.map(x => x.u));
-  groups = [];
-  return `<div class="det">${
+  return `${actionTab()}<div class="det">${
     out.length
-      ? `<h2 class="sec">Remover, do maior ganho para o menor</h2>${outcome(ex)}<p class="meta">Resultado se você fizer ${out.length > 1 ? `${T("os", 'masculine')} ${out.length}` : "este"}. ${can() ? "Cada ação pode ser desfeita." : "Para aplicar daqui, abra o mapa no seu computador com --serve."}</p>${out.length > 1 ? "<button data-cutall>Simular todos</button>" : ''}
+      ? `<h2 class="sec">Recomendo remover</h2><p class="meta">Do maior para o menor ganho.</p>${outcome(ex)}<p class="meta">Resultado se você fizer ${out.length > 1 ? `${T("os", 'masculine')} ${out.length}` : "este"}. ${can() ? "Cada ação pode ser desfeita." : "Para aplicar daqui, abra o mapa no seu computador com --serve."}</p>${out.length > 1 ? "<button data-cutall>Simular todos</button>" : ''}
  <ul class="du">${out.map(x => `<li><p><b>${esc(x.title)}</b></p><p><span>${esc(x.why)}</span></p><p>${[x.tk && `−${nf(x.tk)} tokens`, x.up > 0 && `+${x.up} na nota`].filter(Boolean).join(', ') || "Sem ganho de tokens nem de nota, só menos peças"}</p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
-      : `<p><b>Nada que eu recomende remover com os dados deste scan.</b></p>`
+      : `<h2 class="sec">Recomendo remover</h2><p class="meta">Nada que eu recomende remover com os dados deste scan.</p>`
   }
- ${G.used ? '' : "<p class=\"meta\">Sem contagem de uso, o plano não aponta peças paradas. Escaneie com <code>--uso</code> para completar a lista.</p>"}
- ${fix.length ? `<h2 class="sec">Corrigir ou comparar</h2><ul class="du">${fix.map(x => `<li><p><b>${esc(x.t)}</b></p><p><span>${esc(x.w)}</span></p>${chips(x.l)}${x.cmp ? `<div class="da"><button data-cmp="${esc(x.cmp[0].id)}" data-with="${esc(x.cmp[1].id)}">Comparar</button></div>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+ ${G.used ? '' : "<p class=\"meta\">Sem contagem de uso, o plano não aponta peças paradas. Escaneie com <code>--uso</code> para completar a lista.</p>"}</div>`;
 };
 const png = () =>
   new File([Uint8Array.from(atob(M.src.split(',')[1]), x => x.charCodeAt())], 'harness.png', {
@@ -5177,9 +5177,8 @@ const tasks = () => {
 const having = (...kinds) => tasks().filter(x => kinds.some(k => x.id === k || x.id.startsWith(k + ':')));
 const inPlan = () => tasks().filter(x => picked.has(x.id));
 const todoRow = i => {
-  const l = todos[i],
-    on = l.every(x => picked.has(x.id));
-  return `<button data-todo="${i}" aria-pressed="${on}">${on ? "No plano de ação. Tirar" : "Adicionar ao plano de ação"}</button>${on ? `<button data-tab="action">Ver plano (${inPlan().length})</button>` : ''}`;
+  const on = todos[i].every(x => picked.has(x.id));
+  return `<button data-todo="${i}" aria-pressed="${on}" aria-label="${on ? "No plano de limpeza. Tirar" : "Adicionar ao plano de limpeza"}">${on ? "✓ No plano" : "+ Plano"}</button>`;
 };
 // l: problems the button adds; with none, the fix is out of the person's reach
 const todo = l => (l.length ? `<div class="da td">${todoRow(todos.push(l) - 1)}</div>` : '');
@@ -5247,9 +5246,9 @@ const actionTab = () => {
     left = every.length - l.length,
     fill = left ? `<button data-fill>${l.length ? "Adicionar os outros" : "Adicionar todos"} (${nf(left)})</button>` : '';
   if (!l.length)
-    return `<div class="det"><h2 class="sec">Plano de ação</h2><p><b>${every.length ? "Nenhum problema no plano ainda." : "Nenhum problema para corrigir."}</b></p><p>Toque em Adicionar ao plano de ação nos problemas que quer resolver. O plano vira um prompt pronto para o agente corrigir tudo de uma vez.</p><div class="acts">${fill}</div></div>`;
+    return `<div class="det"><h2 class="sec">Seu plano de limpeza</h2><p><b>${every.length ? "Vazio por enquanto." : "Nenhum problema para corrigir."}</b></p><p>Toque em + Plano num problema, no Resumo, no Diagnóstico ou aqui embaixo. O plano vira um prompt para o agente corrigir tudo de uma vez.</p><div class="acts">${fill}</div></div>`;
   const kinds = Object.keys(TASK).filter(k => l.some(x => x.id.split(':')[0] === k));
-  return `<div class="det"><h2 class="sec">Plano de ação: ${pl(l.length, "problema", "problemas")}</h2><p>Copie o prompt e cole em uma sessão do ${APP[G.app]}, no computador onde estão os arquivos. O agente corrige o que é simples e pede um ok só para excluir, desativar ou renomear.</p>
+  return `<div class="det"><h2 class="sec">Seu plano de limpeza: ${pl(l.length, "problema", "problemas")}</h2><p>Copie o prompt e cole em uma sessão do ${APP[G.app]}, no computador onde estão os arquivos. O agente corrige o que é simples e pede um ok só para excluir, desativar ou renomear.</p>
  <div class="acts"><button data-prompt class="pri">Copiar prompt</button>${fill}<button data-empty>Esvaziar</button></div>
  ${kinds
    .map(k => {
@@ -5280,7 +5279,7 @@ const planClick = b => {
     for (const x of $('side').querySelectorAll('.td'))
       x.innerHTML = todoRow(x.querySelector('[data-todo]').dataset.todo);
     $('side').querySelector(`[data-todo="${d.todo}"]`).focus({ preventScroll: true });
-    for (const x of $('side').querySelectorAll('.sg [data-tab=action]')) x.textContent = planLabel();
+    for (const x of $('side').querySelectorAll('.tabs [data-tab=plan]')) x.textContent = planLabel();
     return true;
   }
   if ('prompt' in d) copy(b, actionPrompt());
@@ -5292,7 +5291,7 @@ const planClick = b => {
   } else return false;
   return true;
 };
-const planLabel = () => `Plano de ação${inPlan().length ? ` ${inPlan().length}` : ''}`;
+const planLabel = () => `Limpar${inPlan().length ? ` ${inPlan().length}` : ''}`;
 
 /* ---- Card ---- */
 const card = () => {
@@ -5356,9 +5355,9 @@ const card = () => {
   return k.toDataURL('image/png');
 };
 
-const gauge =
-  h => `<section class="hp"><div class="hn"><b>${h.score}</b><span>de 100<br><strong>${h.score >= 85 ? "Saúde boa" : h.score >= 65 ? "Saúde regular" : "Precisa de atenção"}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : "<div class=\"acts\"><button data-tab=\"plan\">Ver plano de limpeza</button> <button data-card>Criar cartão</button></div>"}
- <details><summary>Como a nota é calculada</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : "sem perda"}</b></div>`).join('')}${h.out.length ? `<p class="meta">Fora da conta, por falta de dado neste scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">Critério desta ferramenta, não uma medida oficial. Serve para comparar o seu harness com ele mesmo.</p></details></section>`;
+const gauge = (h, note = '') =>
+  `<section class="hp"><div class="hn"><b>${h.score}</b><span>de 100<br><strong>${h.score >= 85 ? "Saúde boa" : h.score >= 65 ? "Saúde regular" : "Precisa de atenção"}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : "<div class=\"acts\"><button data-tab=\"plan\">Ver plano de limpeza</button> <button data-card>Criar cartão</button></div>"}
+ <details><summary>Como a nota é calculada</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : "sem perda"}</b></div>`).join('')}${h.out.length ? `<p class="meta">Fora da conta, por falta de dado neste scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">Critério desta ferramenta, não uma medida oficial. Serve para comparar o seu harness com ele mesmo.</p>${note}</details></section>`;
 
 /* ---- Summary: strong and weak points ---- */
 const CTX = 200000;
@@ -5406,7 +5405,7 @@ const summary = () => {
     add(
       p <= 0.05 ? good : bad,
       p <= 0.05 ? "Custo fixo baixo" : "Custo fixo alto",
-      `~${nf(tk)} tokens entram em toda sessão, ${pct(p)}% de uma janela de 200 mil. Não inclui os schemas de MCP.`,
+      `~${nf(tk)} tokens em toda sessão, ${pct(p)}% de uma janela de 200 mil.`,
       { list: l },
       'cost',
     );
@@ -5428,7 +5427,7 @@ const summary = () => {
     ? add(
         bad,
         pl(ni, "declaração quebrada", "declarações quebradas"),
-        [...new Set(iss.flatMap(n => n.issues))].slice(0, 2).join('; ') + (ni > 2 ? '…' : ''),
+        [...new Set(iss.flatMap(n => n.issues))][0] + (ni > 1 ? '…' : ''),
         { list: iss },
         'fix',
       )
@@ -5444,7 +5443,7 @@ const summary = () => {
             G.dup.near.length && pl(G.dup.near.length, "par parecido", "pares parecidos"),
           ]
             .filter(Boolean)
-            .join(" e ") + ". Peças que se sobrepõem disputam a escolha do modelo.",
+            .join(" e ") + ". Elas disputam os mesmos pedidos.",
           { tab: 'dup' },
           'dup',
         )
@@ -5455,7 +5454,7 @@ const summary = () => {
       ? add(
           bad,
           `${pl(mute.length, "descrição vazia ou curta", "descrições vazias ou curtas")}`,
-          "O modelo decide pela descrição se usa a peça. Com menos de 40 caracteres, ele tem pouco para decidir.",
+          "Com menos de 40 caracteres, o modelo tem pouco para escolher.",
           { list: mute },
           'mute',
         )
@@ -5465,7 +5464,7 @@ const summary = () => {
     add(
       bad,
       pl(vague.length, "peça não diz quando entrar", "peças não dizem quando entrar"),
-      "A descrição conta o que a peça faz, mas não quando usar. É uma estimativa por palavras-chave.",
+      "Dizem o que fazem, não quando. Estimativa por palavras-chave.",
       { list: vague },
       'vague',
     );
@@ -5483,7 +5482,7 @@ const summary = () => {
     add(
       bad,
       pl(cl.length, "conflito de nome", "conflitos de nome"),
-      "Peças com o mesmo nome: uma pode esconder a outra.",
+      "Mesmo nome: uma pode esconder a outra.",
       { tab: 'names' },
       'name',
     );
@@ -5579,13 +5578,12 @@ const summary = () => {
     add(
       bad,
       pl(cracks, "delegação com erro", "delegações com erro"),
-      "Peças que chamam o que não existe, que voltam ao começo ou que ninguém consegue chamar.",
+      "Chamadas ao que falta, ciclos ou peças que ninguém chama.",
       { tab: 'struct' },
       'struct',
     );
-  bad.sort((a, b) => b[3] - a[3]);
   const odd = alarms().length;
-  if (odd) {
+  if (odd)
     add(
       bad,
       pl(odd, "mudança para conferir", "mudanças para conferir"),
@@ -5593,17 +5591,20 @@ const summary = () => {
       { tab: 'diff' },
       'news',
     );
-    bad.unshift(bad.pop());
-  }
+  // the biggest loss first; what costs no points goes last
+  bad.sort((a, b) => b[3] - a[3]);
   const row = ([t, x, go, lost, k]) => {
     const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
       h = `<b>${esc(t)}${lost ? ` <em>−${lost}</em>` : ''}</b><span>${esc(x)}</span>`;
-    return `${
+    return `<div class="pr">${
       go
         ? `<button class="pt" data-pt="${i}">${h} <u>Ver ${go.tab ? "a lista" : pl(go.list.length, "peça", "peças")}</u></button>`
         : `<div class="pt">${h}</div>`
-    }${k ? todo(having(...(SOLVES[k] || []))) : ''}`;
+    }${k ? todo(having(...(SOLVES[k] || []))) : ''}</div>`;
   };
+  // three weak points in view; the rest and the strong points one tap away
+  const fold = (l, t) =>
+    l.length ? `<details class="more"><summary>${t}</summary>${l.join('')}</details>` : '';
   const top = used.length
     ? `<h2>Skills mais usadas</h2><p class="meta">Chamadas ${span}, pelo modelo ou por /comando.</p><div class="rk">${used
         .slice(0, 5)
@@ -5614,7 +5615,11 @@ const summary = () => {
     : G.used
       ? `<h2>Skills mais usadas</h2><p class="meta">Nenhuma skill foi chamada ${span}.</p>`
       : '';
-  return `<div class="det sum">${appNote()}${reachNote()}${gauge(hp)}<h2 class="bad">Pontos fracos</h2>${bad.map(row).join('') || "<p class=\"meta\">Nenhum encontrado.</p>"}<h2 class="good">Pontos fortes</h2>${good.map(row).join('') || "<p class=\"meta\">Nenhum que o scan consiga comprovar.</p>"}${top}${none.length ? `<h2>Sem dados</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
+  const weak = bad.map(row);
+  return `<div class="det sum">${gauge(hp, appNote() + reachNote())}<h2 class="bad">Pontos fracos</h2>${weak.slice(0, 3).join('') || "<p class=\"meta\">Nenhum encontrado.</p>"}${fold(weak.slice(3), `${pl(weak.length - 3, "ponto fraco a mais", "pontos fracos a mais")}`)}${good.length ? `<h2 class="good">Pontos fortes</h2>${fold(good.map(row), `Ver ${pl(good.length, "ponto forte", "pontos fortes")}`)}` : ''}${top}${fold(
+    none.map(x => `<p class="meta">${esc(x)}</p>`),
+    "O que o scan não vê",
+  )}</div>`;
 };
 
 /* ---- Cards: the same reading as the map on a floor plan, with one card per area linked to the center ---- */
@@ -5807,7 +5812,6 @@ new ResizeObserver(() => onBoard() && wires()).observe($('board'));
 
 /* ---- Plugins ---- */
 const plugTab = () => {
-  groups = [];
   const many = {
       skill: 'skills',
       command: "comandos",
@@ -6359,7 +6363,6 @@ const change = (o, n) => {
   return w;
 };
 const diff = () => {
-  groups = [];
   const old = base && (app ? { ...base, nodes: base.nodes.filter(n => n.apps.includes(app)) } : base);
   const pickr = `<div class="acts"><label class="pick">Escolher scan antigo<input type="file" id="bf" accept=".json,application/json"></label><button data-base>Usar o atual como base</button></div>`;
   if (!base)

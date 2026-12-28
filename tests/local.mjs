@@ -1,6 +1,6 @@
 // The live map (--serve) in the browser: read, edit, delete, move, undo, clean up and profiles
 import fs from 'node:fs';
-import { fakeHome, finish, ok, open, shot, sleep, startServer } from './helpers.mjs';
+import { fakeHome, finish, ok, open, shot, sleep, startServer, section } from './helpers.mjs';
 
 const H = fakeHome();
 const { request: req, local: L, auth: T } = await startServer(H, 4799);
@@ -100,9 +100,9 @@ ok('the period changes what is unused', a !== b, [a, b]);
 await p.selectOption('#per', '0');
 ok('asks for --usage only when it is missing', true);
 await p.click('[data-tab=diag] >> nth=0');
-await p.click('[data-tab=dup]');
-ok('identical in the tab', /Identical text/.test(await p.textContent('#side')));
-ok('repetition in the same plugin is left out', !/twin/.test(await p.textContent('#side')));
+await section(p, 'dup');
+ok('identical in the tab', /Identical text/.test(await p.textContent('#sec-dup')));
+ok('repetition in the same plugin is left out', !/twin/.test(await p.textContent('#sec-dup')));
 await p.click('[data-cmp]');
 ok('compare identical ones', /identical/.test(await p.textContent('#db')));
 await p.click('[data-do=cut] >> nth=1');
@@ -259,7 +259,7 @@ ok(
 // conflicts and health
 await p.click('#zr');
 await p.click('[data-tab=diag] >> nth=0');
-await p.click('[data-tab=names]');
+await section(p, 'names');
 ok(
   'list of conflicts',
   /the user's wins/.test(await p.textContent('#side')) && /hidden/.test(await p.textContent('#side')),
@@ -391,7 +391,8 @@ ok(
 await shot(p, 's-prompt');
 await p.fill('#pq', 'zzz qqq');
 ok('prompt without results', /No skill/.test(await p.textContent('#pr')));
-await tab('diag', 'risk');
+await tab('diag');
+await section(p, 'risk');
 await shot(p, 's-risk');
 ok('risk', /High risk/.test(await side()) && /Bash\(\*\)/.test(await side()));
 await tab('summary');

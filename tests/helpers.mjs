@@ -9,6 +9,10 @@ import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 export const DIST = root + 'skills/harness-xray/en/';
+// opens a closed list of the Diagnosis tab, such as "dup"; an open one stays open
+export const section = async (page, key, how = 'click') => {
+  if (!(await page.locator(`#sec-${key}[open]`).count())) await page[how](`#sec-${key} > summary`);
+};
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 let failures = 0;

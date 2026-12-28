@@ -35,7 +35,7 @@ start = performance.now();
 await page.goto('http://127.0.0.1:4802/');
 await page.waitForSelector('.hn b');
 within('open the page, ms', performance.now() - start, LIMITS.openMs);
-for (const tab of ['diag', 'dup', 'plan', 'cost', 'summary']) {
+for (const tab of ['diag', 'plan', 'cost', 'summary']) {
   const time = await page.evaluate(name => {
     const before = performance.now();
     document.querySelector(`[data-tab=${name}]`).click();

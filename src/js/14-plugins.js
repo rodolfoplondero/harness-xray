@@ -1,6 +1,5 @@
 /* ---- Plugins ---- */
 const plugTab = () => {
-  groups = [];
   const many = {
       skill: 'skills',
       command: 'commands',
