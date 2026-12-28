@@ -213,7 +213,7 @@ const panel = () => {
       Object.entries(LOBES)
         .map(
           ([k, l]) =>
-            `<button class="lrow" data-lobe="${k}"><span><b>${l.what}</b><b>${q(k)}</b></span><i style="width:${Math.max(2, (q(k) / m) * 100)}%;background:var(--${k})"></i><small>${l.name} ${l.why}</small></button>`,
+            `<button class="lrow" data-lobe="${k}"><span><b>${l.what}</b><b>${q(k)}</b></span><i style="width:${Math.max(2, (q(k) / m) * 100)}%;background:var(--${k})"></i></button>`,
         )
         .join('');
   }
