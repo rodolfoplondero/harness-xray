@@ -143,6 +143,7 @@ const panel = () => {
   todos = [];
   groups = [];
   s.classList.toggle('open', !!(sel || hits || lobeSel || look));
+  nav();
   if (sel) {
     const all =
       sel.type === 'core'
@@ -189,8 +190,10 @@ const panel = () => {
     }</div></div>`;
   } else if (look)
     s.innerHTML = `<div class="det"><button id="back">Back</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Show on map</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
-  else if (tab === 'summary') s.innerHTML = tabs() + repoCard() + summary();
-  else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
+  else if (tab === 'summary') {
+    s.innerHTML = tabs() + repoCard() + summary();
+    if (row || asTable) focus(); // the pieces may be new
+  } else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
   else if (tab === 'plan' || tab === 'action') s.innerHTML = tabs() + planTab();
   else if (tab === 'cost') s.innerHTML = tabs() + costTab();
@@ -217,57 +220,65 @@ const panel = () => {
         )
         .join('');
   }
+  planBar();
 };
 
 const UNDER = {
-  profiles: 'areas',
-  cost: 'plan',
-  sim: 'plan',
+  diag: 'summary',
+  plan: 'summary',
+  action: 'summary',
   risk: 'diag',
-  plug: 'areas',
-  agt: 'areas',
   dup: 'diag',
   names: 'diag',
   struct: 'diag',
-  action: 'plan',
+  plug: 'areas',
+  agt: 'areas',
+  profiles: 'areas',
+  cost: 'areas',
+  sim: 'areas',
   repo: 'prompt',
 }; // lists that live inside another tab
+const topOfTab = k => (UNDER[k] ? topOfTab(UNDER[k]) : k);
+const nav = () => {
+  const up = topOfTab(tab),
+    n = alarms().length;
+  for (const b of $('tabs').children) {
+    b.setAttribute('aria-selected', b.dataset.tab === up);
+    if (b.dataset.tab !== 'diff') continue;
+    b.hidden = !!G.repo;
+    b.textContent = n ? `Compare ${n}` : 'Compare';
+  }
+};
 const seg = l =>
   `<div class="fl sg" role="group">${l.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
 const tabs = () => {
-  const up = UNDER[tab] || tab;
+  const up = topOfTab(tab),
+    has = t => G.nodes.some(n => n.type === t),
+    mine = l => seg(l.filter(([k, , ok = true]) => ok && !(G.repo && /plan|cost|sim/.test(k))));
   return (
-    `<div class="tabs" role="tablist">${[
-      ['summary', 'Summary'],
-      ['areas', 'Pieces'],
-      ['diag', 'Diagnosis'],
-      ['plan', planLabel()],
-      ['prompt', 'Test'],
-      ['diff', alarms().length ? `Compare ${alarms().length}` : 'Compare'],
-    ]
-      .filter(([k]) => !G.repo || !/plan|diff/.test(k))
-      .map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${up === k}">${l}</button>`)
-      .join('')}</div>${appTabs()}` +
-    (up === 'areas' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
-      ? seg([
-          ['areas', 'By area'],
-          ['plug', 'By plugin'],
-          ['agt', 'Agents'],
-          ['profiles', 'Profiles'],
+    appTabs() +
+    (up === 'summary'
+      ? mine([
+          ['summary', 'Problems'],
+          ['diag', 'Diagnosis'],
+          ['plan', planLabel()],
         ])
-      : up === 'plan'
-        ? seg([
-            ['plan', 'Plan'],
+      : up === 'areas'
+        ? mine([
+            ['areas', 'By area'],
+            ['plug', 'By plugin', has('plugin')],
+            ['agt', 'Agents', has('agent')],
             ['cost', 'Cost and use'],
             ['sim', `Simulate${cut.size ? ` ${cut.size}` : ''}`],
+            ['profiles', 'Profiles', has('plugin')],
           ])
         : up === 'prompt'
-          ? seg([
+          ? mine([
               ['prompt', 'Request'],
               ['repo', 'Repository'],
             ])
           : '') +
-    (up === 'areas' ? reachTabs() : '')
+    (up === 'areas' && !/cost|sim/.test(tab) ? reachTabs() : '')
   );
 };
 const nf = x => x.toLocaleString('en-US'),
@@ -303,26 +314,33 @@ const periodMenu = () => {
 };
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k)),
-    box = $('bar'),
-    held = box.contains(document.activeElement) && document.activeElement;
+    held = document.activeElement;
   if (!ks.includes(kind)) kind = ''; // the chosen app may have no connection of this kind
-  box.innerHTML =
-    appBar() +
-    reachBar() +
-    group('Connections', kindMenu(ks), kind, ' kx') +
-    (G.dated ? group('Use', periodMenu()) : '') +
-    // the cards don't use the connection filter, so there it is not a reason to clear
-    (app || reach || kind
-      ? `<button data-clear${app || reach ? '' : ' class="kx"'}>Clear filters</button>`
-      : '');
-  $('legend').innerHTML = legend();
-  $('fresh').hidden = !live || !!G.repo;
-  // the controls were redrawn: the keyboard goes on from the same one
-  if (held) {
+  const draw = (box, html) => {
+    const had = box.contains(held);
+    box.innerHTML = html;
+    // the controls were redrawn: the keyboard goes on from the same one
+    if (!had) return;
     const all = [...box.querySelectorAll('button, select')],
       same = x => x.id === held.id && Object.entries(held.dataset).every(([k, v]) => x.dataset[k] === v);
-    (all.find(same) ?? all[0]).focus();
-  }
+    (all.find(same) ?? all[0] ?? $('q')).focus();
+  };
+  draw(
+    $('bar'),
+    appBar() +
+      reachBar() +
+      // the cards don't use the connection filter, so there it is not a reason to clear
+      (app || reach || kind
+        ? `<button data-clear${app || reach ? '' : ' class="kx"'}>Clear filters</button>`
+        : ''),
+  );
+  draw(
+    $('more'),
+    group('Connections', kindMenu(ks), kind, ' kx') + (G.dated ? group('Use', periodMenu(), period) : ''),
+  );
+  $('flt').classList.toggle('lim', !!(kind || period));
+  $('legend').innerHTML = legend();
+  $('fresh').hidden = !live || !!G.repo;
 };
 $('fresh').onclick = () => pull('harness.json?fresh');
 $('bar').onclick = e => {
@@ -338,12 +356,13 @@ const pickKind = k => {
   if (!sel) {
     mark = null;
     lobeSel = null;
+    row = '';
   }
   bar();
   focus();
   panel();
 };
-$('bar').onchange = e => {
+$('bar').onchange = $('more').onchange = e => {
   if ('apps' in e.target.dataset) return pickApp(e.target.value);
   if (e.target.id === 'kinds') return pickKind(e.target.value);
   if (e.target.id !== 'per') return;
@@ -354,3 +373,5 @@ $('bar').onchange = e => {
   focus();
   panel();
 };
+// a tap outside closes the filters under the map
+addEventListener('pointerdown', e => $('flt').contains(e.target) || ($('flt').open = false));

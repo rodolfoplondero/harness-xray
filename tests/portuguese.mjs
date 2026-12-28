@@ -1,5 +1,5 @@
 // The Portuguese version: opens live, goes through the tabs and shows no English text
-import { fakeHome, finish, ok, open, shot, sleep, startServer } from './helpers.mjs';
+import { fakeHome, finish, ok, open, shot, sleep, startServer, go } from './helpers.mjs';
 
 const home = fakeHome();
 await startServer(home, 4793, {
@@ -26,7 +26,7 @@ const english =
   /\b(the|and|of|with|without|you|your|not|this|that|from|pieces?|none|days|calls?|session|cost|files?|project|user|is|are|it)\b/i;
 const tabs = ['summary', 'diag', 'plan', 'cost', 'sim', 'prompt', 'areas', 'plug', 'profiles', 'diff'];
 for (const tab of tabs) {
-  await page.locator(`[data-tab=${tab}]`).first().click();
+  await go(page, tab);
   await sleep(80);
   const text = await interfaceText();
   ok(
@@ -40,14 +40,22 @@ ok(
   'page in Portuguese',
   !english.test(
     await page.evaluate(() =>
-      [...document.querySelectorAll('.imp p, .imp h2, .imp button, .imp summary')]
+      [
+        ...document.querySelectorAll(
+          '.imp p, .imp h2, .imp button, .imp summary, .top :is(button, select), .under :is(button, summary), #foot',
+        ),
+      ]
         .map(x => x.textContent)
         .join(' '),
     ),
   ),
   (
     await page.evaluate(() =>
-      [...document.querySelectorAll('.imp p, .imp h2, .imp button, .imp summary')]
+      [
+        ...document.querySelectorAll(
+          '.imp p, .imp h2, .imp button, .imp summary, .top :is(button, select), .under :is(button, summary), #foot',
+        ),
+      ]
         .map(x => x.textContent)
         .join(' '),
     )
@@ -64,7 +72,7 @@ ok(
 );
 await page.click('#dx');
 await page.keyboard.press('Escape');
-await page.click('[data-tab=plan]');
+await go(page, 'plan');
 await page.click('[data-fill]');
 const prompt = await page.textContent('.ap0');
 ok(

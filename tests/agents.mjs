@@ -1,6 +1,6 @@
 // The other agents on the map, with and without Claude Code on the machine
 import { rmSync } from 'node:fs';
-import { fakeHome, finish, ok, open, shot, startServer } from './helpers.mjs';
+import { fakeHome, finish, ok, open, shot, startServer, go } from './helpers.mjs';
 
 const home = fakeHome('fixture_agents.py');
 await startServer(home, 4796, { project: 'dev/shop' });
@@ -21,7 +21,7 @@ await p.locator('#side .chips button', { hasText: 'search (Cursor)' }).first().c
 ok('how to remove an MCP', /Remove the entry search/.test(await side()), await side());
 await p.fill('#q', '');
 await p.selectOption('#bar [data-apps]', 'gemini');
-await p.click('[data-tab=diag]');
+await go(p, 'diag');
 ok('Gemini CLI hooks, with its own names', /write_file/.test(await side()), await side());
 for (const app of ['opencode', 'devin', 'cline', 'qwen', 'new-agent']) {
   await p.selectOption('#bar [data-apps]', app);

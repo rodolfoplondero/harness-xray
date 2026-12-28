@@ -1,6 +1,6 @@
 // The page without a server, with a sample harness.json: read only, gestures, phone and XSS
 import { copyFileSync, mkdirSync } from 'node:fs';
-import { DIST, fakeHome, finish, ok, open, scan, serveFolder, shot, sleep, section } from './helpers.mjs';
+import { DIST, fakeHome, finish, ok, open, scan, serveFolder, shot, sleep, section, go } from './helpers.mjs';
 
 const home = fakeHome();
 const site = home + '/site';
@@ -57,7 +57,7 @@ const U = 'http://example.test:4801/';
 {
   // up close, each area in view keeps its name, whole inside the map
   const p = await open(U, { viewport: { width: 390, height: 800 }, isMobile: true });
-  await p.click('[data-v=map]');
+  await p.click('.vw [data-v=map]');
   await p.evaluate(() => {
     const draw = CanvasRenderingContext2D.prototype.fillText;
     window.drawn = new Map();
@@ -91,25 +91,57 @@ const p = await open(U);
 await shot(p, 's-desk');
 ok(
   'summary with strong and weak points',
-  (await p.locator('.sum .pt').count()) > 6 && /What the scan doesn't see/.test(await p.textContent('#side')),
+  (await p.locator('.sum .pr').count()) > 3 &&
+    (await p.locator('.sum .pt').count()) > 3 &&
+    /What the scan doesn't see/.test(await p.textContent('#side')),
 );
 {
   const tops = await p
-    .locator('.tabs button')
+    .locator('#tabs button')
     .evaluateAll(l => new Set(l.map(b => b.getBoundingClientRect().top)).size);
-  ok('the six tabs fit in one row', tops === 1, tops);
+  ok('the four tabs fit in one row', tops === 1 && (await p.locator('#tabs button').count()) === 4, tops);
   const drawn = () => p.evaluate(() => document.getElementById('cv').toDataURL());
   const every = await drawn();
+  await p.click('#flt summary');
   await p.selectOption('#kinds', 'contains');
   await sleep(400);
   ok('the connection filter changes the map', (await drawn()) !== every);
   await p.selectOption('#kinds', '');
   await sleep(400);
 }
-await p.click('[data-pt] >> nth=0');
-ok('a point opens pieces', (await p.locator('.rk .cost').count()) > 0);
-await p.click('#back');
-await p.click('[data-tab=diag]');
+{
+  // a problem opens in place and marks its pieces on the map; another one closes it
+  const drawn = () => p.evaluate(() => document.getElementById('cv').toDataURL());
+  await p.mouse.move(5, 5);
+  await sleep(600);
+  const rest = await drawn();
+  const rows = p.locator('.pr');
+  await rows.nth(0).locator('summary').first().click();
+  await sleep(700);
+  const first = await drawn();
+  ok('a problem opens its pieces', (await rows.nth(0).locator('.chips button').count()) > 0);
+  ok('a problem stands out on the map', first !== rest);
+  await shot(p, 's-problem');
+  await rows.nth(1).locator('summary').first().click();
+  await sleep(700);
+  ok('one problem open at a time', (await p.locator('.pr[open]').count()) === 1);
+  ok('the map follows the open problem', (await drawn()) !== first);
+  // the tabs work with a piece or a search open
+  await p.locator('.pr[open] .chips button').first().click();
+  await p.fill('#q', 'main');
+  await go(p, 'areas');
+  ok(
+    'a tab leaves the open piece and the search',
+    (await p.locator('.lrow').count()) === 9 && (await p.inputValue('#q')) === '',
+  );
+  await go(p, 'summary');
+  ok('a tab closes the problem', !(await p.locator('.pr[open]').count()));
+  await p.locator('.rest0 summary').first().click();
+  await p.locator('.rest0 .pt u').first().click();
+  ok('a strong point opens pieces', (await p.locator('.rk .cost').count()) > 0);
+  await p.click('#back');
+}
+await go(p, 'diag');
 await section(p, 'dup');
 await shot(p, 's-dup');
 await p.click('li [data-cmp] >> nth=0');
@@ -145,15 +177,15 @@ for (const [q, b, x] of [
   await p.click('#dx');
 }
 await p.click('#zr');
-await p.click('[data-tab=areas]');
-await p.click('[data-tab=plug]');
+await go(p, 'areas');
+await go(p, 'plug');
 ok('plugin list', (await p.locator('.du>li').count()) === 3 && /syncro/.test(await p.textContent('#side')));
 await p.locator('.du summary').first().click();
 await shot(p, 's-plug');
 await p.locator('.du .cost').first().click();
 await p.click('#back');
 ok('back to the plugin list', (await p.locator('.du>li').count()) === 3);
-await p.click('[data-tab=summary]');
+await go(p, 'summary');
 // spring: let go and it returns; fps
 const box = await p.locator('#cv').boundingBox();
 const px = async () =>
@@ -166,7 +198,7 @@ const px = async () =>
   });
 // pulses: they run on selection, stop by themselves and do not exist with reduced motion
 const lobe = p.locator('[data-lobe=frontal]');
-await p.click('[data-tab=areas]');
+await go(p, 'areas');
 await sleep(2500);
 await lobe.click();
 await sleep(900);
@@ -180,17 +212,17 @@ flow.push(await px());
 await sleep(300);
 ok('pulses stop by themselves', flow[2] === (await px()));
 await p.click('#zr');
-await p.click('[data-tab=summary]');
+await go(p, 'summary');
 {
   const still = await open(U, { reducedMotion: 'reduce' });
-  await still.click('[data-tab=areas]');
+  await go(still, 'areas');
   await still.click('[data-lobe=frontal]');
   await sleep(300);
   const image = () => still.evaluate(() => document.getElementById('cv').toDataURL());
   const first = await image();
   await sleep(300);
   ok('no pulses with reduced motion', first === (await image()));
-  await still.click('[data-v=cards]');
+  await still.click('.shapes [data-v=cards]');
   ok('cards: no pulses with reduced motion', !(await still.locator('#wires .head').first().isVisible()));
   await still.context().close();
 }
@@ -256,8 +288,8 @@ const fps = await p.evaluate(
 );
 console.log('fps zoom (CPU, no GPU)', fps);
 await p.keyboard.press('Escape');
-await p.click('[data-tab=areas]');
-await p.click('[data-tab=agt]');
+await go(p, 'areas');
+await go(p, 'agt');
 await shot(p, 's-agents');
 ok('gallery: one robot per agent', (await p.locator('.gal .bot').count()) > 1);
 await p.locator('.gal button').first().click();
@@ -265,8 +297,8 @@ ok('the sheet opens from the gallery', (await p.textContent('.sheet')).includes(
 {
   // the first piece that mentions another shows the passage, and a tap on it opens the file at the right spot
   await p.keyboard.press('Escape');
-  await p.click('[data-tab=areas]');
-  await p.click('[data-tab=areas][aria-pressed]');
+  await go(p, 'areas');
+  await p.click('#side [data-tab=areas]');
   await p.click('#side [data-lobe=frontal]');
   const names = await p.locator('#side .chips button').count();
   for (let i = 0; i < names && !(await p.locator('.qt mark:visible').count()); i++) {
@@ -284,17 +316,58 @@ ok('the sheet opens from the gallery', (await p.textContent('.sheet')).includes(
 await shot(p, 's-sheet');
 await p.keyboard.press('Escape');
 {
+  // the same problems as a table: tick to plan, with the total at the foot; the choice stays on reload
+  await go(p, 'summary');
+  const problems = await p.locator('.pr').count();
+  await p.click('[data-as=table]');
+  const rows = p.locator('.tbl tbody tr');
+  ok('table: one row per problem', (await rows.count()) === problems && !(await p.locator('.pr').count()));
+  const still = () => p.evaluate(() => document.getElementById('cv').toDataURL());
+  await p.mouse.move(5, 5);
+  await sleep(700);
+  const rest = await still();
+  const box = p.locator('.tbl [data-tick]:enabled').first();
+  await box.focus();
+  await p.keyboard.press('Space');
+  await sleep(700);
+  ok('table: the plan shows on the map', rest !== (await still()));
+  ok(
+    'table: the keyboard stays on the box',
+    await box.evaluate(el => el.checked && el === document.activeElement),
+  );
+  const foot = await p.textContent('.tbl tfoot');
+  ok('table: the foot counts the plan', new RegExp(`In the plan: 1 of ${problems}`).test(foot), foot);
+  // the foot, the bar and the score agree
+  const bar = await p.textContent('#foot'),
+    [now, then] = bar.match(/Score (\d+)(?: → up to (\d+))?/).slice(1);
+  ok(
+    'table: the foot and the bar bring the same gain',
+    +(await p.locator('.tbl tfoot td').nth(3).textContent()) === (then ? then - now : 0),
+    [foot, bar],
+  );
+  await shot(p, 's-table');
+  await p.reload();
+  ok('table: the choice stays on reload', await p.isVisible('.tbl'));
+  await p.click(`#${await p.getAttribute('.tbl [data-tick]:checked', 'id')}`);
+  ok('table: unticking empties the plan', !(await p.locator('#foot [data-prompt]').count()));
+  await p.click('[data-as=list]');
+  ok('table: back to the list', (await p.locator('.pr').count()) === problems);
+}
+{
   // clean-up plan: the problem goes in with the button, becomes a prompt, survives a reload and goes out
-  await p.click('[data-tab=summary]');
-  const add = p.locator('.sum [data-todo]').first();
+  await go(p, 'summary');
+  ok('plan: nothing to copy while empty', !(await p.locator('#foot [data-prompt]').count()));
+  await p.locator('.pr:has([data-todo]) > summary').first().click();
+  const add = p.locator('.pr[open] [data-todo]');
   await add.click();
   ok('plan: the button shows it went in', (await add.getAttribute('aria-pressed')) === 'true');
   await p.reload();
-  await p.click('[data-tab=summary]');
-  await p.locator('.tabs [data-tab=plan]').click();
+  await go(p, 'summary');
+  ok('plan: the bar counts it', /^Plan: \d+ correction/.test(await p.textContent('#foot b')));
+  await p.click('#foot [data-see]');
   const some = await p.textContent('.ap0');
   ok('plan: still there after a reload', /^Fix the problems/.test(some) && some.includes('## 1. '));
-  await p.click('[data-fill]');
+  await p.click('#side [data-fill]');
   const every = await p.textContent('.ap0');
   ok('plan: accepts all', every.length > some.length && !(await p.locator('[data-fill]').count()));
   ok(
@@ -308,7 +381,7 @@ await p.keyboard.press('Escape');
   await p.click('[data-empty]');
   ok('plan: empties', !(await p.locator('.ap0').count()));
 }
-await p.click('[data-v=cards]');
+await p.click('.shapes [data-v=cards]');
 await sleep(300);
 await shot(p, 's-cards');
 ok('cards: one per area', (await p.locator('.tile').count()) === 9);
@@ -371,20 +444,20 @@ ok('390 without scrolling', (await wide()) === 390, await wide());
 await shot(m, 'm-list');
 ok('opens on the list', !(await m.isVisible('#cv')));
 await shot(m, 'm-list', { fullPage: true });
-await m.tap('[data-tab=diag]');
+await go(m, 'diag', 'tap');
 await section(m, 'dup', 'tap');
 await sleep(100);
 await shot(m, 'm-dup');
-await m.tap('[data-tab=areas]');
-await m.tap('[data-tab=plug]');
+await go(m, 'areas', 'tap');
+await go(m, 'plug', 'tap');
 await shot(m, 'm-plug');
-await m.tap('[data-tab=diag]');
+await go(m, 'diag', 'tap');
 await section(m, 'dup', 'tap');
 await m.locator('.du .dn').first().tap();
 await sleep(150);
 ok('the list opens in the modal', (await m.textContent('#db')).length > 20);
 await m.tap('#dx');
-await m.tap('[data-tab=diag] >> nth=0');
+await go(m, 'diag', 'tap');
 await m.evaluate(() => scrollTo(0, 900));
 await m.locator('#side .chips button:visible').last().tap();
 await sleep(200);
@@ -396,7 +469,7 @@ ok(
   (await m.evaluate(() => scrollY)) > 400,
   await m.evaluate(() => scrollY),
 );
-await m.tap('[data-tab=diag] >> nth=0');
+await go(m, 'diag', 'tap');
 await section(m, 'dup', 'tap');
 await m.locator('[data-cmp]').nth(0).tap();
 await sleep(200);
@@ -407,7 +480,7 @@ await sleep(900);
 await shot(m, 'm-map');
 ok('view on map opens the map', await m.isVisible('#cv'));
 ok('390 map', (await wide()) === 390, await wide());
-await m.tap('[data-v=cards]');
+await m.tap('.vw [data-v=cards]');
 await sleep(300);
 await shot(m, 'm-cards');
 ok('390 cards', (await wide()) === 390, await wide());
@@ -434,8 +507,8 @@ ok('cards: an area opens in the page', await m.locator('#side').getByText('Skill
 ok('cards: the details take the place of the cards', !(await m.isVisible('#board')));
 await m.tap('#back');
 ok('cards: the details close', !(await m.isVisible('#side')));
-await m.tap('[data-v=list]');
-await m.tap('[data-tab=areas]');
+await m.tap('.vw [data-v=list]');
+await go(m, 'areas', 'tap');
 await m.tap('#side [data-lobe=occipital]');
 await shot(m, 'm-ag');
 for (const [b, x] of [
@@ -457,8 +530,13 @@ await sleep(900);
 await shot(m, 'm-node');
 {
   const map = await m.locator('.stage').boundingBox(),
+    under = await m.locator('.under').boundingBox(),
     detail = await m.locator('#side').boundingBox();
-  ok('phone: the details sit below the map', near(detail.y, map.y + map.height), [map, detail]);
+  ok(
+    'phone: the details sit below the map and its buttons',
+    near(under.y, map.y + map.height) && near(detail.y, under.y + under.height),
+    [map, under, detail],
+  );
   // a finger on the whole map scrolls the page
   const touch = await m.context().newCDPSession(m),
     send = (type, y) =>
@@ -505,18 +583,19 @@ const X = '<img src=x onerror="window.PWN=1">',
     ],
     edges: [],
   };
-await m.tap('[data-v=list]');
+await m.tap('.vw [data-v=list]');
 ok('import: starts collapsed', !(await m.isVisible('#paste')));
-await m.tap('.imp > summary');
+await m.tap('#mine');
 await m.fill('#paste', JSON.stringify(g));
 await m.tap('#load');
 await sleep(300);
+ok('import: closes when it works', !(await m.isVisible('#own')));
 for (const t of ['summary', 'diag', 'plan', 'cost', 'sim', 'prompt', 'areas', 'plug', 'diff']) {
-  await m.locator(`[data-tab=${t}]`).first().tap();
+  await go(m, t, 'tap');
   await sleep(80);
   if (t === 'diff') await m.tap('[data-base]');
 }
-await m.locator('[data-tab=diag]').first().tap();
+await go(m, 'diag', 'tap');
 await section(m, 'dup', 'tap');
 await m.locator('[data-cmp]').first().tap();
 await m.tap('#dx');
@@ -525,7 +604,7 @@ await m.tap('#dx');
 await m.locator('.dn[data-file]').first().tap();
 await sleep(100);
 await m.tap('#dx');
-await m.tap('[data-tab=areas]');
+await go(m, 'areas', 'tap');
 await m.tap('[data-lobe=frontal]');
 await m.locator('#side [data-id="a\\""], #side [data-id^="a"]').first().tap();
 await m.locator('#side summary').filter({ hasText: 'Other files' }).tap();

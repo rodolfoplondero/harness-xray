@@ -13,6 +13,16 @@ export const DIST = root + 'skills/harness-xray/en/';
 export const section = async (page, key, how = 'click') => {
   if (!(await page.locator(`#sec-${key}[open]`).count())) await page[how](`#sec-${key} > summary`);
 };
+// opens a tab: the four main ones are in the header and the others are inside them, in the panel
+const INSIDE = {
+  ...{ diag: 'summary', plan: 'summary' },
+  ...{ plug: 'areas', agt: 'areas', cost: 'areas', sim: 'areas', profiles: 'areas' },
+  repo: 'prompt',
+};
+export const go = async (page, tab, how = 'click') => {
+  await page[how](`#tabs [data-tab=${INSIDE[tab] ?? tab}]`);
+  if (INSIDE[tab]) await page[how](`#side .sg [data-tab=${tab}]`);
+};
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 let failures = 0;

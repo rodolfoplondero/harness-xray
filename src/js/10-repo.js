@@ -11,7 +11,7 @@ const repoTab = () => {
   return `<div class="det"><p>See what a plugin brings before you install it: pieces, tokens, risks and names you already use.</p>${form}${
     live
       ? `<div class="acts"><button data-repo class="pri">Map it</button></div><p id="rm" role="status">${esc(repoSay)}</p>`
-      : `<p>This page can't reach GitHub. Run this on your computer and load the file at the end of the page:</p><div id="rc">${cmd(`python3 scan_harness.py --repo ${ok ? wanted.trim() : 'owner/name'} -o repo.json`)}</div>`
+      : `<p>This page can't reach GitHub. Run this on your computer and load the file with the button beside the page title:</p><div id="rc">${cmd(`python3 scan_harness.py --repo ${ok ? wanted.trim() : 'owner/name'} -o repo.json`)}</div>`
   }${note}</div>`;
 };
 const visit = async b => {

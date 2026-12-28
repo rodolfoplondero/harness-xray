@@ -171,16 +171,16 @@ const costTab = () => {
         sec('Fixed cost', 'Tokens that enter every session.', L)
   }<p class="meta">Tokens estimated from the length of the descriptions. MCP schemas are not included.</p></div>`;
 };
-const plan = () => {
+const plan = () => (G.plan ??= advise());
+const advise = () => {
   // each item: what to do, why and how much it saves
   const out = [],
     got = new Set(),
-    h0 = health(),
     add = (k, u, title, why) => {
       if (!u || got.has(u)) return;
       got.add(u);
       const m = members(u);
-      out.push({ k, u, title, why, tk: weigh(m), up: health(m).score - h0.score });
+      out.push({ k, u, title, why, m, tk: weigh(m) });
     };
   for (const n of G.main)
     if (n.hid && unit(n) === n)
@@ -206,13 +206,17 @@ const plan = () => {
           `${x.u.type === 'plugin' ? 'Disable' : 'Remove'} ${x.u.name}`,
           `No calls in ${pl(Math.round(weeks()), 'week', 'weeks')} of history.`,
         );
-  out.sort((a, b) => b.tk - a.tk || b.up - a.up);
+  out.sort((a, b) => b.tk - a.tk);
   return { out };
 };
 // the plan the person builds comes first, then what the scan recommends removing
 const planTab = () => {
   const { out } = plan(),
+    { score } = health(),
     ex = all(out.map(x => x.u));
+  // weighing each removal is slow in a large harness, so it waits for this tab
+  for (const x of out) x.up ??= health(x.m).score - score;
+  out.sort((a, b) => b.tk - a.tk || b.up - a.up);
   return `${actionTab()}<div class="det">${
     out.length
       ? `<h2 class="sec">Recommended to remove</h2><p class="meta">From largest to smallest gain.</p>${outcome(ex)}<p class="meta">Result if you do ${out.length > 1 ? `${T('all', 'masculine')} ${out.length}` : 'this one'}. ${can() ? 'Every action can be undone.' : 'To apply from here, open the map on your computer with --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simulate all</button>' : ''}

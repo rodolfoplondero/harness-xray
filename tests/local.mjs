@@ -1,6 +1,6 @@
 // The live map (--serve) in the browser: read, edit, delete, move, undo, clean up and profiles
 import fs from 'node:fs';
-import { fakeHome, finish, ok, open, shot, sleep, startServer, section } from './helpers.mjs';
+import { fakeHome, finish, ok, open, shot, sleep, startServer, section, go } from './helpers.mjs';
 
 const H = fakeHome();
 const { request: req, local: L, auth: T } = await startServer(H, 4799);
@@ -77,29 +77,30 @@ ok(
 );
 await sleep(1700);
 await p.click('#zr');
-await p.click('[data-tab=diff]');
+await go(p, 'diff');
 const d = await p.textContent('#side');
 ok(
   'compare shows both',
   /new-piece/.test(d) && /other-skill/.test(d) && /one more line/.test(d),
   d.slice(0, 400),
 );
-await p.click('[data-tab=diag]');
+await go(p, 'diag');
 const idle = () => p.textContent('#side').then(x => x.match(/\d+ unused pieces?[^S]*/)[0]);
-await p.click('[data-tab=summary]');
+await go(p, 'summary');
 ok(
   'skill ranking',
   /Most used skills/.test(await p.textContent('#side')) && /inst:quick/.test(await p.textContent('.rk')),
 );
 await shot(p, 's-res');
-await p.click('[data-tab=diag] >> nth=0');
+await go(p, 'diag');
 const a = await idle();
+await p.click('#flt summary');
 await p.selectOption('#per', '7');
 const b = await idle();
 ok('the period changes what is unused', a !== b, [a, b]);
 await p.selectOption('#per', '0');
 ok('asks for --usage only when it is missing', true);
-await p.click('[data-tab=diag] >> nth=0');
+await go(p, 'diag');
 await section(p, 'dup');
 ok('identical in the tab', /Identical text/.test(await p.textContent('#sec-dup')));
 ok('repetition in the same plugin is left out', !/twin/.test(await p.textContent('#sec-dup')));
@@ -258,7 +259,7 @@ ok(
 );
 // conflicts and health
 await p.click('#zr');
-await p.click('[data-tab=diag] >> nth=0');
+await go(p, 'diag');
 await section(p, 'names');
 ok(
   'list of conflicts',
@@ -268,7 +269,7 @@ await shot(p, 's-names');
 await p.locator('.dn').filter({ hasText: 'double (project)' }).first().click();
 ok('a hidden piece warns', /This one is not used/.test(await p.textContent('#side')));
 await p.click('#zr');
-await p.click('[data-tab=summary]');
+await go(p, 'summary');
 const H1 = await p.evaluate(() => ({
   s: +document.querySelector('.hn b').textContent,
   l: [...document.querySelectorAll('.hr b')].reduce((t, b) => t + +(b.textContent.match(/\d+/) || [0])[0], 0),
@@ -276,11 +277,35 @@ const H1 = await p.evaluate(() => ({
 ok('the score adds up with the losses', H1.s === Math.max(0, 100 - H1.l), H1);
 await p.locator('.hp summary').click();
 await shot(p, 's-hp');
+{
+  // an open problem stays open, and marked on the map, when a file changes
+  const row = p.locator('.pr').first();
+  await row.locator('summary').first().click();
+  const key = await row.getAttribute('data-row');
+  const count = await p.textContent('#sub');
+  const extra = H + '/.claude/skills/late-piece';
+  fs.mkdirSync(extra);
+  fs.writeFileSync(extra + '/SKILL.md', '---\nname: late-piece\ndescription: z\n---\nz');
+  await p.waitForFunction(old => document.getElementById('sub').textContent !== old, count);
+  ok('live: the open problem stays open', (await p.getAttribute('.pr[open]', 'data-row')) === key);
+  fs.rmSync(extra, { recursive: true });
+  const now = await p.textContent('#sub');
+  await p.waitForFunction(old => document.getElementById('sub').textContent !== old, now);
+  // the plan's score: everything in the plan never promises the points of pieces nobody can edit
+  await go(p, 'plan');
+  await p.click('#side [data-fill]');
+  await go(p, 'summary');
+  const [, from, to] = (await p.textContent('#foot')).match(/Score (\d+) → up to (\d+)/) ?? [];
+  ok('plan: the score goes up and stays honest', +to > +from && +to < 100, [from, to]);
+  await go(p, 'plan');
+  await p.click('#side [data-empty]');
+  await go(p, 'summary');
+}
 // clean up, profiles, prompt, risk, card
 const side = () => p.textContent('#side'),
   tab = async (...t) => {
     for (const x of t) {
-      await p.locator(`[data-tab=${x}]`).first().click();
+      await go(p, x);
       await sleep(60);
     }
   },
@@ -426,7 +451,7 @@ const pulsing = async name => {
   const seen = [await pulsing('main-skill'), await pulsing('sleeper')];
   ok('disabled one has no lines on the map', seen[0] && !seen[1], seen);
 }
-await p.click('[data-v=cards]');
+await p.click('.shapes [data-v=cards]');
 {
   const gray = p.locator('.br.off').filter({ hasText: /^off$/ });
   ok(
@@ -436,7 +461,7 @@ await p.click('[data-v=cards]');
   await gray.click();
   ok('cards: disabled one opens its sheet', /Plugin, disabled/.test(await p.textContent('#side')));
 }
-await p.click('[data-v=map]');
+await p.click('[data-shape=brain]');
 await p.fill('#q', 'opus');
 await p.locator('#side .chips button').filter({ hasText: 'settings.json' }).first().click();
 ok(
@@ -454,7 +479,7 @@ ok(
 );
 await p.click('#dx');
 await p.click('#zr');
-await p.click('[data-tab=areas]');
+await go(p, 'areas');
 ok('nine areas', (await p.locator('.lrow').count()) === 9);
 await shot(p, 's-areas');
 

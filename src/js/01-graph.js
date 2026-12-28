@@ -3,6 +3,7 @@ const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 let tab = 'summary',
   look = null,
   mark = null,
+  row = '', // the open problem: its pieces stand out on the map
   kind = '',
   period = 0,
   base = null,
@@ -267,6 +268,7 @@ const arrange = () => {
 };
 const build = (raw, keep) => {
   if (raw.repo && !keep) tab = 'summary';
+  if (!keep) row = '';
   if (raw.repo && raw0 && !raw0.repo) mine0 = raw0;
   if (!raw.repo) mine0 = null;
   const g = narrowTo(clean(raw)),
@@ -349,10 +351,9 @@ const build = (raw, keep) => {
   usage(!old);
   const tk = G.main.reduce((t, n) => t + n.tokens, 0);
   $('sub').textContent =
-    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains' && connects(e)).length} ${T('connections')}` +
-    (tk
-      ? `, about ${tk.toLocaleString('en-US')} fixed tokens in every session${G.apps.length > 1 ? ` ${T('for', 'app')} ${APP[G.app]}` : ''}`
-      : '');
+    pl(G.nodes.length - 1, 'piece', 'pieces') + (tk ? `, ~${pl(tk, 'fixed token', 'fixed tokens')}` : '');
+  $('mine').textContent = G.title;
+  $('mine').title = 'Map another harness';
   if (keep && was) sel = byId.get(was) || null;
   bar();
   focus();

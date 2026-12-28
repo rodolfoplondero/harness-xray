@@ -57,7 +57,7 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: clamp(27px, 2.6vw, 34px);
+  font-size: 26px;
   line-height: 1.05;
   font-weight: 800;
 }
@@ -73,8 +73,7 @@ select {
   font: inherit;
   color: inherit;
 }
-button,
-.file {
+button {
   min-height: 44px;
   padding: 0 16px;
   border: 1.5px solid var(--ink);
@@ -104,43 +103,139 @@ button:hover {
 .top {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 28px;
+  gap: 8px 18px;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px max(3vw, 16px);
+  padding: 8px max(2vw, 16px);
+}
+.ttl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+}
+.ttl button {
+  justify-self: start;
+  max-width: 190px;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .top p {
+  grid-column: 1/-1;
   color: var(--soft);
+  font-size: 15px;
+  line-height: 1.2;
 }
 #q {
-  width: min(320px, 100%);
-  flex: 1 1 220px;
-  max-width: 360px;
-  height: 46px;
+  flex: 1 1 130px;
+  max-width: 320px;
+  height: 44px;
+  margin-left: auto;
   border: 1.5px solid var(--ink);
-  border-radius: 23px;
+  border-radius: 22px;
   padding: 0 18px;
   background: var(--bg);
 }
 .app {
   position: relative;
   display: grid;
-  grid-template-columns: var(--side-w, 50%) minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto / var(--side-w, 44%) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
   border-top: 1px solid var(--line);
 }
-/* the panel on the left half, the map or the cards on the right */
+/* the panel on the left; on the right, the map or the cards and their controls */
 .app > .side {
-  grid-area: 1 / 1;
+  grid-area: 1 / 1 / 3 / 2;
 }
-.app > :is(.stage, .board) {
-  grid-area: 1 / 2;
+.app > :is(.stage, .deck, .under) {
+  grid-column: 2;
+}
+.under {
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px 14px;
+}
+.flt {
+  position: relative;
+}
+.flt > summary {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.flt.lim > summary {
+  border-color: var(--ink);
+}
+#more {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: calc(100% + 6px);
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  width: max-content;
+  max-width: 92vw;
+  padding: 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--bg);
+}
+/* the plan, always in view */
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 28px;
+  min-height: 64px;
+  padding: 10px max(2vw, 16px);
+  /* in the dark, a large light band would glare */
+  background: light-dark(var(--ink), var(--field));
+  color: light-dark(var(--bg), var(--ink));
+}
+.foot[hidden] {
+  display: none;
+}
+.foot b {
+  font-size: 19px;
+}
+.foot .acts {
+  margin-left: auto;
+}
+.foot button {
+  border-color: currentColor;
+  background: none;
+}
+.foot .pri {
+  background: light-dark(var(--bg), var(--ink));
+  color: light-dark(var(--ink), var(--bg));
+}
+.foot button:hover {
+  background: var(--hot);
+  color: var(--bg);
 }
 /* the handle on the panel's right edge: drag it, or use the arrow keys */
 .grip {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: var(--side-w, 50%);
+  left: var(--side-w, 44%);
   z-index: 3;
   width: 12px;
   transform: translateX(-50%);
@@ -172,8 +267,6 @@ button:hover {
 }
 .stage {
   position: relative;
-  height: min(calc(100vh - 204px), 900px);
-  min-height: 440px;
   overflow: hidden;
 }
 #cv {
@@ -193,14 +286,11 @@ button:hover {
   gap: 6px;
 }
 .shapes {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
   display: flex;
   gap: 4px;
 }
 .shapes button {
-  padding: 0 12px;
+  padding: 0 14px;
   font-size: 16px;
 }
 .shapes [aria-pressed='true'] {
@@ -219,8 +309,6 @@ button:hover {
 }
 .side {
   border-right: 1px solid var(--line);
-  height: min(calc(100vh - 204px), 900px);
-  min-height: 440px;
   overflow-y: auto;
   padding: 18px 20px;
   container-type: inline-size;
@@ -342,7 +430,7 @@ button:hover {
 .pick:focus-within {
   outline: 3px solid var(--hot);
 }
-.det summary {
+:is(.det, .imp) summary {
   cursor: pointer;
   min-height: 44px;
   padding-top: 10px;
@@ -403,10 +491,15 @@ button:hover {
 .bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  gap: 8px 14px;
   align-items: center;
-  padding: 8px max(3vw, 16px);
-  border-top: 1px solid var(--line);
+}
+/* the choices say what they are */
+.bar small:has(+ .seg button) {
+  display: none;
+}
+.bar:empty {
+  display: none;
 }
 .grp {
   display: flex;
@@ -438,11 +531,6 @@ button:hover {
   font-weight: 500;
   background: none;
 }
-.tabs button[aria-selected='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 700;
-}
 .bar button:hover {
   background: color-mix(in srgb, var(--field) 50%, var(--bg));
 }
@@ -458,7 +546,7 @@ button:hover {
   font-weight: 400;
   opacity: 0.75;
 }
-:is(.bar, .ap) select {
+:is(.bar, .ap, #more) select {
   min-height: 44px;
   border: 1.5px solid var(--ink);
   border-radius: 10px;
@@ -466,11 +554,11 @@ button:hover {
   padding: 0 10px;
   font-size: 16px;
 }
-:is(.bar, .legend) small {
+:is(.bar, .legend, #more) small {
   color: var(--soft);
   font-size: 15px;
 }
-.bar select {
+:is(.bar, #more) select {
   border-color: var(--line);
 }
 .lim :is(.seg, select) {
@@ -495,45 +583,16 @@ button:hover {
   margin: -10px 0 14px;
 }
 .tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  margin: -6px 0 14px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--field);
+  display: flex;
+  gap: 20px;
 }
 .tabs button {
-  padding: 0 4px;
-  font-size: 16px;
+  border-radius: 0;
+  padding: 0;
 }
-/* with room, the six tabs are one underlined row, apart from the filled buttons of the filters */
-@container (min-width: 520px) {
-  .tabs {
-    display: flex;
-    gap: 22px;
-    margin: -8px 0 18px;
-    padding: 0;
-    border-radius: 0;
-    border-bottom: 1px solid var(--line);
-    background: none;
-  }
-  .tabs button {
-    margin-bottom: -1px;
-    border-bottom: 3px solid transparent;
-    border-radius: 0;
-    padding: 0;
-    font-size: 17px;
-  }
-  .tabs button:hover {
-    border-color: var(--line);
-    background: none;
-  }
-  .tabs button[aria-selected='true'] {
-    border-color: var(--ink);
-    background: none;
-    color: inherit;
-  }
+.tabs button[aria-selected='true'] {
+  box-shadow: inset 0 -3px var(--ink);
+  font-weight: 700;
 }
 .fd {
   border-top: 1px solid var(--line);
@@ -666,15 +725,8 @@ button:hover {
   margin: 0;
 }
 .vw {
-  display: flex;
+  display: none;
   gap: 4px;
-}
-/* the first button after the search goes to the right; a hidden Rescan passes it on */
-#q + * {
-  margin-left: auto;
-}
-#fresh[hidden] + #theme {
-  margin-left: auto;
 }
 .vw button {
   border-radius: 12px;
@@ -683,18 +735,18 @@ button:hover {
   background: var(--ink);
   color: var(--bg);
 }
+.deck {
+  overflow-y: auto;
+}
 .board {
-  display: none;
   position: relative;
   padding: 24px max(3vw, 16px) 40px;
   container-type: inline-size;
 }
-[data-view='cards'] .board {
-  display: block;
-}
 [data-view='cards'] .stage,
-[data-view='cards'] .bar:not(:has(.grp:not(.kx))),
-[data-view='cards'] .bar .kx {
+:has(> [data-view='cards']) .kx,
+[data-view='cards'] .flt:not(:has(.grp:not(.kx))),
+:not([data-view='cards']) > .app > .deck {
   display: none;
 }
 #wires {
@@ -1086,16 +1138,33 @@ button:hover {
   display: none;
 }
 @media (min-width: 861px) {
-  [data-view='map'] .gomap {
+  :not([data-view='cards']) > .app .gomap {
     display: none;
   }
-  .vw [data-v='list'] {
-    display: none;
-  }
-  [data-view='cards'] .side {
-    position: sticky;
-    top: 0;
+  /* the page fills the window: only the panel and the cards scroll */
+  body {
+    display: flex;
+    flex-direction: column;
     height: 100vh;
+    height: 100dvh;
+    min-height: 560px;
+  }
+  main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  /* long cards would push their controls away */
+  [data-view='cards'] .app {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  [data-view='cards'] .under {
+    grid-row: 1;
+  }
+  [data-view='cards'] #more {
+    top: calc(100% + 6px);
+    bottom: auto;
   }
 }
 dialog {
@@ -1302,7 +1371,7 @@ dialog::backdrop {
 #toast {
   position: fixed;
   left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  bottom: 136px; /* above the plan and the map's buttons */
   transform: translateX(-50%);
   z-index: 9;
   display: flex;
@@ -1410,6 +1479,9 @@ dialog::backdrop {
 .sg {
   margin: 0 0 12px;
 }
+.ap + .sg {
+  margin-top: 10px;
+}
 .pt {
   display: block;
   width: 100%;
@@ -1436,27 +1508,10 @@ dialog::backdrop {
   font-weight: 700;
   white-space: nowrap;
 }
-.sum h2 {
-  font-size: 24px;
-  margin: 28px 0 8px;
-}
-.sum h2:first-child {
-  margin-top: 0;
-}
-.sum .bad::before,
-.sum .good::before {
-  content: '';
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border-radius: 50%;
-}
-.sum .good::before {
-  background: var(--ink);
-}
-.sum .bad::before {
-  border: 3px solid var(--hot);
+.sum h3 {
+  margin: 18px 0 6px;
+  color: var(--soft);
+  font-size: 16px;
 }
 .rk {
   margin: 10px 0;
@@ -1523,21 +1578,146 @@ button[aria-pressed='true'][data-cut] {
   background: var(--ink);
   color: var(--bg);
 }
-/* a summary point with its plan button on the right */
+/* a problem: one line, and its pieces when open */
 .pr {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
   border-top: 1px solid var(--line);
 }
-.pr .pt {
-  flex: 1;
-  border-top: 0;
+.pr[open] {
+  background: var(--field);
 }
-.pr .td {
+.det .pr > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 4px 10px;
+  list-style: none;
+}
+.pr > summary::-webkit-details-marker {
+  display: none;
+}
+.pr em {
   flex: none;
-  margin-right: 0;
-  padding-top: 10px;
+  width: 34px;
+  color: var(--hot);
+  font-size: 21px;
+  font-style: normal;
+  font-weight: 800;
+}
+.pr b {
+  line-height: 1.2;
+}
+.pr > summary b {
+  flex: 1;
+  font-size: 18px;
+}
+.pr > summary small {
+  display: none;
+  color: var(--soft);
+  font-size: 15px;
+}
+.pr:has(.td [aria-pressed='true']) > summary small {
+  display: block;
+}
+.pr > div {
+  padding: 0 10px 14px 54px;
+}
+.pr p:first-child {
+  margin-top: 0;
+}
+.pr .chips button {
+  min-height: 36px;
+  background: var(--bg);
+}
+.pr .td button {
+  min-height: 44px;
+  border-radius: 22px;
+}
+.pr .td button[aria-pressed='false'] {
+  background: var(--bg);
+}
+.tbl {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  line-height: 1.25;
+}
+.tbl :is(td, th) {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.tbl thead th {
+  color: var(--soft);
+  font-size: 15px;
+}
+.tbl :is(td, th):is(:first-child, :nth-child(2), .ar) {
+  text-align: left;
+}
+.tbl tbody th {
+  font-weight: 400;
+}
+.tbl label {
+  display: block;
+  cursor: pointer;
+}
+.tbl b {
+  font-size: 18px;
+}
+.tbl small {
+  display: block;
+  color: var(--soft);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.tbl input {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 10px;
+  accent-color: var(--ink);
+}
+.tbl .on {
+  background: var(--field);
+}
+.tbl .up {
+  color: var(--hot);
+  font-weight: 800;
+}
+.tbl .ar span {
+  display: block;
+  font-size: 15px;
+}
+.tbl i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.tbl tfoot :is(td, th) {
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 0;
+  font-weight: 800;
+}
+/* the areas need room: drag the panel wider to see them */
+@container (max-width: 639px) {
+  .tbl .ar {
+    display: none;
+  }
+}
+@container (max-width: 419px) {
+  .tbl :is(td, th):nth-child(4) {
+    display: none;
+  }
+}
+.rest0 {
+  margin-top: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.rest0 + .acts,
+.rest0 > .acts {
+  margin: 14px 0;
 }
 .td button {
   min-height: 36px;
@@ -1555,22 +1735,23 @@ button[aria-pressed='true'][data-cut] {
 details.more {
   border-top: 1px solid var(--line);
 }
-.pt em {
-  font-size: 16px;
-  font-style: normal;
-  color: var(--hot);
-  white-space: nowrap;
-}
 .hp {
   padding: 0 0 6px;
 }
 .hn {
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
+  align-items: center;
+  gap: 18px;
+}
+.hn > div {
+  flex: 1;
+}
+.det .hn h2 {
+  margin: 0;
+  font-size: 24px;
 }
 .hn > b {
-  font-size: 64px;
+  font-size: 72px;
   font-weight: 800;
   line-height: 0.85;
 }
@@ -1578,9 +1759,9 @@ details.more {
   line-height: 1.2;
 }
 .ht {
-  display: block;
+  display: flex;
   height: 10px;
-  margin: 12px 0 2px;
+  margin: 8px 0 4px;
   border-radius: 5px;
   background: var(--field);
   overflow: hidden;
@@ -1589,6 +1770,10 @@ details.more {
   display: block;
   height: 100%;
   background: var(--ink);
+}
+/* what the plan would bring back */
+.ht i + i {
+  background: var(--hot);
 }
 .hr {
   display: flex;
@@ -1661,28 +1846,43 @@ button:has(.ic.off) {
 }
 @media (max-width: 860px) {
   .app {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template: none / minmax(0, 1fr);
   }
   .grip {
     display: none;
   }
-  .app > :is(.side, .stage, .board) {
+  .app > :is(.side, .stage, .deck, .under) {
     grid-area: auto;
   }
   .stage {
     height: min(calc(100svh - 240px), 112vw);
     min-height: 380px;
   }
-  h1 {
-    font-size: 27px;
+  .bar {
+    order: 1;
   }
-  .top {
-    gap: 10px;
-    padding-top: 14px;
+  .vw {
+    order: 2;
   }
-  .top p {
-    font-size: 15px;
-    line-height: 1.35;
+  #fresh {
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+  #fresh .ic {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+  .foot span + span {
+    display: none;
+  }
+  .ttl,
+  .tabs {
+    flex: 1 0 100%;
+  }
+  .tabs {
+    justify-content: space-between;
   }
   .side {
     height: auto;
@@ -1694,17 +1894,25 @@ button:has(.ic.off) {
   }
   #q {
     flex-basis: 160px;
+    max-width: none;
   }
   .vw {
+    display: flex;
     flex: 1 0 100%;
   }
   .vw button {
     flex: 1;
     padding: 0 8px;
   }
-  [data-view='list'] .stage,
-  [data-view='list'] .bar {
+  [data-view='list'] :is(.stage, .under),
+  :has(> [data-view='list']) .bar,
+  [data-view='cards'] .shapes,
+  .shapes [data-v],
+  .foot.none {
     display: none;
+  }
+  .pr > div {
+    padding-left: 10px;
   }
   [data-view='list'] .ap {
     display: flex;
@@ -1727,7 +1935,8 @@ button:has(.ic.off) {
     padding-inline: 16px;
   }
   /* the details are in the page flow: below the map or in place of the cards */
-  .board:has(~ .side.open) {
+  .deck:has(~ .side.open),
+  [data-view='cards'] .deck:has(~ .side.open) + .under {
     display: none;
   }
   .nav {
@@ -1737,22 +1946,13 @@ button:has(.ic.off) {
   }
 }
 .imp {
-  background: light-dark(#7c1d2c, #3d151b);
-  color: #fff3ef;
-}
-.imp > summary {
-  min-height: 56px;
-  padding: 15px max(3vw, 16px);
-  cursor: pointer;
-  font-weight: 700;
-}
-.imp > div {
-  max-width: calc(1240px + 6vw);
-  margin: auto;
-  padding: 12px max(3vw, 16px) 40px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-content: start;
   gap: 24px 48px;
+}
+.imp h2 {
+  font-size: 22px;
 }
 .imp p {
   margin: 10px 0;
@@ -1761,54 +1961,20 @@ button:has(.ic.off) {
 .imp pre {
   margin: 12px 0;
   padding: 14px;
-  background: #0003;
+  background: var(--field);
   border-radius: 8px;
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 340px;
   font:
-    15px/1.5 ui-monospace,
+    14px/1.5 ui-monospace,
     Menlo,
     Consolas,
     monospace;
 }
-.imp button,
-.imp .file {
-  border-color: #fff3ef;
-  background: none;
-  color: inherit;
-  display: inline-flex;
-  align-items: center;
-}
-.imp button:hover,
-.imp .file:hover {
-  background: #fff2;
-}
-.imp .file input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-.imp .file:focus-within {
-  outline: 3px solid #fff;
-}
-.imp textarea {
-  display: block;
-  width: 100%;
+.db.imp textarea {
   height: 132px;
+  min-height: 0;
   margin: 10px 0;
-  padding: 12px;
-  border: 1.5px solid #fff3ef;
-  border-radius: 8px;
-  background: #0003;
-  font:
-    16px/1.4 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
-  resize: vertical;
-}
-.imp textarea::placeholder {
-  color: #fff3efb8;
 }
 .acts {
   display: flex;
@@ -1819,40 +1985,33 @@ button:has(.ic.off) {
   min-height: 26px;
   font-weight: 700;
 }
-.imp details pre {
-  max-height: 340px;
-  overflow: auto;
-  font-size: 13px;
-}
-.imp summary {
-  cursor: pointer;
-  min-height: 44px;
-  padding-top: 10px;
-}
 </style>
 <script>try{localStorage['harness-theme']&&(document.documentElement.dataset.theme=localStorage['harness-theme'])}catch{}</script>
 </head>
 <body>
 <header class="top">
-  <div><h1>harness-xray</h1><p id="sub"></p></div>
+  <div class="ttl"><h1>harness-xray</h1><button id="mine">Map another harness</button><p id="sub"></p></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Sections"><button role="tab" data-tab="summary">Fix</button><button role="tab" data-tab="areas">Pieces</button><button role="tab" data-tab="prompt">Test</button><button role="tab" data-tab="diff">Compare</button></div>
   <input id="q" type="search" placeholder="Search by name, text or path" aria-label="Search nodes">
+  <div class="bar" id="bar" role="group" aria-label="Filters"></div>
   <button id="fresh" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12A8 8 0 1 1 17 6M17 2V6H13"/></svg>Rescan</button>
   <button id="theme" aria-label="Dark theme" title="Dark theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <div class="vw" role="group" aria-label="View mode"><button data-v="list" aria-pressed="true">List</button><button data-v="map" aria-pressed="false">Map</button><button data-v="cards" aria-pressed="false">Cards</button></div>
 </header>
 <main id="main" data-view="list">
-<div class="bar" id="bar" role="group" aria-label="Filters"></div>
 <div class="app">
   <div class="stage"><canvas id="cv" role="img" aria-label="Map with the harness pieces in each area. The list beside it has the same pieces."></canvas>
     <p class="legend" id="legend"></p>
-    <div class="shapes" id="shapes" role="group" aria-label="Map shape"><button data-shape="brain">Brain</button><button data-shape="wheel">Wheel</button></div>
     <div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="zr" class="all">Fit all</button></div></div>
-  <div class="board" id="board"><p class="legend" id="legend2"></p><svg id="wires" aria-hidden="true"></svg><div class="tiles" id="tiles"></div></div>
+  <div class="deck"><div class="board" id="board"><p class="legend" id="legend2"></p><svg id="wires" aria-hidden="true"></svg><div class="tiles" id="tiles"></div></div></div>
+  <div class="under"><div class="shapes" id="shapes" role="group" aria-label="Map shape"><button data-shape="brain">Brain</button><button data-shape="wheel">Wheel</button><button data-v="cards">Cards</button></div>
+    <details class="flt" id="flt"><summary>Connections and period</summary><div id="more"></div></details></div>
   <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-controls="side" aria-label="Resize the side panel" title="Drag to resize. Double-click to go back to half." tabindex="0"></div>
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
-
-<details class="imp"><summary>Map another harness</summary><div>
+<footer class="foot" id="foot" hidden></footer>
+</main>
+<dialog id="own" aria-labelledby="on"><div class="dh"><h2 id="on">Map another harness</h2><button id="ox">Close</button></div><div class="db imp">
   <div><h2>Map your own ~/.claude</h2>
     <p>The scanner reads skills, agents, commands, plugins (disabled ones too), MCPs, hooks, permissions, settings.json, output styles, workflows, keyboard shortcuts, CLAUDE.md and auto memory. With <code>--usage</code>, it counts the calls in your transcripts: node size becomes real frequency, and consecutive calls become synapses. History goes back as far as Claude Code keeps transcripts (<code>cleanupPeriodDays</code>).</p>
     <pre>python3 scan_harness.py --serve --usage --project .</pre>
@@ -1862,10 +2021,9 @@ button:has(.ic.off) {
     <details><summary>View the code</summary><pre id="code">Loading…</pre></details></div>
   <div><h2>Load harness.json</h2>
     <textarea id="paste" aria-label="Contents of harness.json" placeholder='{"nodes": [...], "edges": [...]}'></textarea>
-    <div class="acts"><button id="load">Draw</button><label class="file">Choose file<input id="file" type="file" accept=".json,application/json"></label><button id="reset">Back to the session</button></div>
+    <div class="acts"><button id="load">Draw</button><label class="pick">Choose file<input id="file" type="file" accept=".json,application/json"></label><button id="reset">Back to the session</button></div>
     <p id="msg" role="status"></p><p>The file is read only in this browser and stays saved in it until you go back to the session.</p></div>
-</div></details>
-</main>
+</div></dialog>
 <dialog id="dlg" aria-labelledby="dn"><div class="dh"><h2 id="dn"></h2><button id="dx">Close</button></div><div class="dt" id="dt"></div><div class="db" id="db" tabindex="0"></div><div class="df" id="df"></div></dialog>
 <div id="radar" role="status" hidden><i></i><b>Reading the harness…</b></div>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
@@ -2005,7 +2163,7 @@ const NOTE = {
     "Shows up in the usage history, but the scan didn't find the file. It may have been deleted, belong to another project or be built into Claude Code.",
   native:
     "The license of this Anthropic skill doesn't allow copying its text here. It is in the file shown, and local mode (--serve) opens it.",
-  file: 'To read the full text here, load harness.json at the bottom of the page.',
+  file: 'To read the full text here, load harness.json with the button beside the page title.',
 };
 const lobeOf = {},
   PATH = {};
@@ -2167,11 +2325,14 @@ const layAreas = nodes => {
     PATH[k] = [new Path2D(LOBES[k].d), new Path2D(LOBES[k].s)];
     tags.delete(k);
   }
-  for (const b of $('shapes').children) b.setAttribute('aria-pressed', b.dataset.shape === shape);
+  pressed();
 };
 $('shapes').onclick = e => {
   const k = e.target.dataset.shape;
-  if (!k || k === shape) return;
+  if (e.target.dataset.v) return view('cards');
+  if (!k) return;
+  if (onBoard()) view('map');
+  if (k === shape) return;
   shape = k;
   try {
     localStorage.setItem(SHAPE_KEY, k);
@@ -2360,6 +2521,7 @@ const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 let tab = 'summary',
   look = null,
   mark = null,
+  row = '', // the open problem: its pieces stand out on the map
   kind = '',
   period = 0,
   base = null,
@@ -2624,6 +2786,7 @@ const arrange = () => {
 };
 const build = (raw, keep) => {
   if (raw.repo && !keep) tab = 'summary';
+  if (!keep) row = '';
   if (raw.repo && raw0 && !raw0.repo) mine0 = raw0;
   if (!raw.repo) mine0 = null;
   const g = narrowTo(clean(raw)),
@@ -2706,10 +2869,9 @@ const build = (raw, keep) => {
   usage(!old);
   const tk = G.main.reduce((t, n) => t + n.tokens, 0);
   $('sub').textContent =
-    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains' && connects(e)).length} ${T('connections')}` +
-    (tk
-      ? `, about ${tk.toLocaleString('en-US')} fixed tokens in every session${G.apps.length > 1 ? ` ${T('for', 'app')} ${APP[G.app]}` : ''}`
-      : '');
+    pl(G.nodes.length - 1, 'piece', 'pieces') + (tk ? `, ~${pl(tk, 'fixed token', 'fixed tokens')}` : '');
+  $('mine').textContent = G.title;
+  $('mine').title = 'Map another harness';
   if (keep && was) sel = byId.get(was) || null;
   bar();
   focus();
@@ -3240,7 +3402,7 @@ const labels = (k, ease) => {
     c.strokeText(s, x, y);
     c.fillText(s, x, y);
   };
-  const la = 1 - dim;
+  const la = marking && !sel && !hits ? 1 : 1 - dim; // around a problem, the areas keep their names
   if (la > 0.01) {
     const f = `800 ${small ? 14 : 18}px ${face}`;
     for (const q in LOBES) {
@@ -3341,15 +3503,17 @@ const lit = e =>
   visible(e.b) &&
   (sel
     ? e.a === sel || e.b === sel
-    : !mark &&
+    : !marking &&
       !hits &&
       (lobeSel ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel) : !!kind));
-let lit0 = '';
+let lit0 = '',
+  marking = null; // pieces marked by hand, or the ones of the open problem
 // in a selection, its connections pulse
 const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.pick);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
   hits = q ? new Set(G.nodes.filter(n => inReach(n) && n.hay.includes(q))) : null;
+  marking = mark || (tab === 'summary' && !lobeSel && !look && (asTable ? chosen() : weak.get(row))) || null;
   on = sel
     ? new Set([
         sel,
@@ -3359,13 +3523,13 @@ const focus = () => {
           .filter(n => sel.type !== 'core' || inReach(n)),
       ])
     : hits ||
-      mark ||
+      marking ||
       (lobeSel
         ? new Set(G.nodes.filter(n => inReach(n) && n.lobe === lobeSel))
         : kind
           ? new Set(G.edges.filter(e => shown(e) && inReach(e.a) && inReach(e.b)).flatMap(e => [e.a, e.b]))
           : null);
-  const key = sel?.id ?? (hits || mark ? '' : lobeSel || kind);
+  const key = sel?.id ?? (hits || marking ? '' : lobeSel || kind);
   if (key !== lit0) {
     lit0 = key;
     if (key) flow();
@@ -3411,6 +3575,7 @@ const pick = n => {
 const clear = () => {
   const was = sel;
   sel = lobeSel = mark = look = null;
+  row = '';
   $('q').value = '';
   focus();
   panel();
@@ -3437,9 +3602,10 @@ const pressed = () => {
     shownAs = !narrow.matches && k === 'list' ? 'map' : k;
   for (const b of document.querySelectorAll('.vw button'))
     b.setAttribute('aria-pressed', b.dataset.v === shownAs);
+  for (const b of $('shapes').children)
+    b.setAttribute('aria-pressed', onBoard() ? !!b.dataset.v : b.dataset.shape === shape);
 };
 narrow.addEventListener('change', pressed);
-pressed();
 const view = k => {
   $('main').dataset.view = k;
   pressed();
@@ -3449,6 +3615,17 @@ const view = k => {
   if (k === 'map') flow();
   if (k === 'map' && sel) pick(sel);
   else if (k === 'map') document.querySelector('.vw').scrollIntoView();
+};
+// the tabs live in the header: they leave whatever is open
+const go = k => {
+  tab = k;
+  clear();
+  if (narrow.matches) view('list');
+  $('side').scrollTop = 0;
+};
+$('tabs').onclick = e => {
+  const k = e.target.closest('button')?.dataset.tab;
+  if (k) go(k);
 };
 
 /* ---- Sheet: what the piece does, when it applies and when it does not, in the file's own words ---- */
@@ -3859,6 +4036,7 @@ const panel = () => {
   todos = [];
   groups = [];
   s.classList.toggle('open', !!(sel || hits || lobeSel || look));
+  nav();
   if (sel) {
     const all =
       sel.type === 'core'
@@ -3905,8 +4083,10 @@ const panel = () => {
     }</div></div>`;
   } else if (look)
     s.innerHTML = `<div class="det"><button id="back">Back</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Show on map</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
-  else if (tab === 'summary') s.innerHTML = tabs() + repoCard() + summary();
-  else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
+  else if (tab === 'summary') {
+    s.innerHTML = tabs() + repoCard() + summary();
+    if (row || asTable) focus(); // the pieces may be new
+  } else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
   else if (tab === 'plan' || tab === 'action') s.innerHTML = tabs() + planTab();
   else if (tab === 'cost') s.innerHTML = tabs() + costTab();
@@ -3933,57 +4113,65 @@ const panel = () => {
         )
         .join('');
   }
+  planBar();
 };
 
 const UNDER = {
-  profiles: 'areas',
-  cost: 'plan',
-  sim: 'plan',
+  diag: 'summary',
+  plan: 'summary',
+  action: 'summary',
   risk: 'diag',
-  plug: 'areas',
-  agt: 'areas',
   dup: 'diag',
   names: 'diag',
   struct: 'diag',
-  action: 'plan',
+  plug: 'areas',
+  agt: 'areas',
+  profiles: 'areas',
+  cost: 'areas',
+  sim: 'areas',
   repo: 'prompt',
 }; // lists that live inside another tab
+const topOfTab = k => (UNDER[k] ? topOfTab(UNDER[k]) : k);
+const nav = () => {
+  const up = topOfTab(tab),
+    n = alarms().length;
+  for (const b of $('tabs').children) {
+    b.setAttribute('aria-selected', b.dataset.tab === up);
+    if (b.dataset.tab !== 'diff') continue;
+    b.hidden = !!G.repo;
+    b.textContent = n ? `Compare ${n}` : 'Compare';
+  }
+};
 const seg = l =>
   `<div class="fl sg" role="group">${l.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
 const tabs = () => {
-  const up = UNDER[tab] || tab;
+  const up = topOfTab(tab),
+    has = t => G.nodes.some(n => n.type === t),
+    mine = l => seg(l.filter(([k, , ok = true]) => ok && !(G.repo && /plan|cost|sim/.test(k))));
   return (
-    `<div class="tabs" role="tablist">${[
-      ['summary', 'Summary'],
-      ['areas', 'Pieces'],
-      ['diag', 'Diagnosis'],
-      ['plan', planLabel()],
-      ['prompt', 'Test'],
-      ['diff', alarms().length ? `Compare ${alarms().length}` : 'Compare'],
-    ]
-      .filter(([k]) => !G.repo || !/plan|diff/.test(k))
-      .map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${up === k}">${l}</button>`)
-      .join('')}</div>${appTabs()}` +
-    (up === 'areas' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
-      ? seg([
-          ['areas', 'By area'],
-          ['plug', 'By plugin'],
-          ['agt', 'Agents'],
-          ['profiles', 'Profiles'],
+    appTabs() +
+    (up === 'summary'
+      ? mine([
+          ['summary', 'Problems'],
+          ['diag', 'Diagnosis'],
+          ['plan', planLabel()],
         ])
-      : up === 'plan'
-        ? seg([
-            ['plan', 'Plan'],
+      : up === 'areas'
+        ? mine([
+            ['areas', 'By area'],
+            ['plug', 'By plugin', has('plugin')],
+            ['agt', 'Agents', has('agent')],
             ['cost', 'Cost and use'],
             ['sim', `Simulate${cut.size ? ` ${cut.size}` : ''}`],
+            ['profiles', 'Profiles', has('plugin')],
           ])
         : up === 'prompt'
-          ? seg([
+          ? mine([
               ['prompt', 'Request'],
               ['repo', 'Repository'],
             ])
           : '') +
-    (up === 'areas' ? reachTabs() : '')
+    (up === 'areas' && !/cost|sim/.test(tab) ? reachTabs() : '')
   );
 };
 const nf = x => x.toLocaleString('en-US'),
@@ -4019,26 +4207,33 @@ const periodMenu = () => {
 };
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k)),
-    box = $('bar'),
-    held = box.contains(document.activeElement) && document.activeElement;
+    held = document.activeElement;
   if (!ks.includes(kind)) kind = ''; // the chosen app may have no connection of this kind
-  box.innerHTML =
-    appBar() +
-    reachBar() +
-    group('Connections', kindMenu(ks), kind, ' kx') +
-    (G.dated ? group('Use', periodMenu()) : '') +
-    // the cards don't use the connection filter, so there it is not a reason to clear
-    (app || reach || kind
-      ? `<button data-clear${app || reach ? '' : ' class="kx"'}>Clear filters</button>`
-      : '');
-  $('legend').innerHTML = legend();
-  $('fresh').hidden = !live || !!G.repo;
-  // the controls were redrawn: the keyboard goes on from the same one
-  if (held) {
+  const draw = (box, html) => {
+    const had = box.contains(held);
+    box.innerHTML = html;
+    // the controls were redrawn: the keyboard goes on from the same one
+    if (!had) return;
     const all = [...box.querySelectorAll('button, select')],
       same = x => x.id === held.id && Object.entries(held.dataset).every(([k, v]) => x.dataset[k] === v);
-    (all.find(same) ?? all[0]).focus();
-  }
+    (all.find(same) ?? all[0] ?? $('q')).focus();
+  };
+  draw(
+    $('bar'),
+    appBar() +
+      reachBar() +
+      // the cards don't use the connection filter, so there it is not a reason to clear
+      (app || reach || kind
+        ? `<button data-clear${app || reach ? '' : ' class="kx"'}>Clear filters</button>`
+        : ''),
+  );
+  draw(
+    $('more'),
+    group('Connections', kindMenu(ks), kind, ' kx') + (G.dated ? group('Use', periodMenu(), period) : ''),
+  );
+  $('flt').classList.toggle('lim', !!(kind || period));
+  $('legend').innerHTML = legend();
+  $('fresh').hidden = !live || !!G.repo;
 };
 $('fresh').onclick = () => pull('harness.json?fresh');
 $('bar').onclick = e => {
@@ -4054,12 +4249,13 @@ const pickKind = k => {
   if (!sel) {
     mark = null;
     lobeSel = null;
+    row = '';
   }
   bar();
   focus();
   panel();
 };
-$('bar').onchange = e => {
+$('bar').onchange = $('more').onchange = e => {
   if ('apps' in e.target.dataset) return pickApp(e.target.value);
   if (e.target.id === 'kinds') return pickKind(e.target.value);
   if (e.target.id !== 'per') return;
@@ -4070,6 +4266,8 @@ $('bar').onchange = e => {
   focus();
   panel();
 };
+// a tap outside closes the filters under the map
+addEventListener('pointerdown', e => $('flt').contains(e.target) || ($('flt').open = false));
 
 /* ---- Diagnosis ---- */
 // a long list shows its first pieces; the rest is one tap away
@@ -4086,6 +4284,12 @@ $('side').addEventListener(
   e => {
     const k = e.target.id?.startsWith('sec-') && e.target.id.slice(4);
     if (k) e.target.open ? opened.add(k) : opened.delete(k);
+    // the open problem marks its pieces; when another opens, this one closes by itself
+    const { row: r } = e.target.dataset ?? {};
+    if (!r || (row === r) === e.target.open) return;
+    row = e.target.open ? r : '';
+    mark = null;
+    focus();
   },
   true,
 );
@@ -4604,9 +4808,11 @@ const structTab = () => {
 
 /* ---- Health ---- */
 // the summary passes the scope; the plans weigh the whole harness
-const health = (ex = new Set(), own = () => true) => {
+// fixed: ids of the problems taken as solved
+const health = (ex = new Set(), own = () => true, fixed = new Set()) => {
   // each criterion loses points per finding, up to a cap; what the scan did not measure is left out
   const N = G.main.filter(n => n.type !== 'core' && !n.off && !ex.has(n) && own(n)),
+    open = (k, l) => !fixed.has(`${k}:${l.map(n => n.id).join()}`),
     left = l => l.some(own) && l.filter(n => !ex.has(n)).length > 1,
     sk = N.filter(n => /skill|agent|command/.test(n.type) && n.note !== 'subagent' && n.note !== 'missing'),
     tk = N.reduce((t, n) => t + n.tokens, 0),
@@ -4625,7 +4831,7 @@ const health = (ex = new Set(), own = () => true) => {
       'Sound declarations',
       20,
       1,
-      4 * N.reduce((t, n) => t + n.issues.length, 0),
+      4 * N.filter(n => open('issue', [n])).reduce((t, n) => t + n.issues.length, 0),
       '4 points per broken declaration',
     ],
     [
@@ -4641,7 +4847,9 @@ const health = (ex = new Set(), own = () => true) => {
       'No repeated texts',
       15,
       sk.some(n => n.hash),
-      3 * (G.dup.same.filter(left).length + G.dup.near.filter(x => left(x.slice(0, 2))).length),
+      3 *
+        (G.dup.same.filter(l => left(l) && open('dup:same', l)).length +
+          G.dup.near.map(x => x.slice(0, 2)).filter(l => left(l) && open('dup:near', l)).length),
       '3 points per identical or similar text',
     ],
     [
@@ -4652,7 +4860,11 @@ const health = (ex = new Set(), own = () => true) => {
       5 *
         n1(
           (G.clash || []).filter(
-            x => x.kind !== 'app' && x.kind !== 'synced' && left(x.ids.map(i => byId.get(i))),
+            x =>
+              x.kind !== 'app' &&
+              x.kind !== 'synced' &&
+              left(x.ids.map(i => byId.get(i))) &&
+              !fixed.has(`clash:${x.name}:${x.ids.join()}`),
           ),
         ),
       '5 points per name conflict',
@@ -4662,7 +4874,7 @@ const health = (ex = new Set(), own = () => true) => {
       'Sufficient descriptions',
       10,
       n1(txt),
-      n1(txt) ? (20 * n1(txt.filter(n => n.description.length < 40))) / n1(txt) : 0,
+      n1(txt) ? (20 * n1(txt.filter(n => n.description.length < 40 && open('desc:mute', [n])))) / n1(txt) : 0,
       'in proportion to empty or short descriptions',
     ],
     [
@@ -4670,7 +4882,7 @@ const health = (ex = new Set(), own = () => true) => {
       'Descriptions without orders',
       5,
       n1(sk),
-      n1(sk.filter(n => LOUD.test(n.description))),
+      n1(sk.filter(n => LOUD.test(n.description) && open('desc:loud', [n]))),
       '1 point per description with MUST, ALWAYS and the like',
     ],
     [
@@ -4678,7 +4890,7 @@ const health = (ex = new Set(), own = () => true) => {
       'Light hooks',
       10,
       1,
-      2 * Math.max(0, busy - 2),
+      fixed.has('hook') ? 0 : 2 * Math.max(0, busy - 2),
       '2 points per synchronous hook above 2 on the same tool',
     ],
     [
@@ -4882,16 +5094,16 @@ const costTab = () => {
         sec('Fixed cost', 'Tokens that enter every session.', L)
   }<p class="meta">Tokens estimated from the length of the descriptions. MCP schemas are not included.</p></div>`;
 };
-const plan = () => {
+const plan = () => (G.plan ??= advise());
+const advise = () => {
   // each item: what to do, why and how much it saves
   const out = [],
     got = new Set(),
-    h0 = health(),
     add = (k, u, title, why) => {
       if (!u || got.has(u)) return;
       got.add(u);
       const m = members(u);
-      out.push({ k, u, title, why, tk: weigh(m), up: health(m).score - h0.score });
+      out.push({ k, u, title, why, m, tk: weigh(m) });
     };
   for (const n of G.main)
     if (n.hid && unit(n) === n)
@@ -4917,13 +5129,17 @@ const plan = () => {
           `${x.u.type === 'plugin' ? 'Disable' : 'Remove'} ${x.u.name}`,
           `No calls in ${pl(Math.round(weeks()), 'week', 'weeks')} of history.`,
         );
-  out.sort((a, b) => b.tk - a.tk || b.up - a.up);
+  out.sort((a, b) => b.tk - a.tk);
   return { out };
 };
 // the plan the person builds comes first, then what the scan recommends removing
 const planTab = () => {
   const { out } = plan(),
+    { score } = health(),
     ex = all(out.map(x => x.u));
+  // weighing each removal is slow in a large harness, so it waits for this tab
+  for (const x of out) x.up ??= health(x.m).score - score;
+  out.sort((a, b) => b.tk - a.tk || b.up - a.up);
   return `${actionTab()}<div class="det">${
     out.length
       ? `<h2 class="sec">Recommended to remove</h2><p class="meta">From largest to smallest gain.</p>${outcome(ex)}<p class="meta">Result if you do ${out.length > 1 ? `${T('all', 'masculine')} ${out.length}` : 'this one'}. ${can() ? 'Every action can be undone.' : 'To apply from here, open the map on your computer with --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simulate all</button>' : ''}
@@ -5204,7 +5420,7 @@ const repoTab = () => {
   return `<div class="det"><p>See what a plugin brings before you install it: pieces, tokens, risks and names you already use.</p>${form}${
     live
       ? `<div class="acts"><button data-repo class="pri">Map it</button></div><p id="rm" role="status">${esc(repoSay)}</p>`
-      : `<p>This page can't reach GitHub. Run this on your computer and load the file at the end of the page:</p><div id="rc">${cmd(`python3 scan_harness.py --repo ${ok ? wanted.trim() : 'owner/name'} -o repo.json`)}</div>`
+      : `<p>This page can't reach GitHub. Run this on your computer and load the file with the button beside the page title:</p><div id="rc">${cmd(`python3 scan_harness.py --repo ${ok ? wanted.trim() : 'owner/name'} -o repo.json`)}</div>`
   }${note}</div>`;
 };
 const visit = async b => {
@@ -5408,6 +5624,7 @@ const todo = l => (l.length ? `<div class="da td">${todoRow(todos.push(l) - 1)}<
 const toggleTask = (l, on) => {
   for (const x of l) on ? picked.add(x.id) : picked.delete(x.id);
   keepPlan();
+  planBar();
 };
 const flat = s =>
   String(s)
@@ -5469,9 +5686,9 @@ const actionTab = () => {
     left = every.length - l.length,
     fill = left ? `<button data-fill>${l.length ? 'Add the others' : 'Add all'} (${nf(left)})</button>` : '';
   if (!l.length)
-    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap Add to plan on a problem, in Summary, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
+    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap Add to plan on a problem, in Problems, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
   const kinds = Object.keys(TASK).filter(k => l.some(x => x.id.split(':')[0] === k));
-  return `<div class="det"><h2 class="sec">Your clean-up plan: ${pl(l.length, 'problem', 'problems')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
+  return `<div class="det"><h2 class="sec">Your clean-up plan: ${pl(l.length, 'correction', 'corrections')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
  <div class="acts"><button data-prompt class="pri">Copy prompt</button>${fill}<button data-empty>Empty</button></div>
  ${kinds
    .map(k => {
@@ -5502,7 +5719,7 @@ const planClick = b => {
     for (const x of $('side').querySelectorAll('.td'))
       x.innerHTML = todoRow(x.querySelector('[data-todo]').dataset.todo);
     $('side').querySelector(`[data-todo="${d.todo}"]`).focus({ preventScroll: true });
-    for (const x of $('side').querySelectorAll('.tabs [data-tab=plan]')) x.textContent = planLabel();
+    for (const x of $('side').querySelectorAll('.sg [data-tab=plan]')) x.textContent = planLabel();
     return true;
   }
   if ('prompt' in d) copy(b, actionPrompt());
@@ -5514,7 +5731,28 @@ const planClick = b => {
   } else return false;
   return true;
 };
-const planLabel = () => `Clean up${inPlan().length ? ` ${inPlan().length}` : ''}`;
+const planLabel = () => `Plan${inPlan().length ? ` ${inPlan().length}` : ''}`;
+// what the plan would change. It covers the whole harness, so the two sides are weighed without the scope
+const forecast = (l = inPlan()) => {
+  const gone = l.filter(x => x.id.startsWith('cut:')).flatMap(x => x.list);
+  return [health(), health(all(gone), undefined, new Set(l.map(x => x.id)))];
+};
+// the plan is always in view, at the foot of the page
+const planBar = () => {
+  const n = inPlan().length,
+    [a, b] = n ? forecast() : [],
+    up = n && b.score > a.score;
+  $('foot').hidden = !!G.repo || !tasks().length;
+  $('foot').classList.toggle('none', !n);
+  $('foot').innerHTML = n
+    ? `<b>Plan: ${pl(n, 'correction', 'corrections')}</b><span>Score ${a.score}${up ? ` → up to ${b.score}` : ''}</span><span>Fixed tokens ${nf(a.tk)}${b.tk < a.tk ? ` → ${nf(b.tk)}` : ''}</span><div class="acts"><button data-see>View plan</button><button data-prompt class="pri">Copy prompt</button></div>`
+    : '<b>Empty plan</b><span>Add problems to build one prompt for the agent.</span>';
+  if ($('gain')) $('gain').style.width = `${up && !reach ? b.score - a.score : 0}%`;
+};
+$('foot').onclick = e => {
+  const b = e.target.closest('button');
+  if (b) 'see' in b.dataset ? go('plan') : copy(b, actionPrompt());
+};
 
 /* ---- Card ---- */
 const card = () => {
@@ -5578,13 +5816,15 @@ const card = () => {
   return k.toDataURL('image/png');
 };
 
-const gauge = (h, note = '') =>
-  `<section class="hp"><div class="hn"><b>${h.score}</b><span>out of 100<br><strong>${h.score >= 85 ? 'Good health' : h.score >= 65 ? 'Fair health' : 'Needs attention'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plan">View clean-up plan</button> <button data-card>Create image to share</button></div>'}
- <details><summary>How the score works</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'no loss'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Left out for lack of data in this scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">This tool's own criteria, not an official measure. Use it to compare your harness with itself.</p>${note}</details></section>`;
+const gauge = (h, n) =>
+  `<section class="hp"><div class="hn"><b>${h.score}</b><div><h2>${n ? `${pl(n, 'problem', 'problems')}${h.score < 100 ? `, ${pl(100 - h.score, T('point'), T('points'))} ${T('lost')}` : ''}` : 'No problems found'}</h2><i class="ht"><i style="width:${h.score}%"></i><i id="gain"></i></i><span>out of 100, <strong>${h.score >= 85 ? 'Good health' : h.score >= 65 ? 'Fair health' : 'Needs attention'}</strong></span></div></div></section>`;
+const scoring = (h, note = '') =>
+  `<details class="more hp"><summary>How the score works</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'no loss'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Left out for lack of data in this scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">This tool's own criteria, not an official measure. Use it to compare your harness with itself.</p>${note}</details>${G.repo ? '' : '<div class="acts"><button data-card>Create image to share</button></div>'}`;
 
 /* ---- Summary: strong and weak points ---- */
 const CTX = 200000;
-let points = [];
+let points = [],
+  weak = new Map(); // pieces of each problem in the list
 // the clean-up plan problems that solve each weak point
 const SOLVES = {
   cost: ['cost'],
@@ -5600,11 +5840,66 @@ const SOLVES = {
   struct: ['broken', 'loop', 'locked'],
   news: ['news'],
 };
+// the problems as a list or as a table that shows what each correction brings
+const LOOK_KEY = 'harness-problems-v1';
+let asTable = false;
+try {
+  asTable = localStorage.getItem(LOOK_KEY) === 'table';
+} catch {}
+const setTable = on => {
+  asTable = on;
+  row = '';
+  mark = null;
+  try {
+    localStorage.setItem(LOOK_KEY, on ? 'table' : 'list');
+  } catch {}
+  focus();
+  panel();
+  $('side')
+    .querySelector(`[data-as="${on ? 'table' : 'list'}"]`)
+    .focus();
+};
+// in the table, the map marks the pieces of the problems in the plan
+const chosen = () => {
+  const l = new Set([...weak.values()].filter(x => x.on).flatMap(x => [...x]));
+  return l.size ? l : null;
+};
+const less = (a, b) => (a > b ? `−${nf(a - b)}` : '0');
+const gain = up => (up > 0 ? `<td class="up">+${up}</td>` : '<td>0</td>');
+const table = bad => {
+  const line = ([t, x, go, , k]) => {
+    const l = having(...(SOLVES[k] || [])),
+      list = piecesOf(go, l),
+      on = l.length > 0 && l.every(y => picked.has(y.id)),
+      [a, b] = forecast(l),
+      areas = [...new Set([...list].map(n => n.lobe))].filter(q => LOBES[q]);
+    list.on = on;
+    weak.set(k || 'own', list);
+    const id = `ck-${k || 'own'}`;
+    return `<tr${on ? ' class="on"' : ''}><td><input type="checkbox" id="${id}" data-tick="${todos.push(l) - 1}"${on ? ' checked' : ''}${l.length ? '' : ' disabled'}></td><th scope="row"><label for="${id}"><b>${esc(t)}</b><small>${esc(x)}</small></label></th><td class="ar">${areas.map(q => `<span><i style="background:var(--${q})"></i>${LOBES[q].what}</span>`).join('')}</td><td>${nf(list.size)}</td>${gain(b.score - a.score)}<td>${less(a.tk, b.tk)}</td></tr>`;
+  };
+  const rows = bad.map(line).join(''),
+    [a, b] = forecast(),
+    n = [...weak.values()].filter(x => x.on).length;
+  return `<table class="tbl"><thead><tr><th scope="col">Plan</th><th scope="col">Problem</th><th scope="col" class="ar">Areas</th><th scope="col">Pieces</th><th scope="col">Score</th><th scope="col">Tokens</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td></td><th scope="row">In the plan: ${n} of ${bad.length}</th><td class="ar"></td><td>${nf(chosen()?.size ?? 0)}</td>${gain(b.score - a.score)}<td>${less(a.tk, b.tk)}</td></tr></tfoot></table><p class="meta">What each correction brings by itself, at most. The last row counts the whole plan.</p>`;
+};
+const piecesOf = (go, l) => new Set(go.list || l.flatMap(x => x.list));
+$('side').addEventListener('change', e => {
+  const { tick } = e.target.dataset;
+  if (!tick) return;
+  const { id, checked } = e.target,
+    y = place();
+  toggleTask(todos[tick], checked);
+  panel();
+  putBack(y);
+  $(id).focus({ preventScroll: true });
+});
 const rank = (n, m) =>
   `<button class="cost" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.name)}</span><b>${G.used && m ? nf(n.uses) : n.tokens ? `~${nf(n.tokens)}` : ''}</b>${G.used && m ? `<i style="width:${(n.uses / m) * 100}%"></i>` : ''}</button>`;
 const summary = () => {
   // each point comes from a fact in the scan; what the scan does not measure goes to "No data", not into the score
   points = [];
+  weak = new Map();
   const N = G.main.filter(n => n.type !== 'core' && !n.off && inReach(n)),
     offs = G.main.filter(n => inReach(n) && n.off && !n.hid),
     good = [],
@@ -5818,33 +6113,57 @@ const summary = () => {
     );
   // the biggest loss first; what costs no points goes last
   bad.sort((a, b) => b[3] - a[3]);
-  const row = ([t, x, go, lost, k]) => {
-    const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
-      h = `<b>${esc(t)}${lost ? ` <em>−${pl(lost, T('point'), T('points'))}</em>` : ''}</b><span>${esc(x)}</span>`;
-    return `<div class="pr">${
-      go
-        ? `<button class="pt" data-pt="${i}">${h} <u>View ${go.tab ? 'the list' : pl(go.list.length, 'piece', 'pieces')}</u></button>`
-        : `<div class="pt">${h}</div>`
-    }${k ? todo(having(...(SOLVES[k] || []))) : ''}</div>`;
+  const strong = ([t, x, go]) => {
+    const h = `<b>${esc(t)}</b><span>${esc(x)}</span>`;
+    if (!go) return `<div class="pt">${h}</div>`;
+    return `<button class="pt" data-pt="${points.push({ title: t, text: x, ...go }) - 1}">${h} <u>View ${pl(go.list.length, 'piece', 'pieces')}</u></button>`;
   };
-  // three weak points in view; the rest and the strong points one tap away
+  // a problem opens in place, with its pieces, and marks them on the map
+  const problem = ([t, x, go, lost, k]) => {
+    const l = having(...(SOLVES[k] || [])),
+      list = [...piecesOf(go, l)],
+      key = k || 'own',
+      say = !G.repo && l.length && TASK[l[0].id.split(':')[0]][1];
+    weak.set(key, new Set(list));
+    return `<details class="pr" name="pr" data-row="${key}"${row === key ? ' open' : ''}><summary><em>${lost ? `−${lost}` : ''}</em><b>${esc(t)}</b><small>✓ In plan</small></summary><div><p>${esc(x)}</p>${list.length ? chips(list) : ''}${say ? `<p class="meta"><b>Instruction to the agent:</b> ${esc(say)}</p>` : ''}${todo(l)}${go.tab ? `<button data-tab="${go.tab}">View details</button>` : ''}${list.length ? `<button class="gomap" data-mark="${groups.push(list) - 1}">Show on map</button>` : ''}</div></details>`;
+  };
   const fold = (l, t) =>
     l.length ? `<details class="more"><summary>${t}</summary>${l.join('')}</details>` : '';
   const top = used.length
-    ? `<h2>Most used skills</h2><p class="meta">Calls ${span}, by the model or with /command.</p><div class="rk">${used
+    ? `<details class="more"><summary>Most used skills</summary><p class="meta">Calls ${span}, by the model or with /command.</p><div class="rk">${used
         .slice(0, 5)
         .map(n => rank(n, used[0].uses))
         .join(
           '',
-        )}</div><button data-pt="${points.push({ title: 'Most used skills', text: `Calls ${span}.`, list: used, max: used[0].uses }) - 1}">View ${used.length > 5 ? `all ${used.length}` : 'as a list'}</button>`
+        )}</div><button data-pt="${points.push({ title: 'Most used skills', text: `Calls ${span}.`, list: used, max: used[0].uses }) - 1}">View ${used.length > 5 ? `all ${used.length}` : 'as a list'}</button></details>`
     : G.used
-      ? `<h2>Most used skills</h2><p class="meta">No skill was called ${span}.</p>`
+      ? `<details class="more"><summary>Most used skills</summary><p class="meta">No skill was called ${span}.</p></details>`
       : '';
-  const weak = bad.map(row);
-  return `<div class="det sum">${gauge(hp, appNote() + reachNote())}<h2 class="bad">Weak points${weak.length ? ` (${weak.length})` : ''}</h2>${weak.slice(0, 3).join('') || '<p class="meta">None found.</p>'}${fold(weak.slice(3), `${pl(weak.length - 3, 'more weak point', 'more weak points')}`)}${good.length ? `<h2 class="good">Strong points (${good.length})</h2>${fold(good.map(row), `View ${pl(good.length, 'strong point', 'strong points')}`)}` : ''}${top}${fold(
+  const part = (title, l) => (l.length ? `<h3>${title}</h3>${l.map(problem).join('')}` : ''),
+    ways = `<div class="fl" role="group" aria-label="Show problems as">${[
+      ['list', T('List', 'problems')],
+      ['table', 'Table'],
+    ]
+      .map(([k, t]) => `<button data-as="${k}" aria-pressed="${asTable === (k === 'table')}">${t}</button>`)
+      .join('')}</div>`,
+    list = !bad.length
+      ? ''
+      : ways +
+        (asTable
+          ? table(bad)
+          : part(
+              'They lower the score',
+              bad.filter(x => x[3]),
+            ) +
+            part(
+              'Warnings, no points lost',
+              bad.filter(x => !x[3]),
+            ));
+  if (!weak.has(row)) row = '';
+  return `<div class="det sum">${gauge(hp, bad.length)}${list}<div class="rest0">${fold(good.map(strong), pl(good.length, 'strong point', 'strong points'))}${top}${fold(
     none.map(x => `<p class="meta">${esc(x)}</p>`),
     "What the scan doesn't see",
-  )}</div>`;
+  )}${scoring(hp, appNote() + reachNote())}</div></div>`;
 };
 
 /* ---- Cards: the same reading as the map on a floor plan, with one card per area linked to the center ---- */
@@ -6690,6 +7009,7 @@ $('side').onclick = e => {
     return call('seen', {})
       .then(sync)
       .catch(e => toast(e.message));
+  if (b.dataset.as) return setTable(b.dataset.as === 'table');
   if (planClick(b)) return;
   if (b.dataset.cp != null) return copy(b, b.dataset.cp);
   if (b.dataset.cut != null) {
@@ -6815,7 +7135,7 @@ document.querySelector('.vw').onclick = e => {
   if (b) view(b.dataset.v);
 };
 addEventListener('keydown', e => {
-  if (dlg.open) return;
+  if (dlg.open || $('own').open) return;
   if (e.key === 'Escape') clear();
   if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
     e.preventDefault();
@@ -6942,7 +7262,7 @@ cv.onpointerup = e => {
       c.restore();
       return r;
     });
-  if (l && !sel && !mark && l !== lobeSel) {
+  if (l && !sel && !marking && l !== lobeSel) {
     $('q').value = '';
     lobeSel = l;
     focus();
@@ -7027,7 +7347,15 @@ grip.onkeydown = e => {
 addEventListener('resize', () => (sideW = sideTo(sideW)));
 
 /* ---- Import ---- */
-const msg = x => ($('msg').textContent = x);
+const own = $('own');
+$('mine').onclick = () => own.showModal();
+$('ox').onclick = () => own.close();
+own.onclick = e => e.target === own && own.close();
+// a dropped file can fail with the dialog closed: it opens to say why
+const msg = x => {
+  $('msg').textContent = x;
+  if (!own.open) own.showModal();
+};
 const imp = txt => {
   let raw;
   try {
@@ -7047,7 +7375,8 @@ const imp = txt => {
   } catch {
     ok = 0;
   }
-  msg(
+  own.close();
+  toast(
     `${G.nodes.length - 1} pieces drawn.` +
       (ok ? '' : " It didn't fit in the browser: import it again on your next visit."),
   );
@@ -7094,7 +7423,9 @@ $('reset').onclick = async () => {
   try {
     localStorage.removeItem(KEY);
   } catch {}
-  if (await home()) msg('Showing the session.');
+  if (!(await home())) return;
+  own.close();
+  toast('Showing the session.');
 };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => {

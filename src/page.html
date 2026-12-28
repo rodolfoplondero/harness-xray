@@ -11,25 +11,28 @@
 </head>
 <body>
 <header class="top">
-  <div><h1>harness-xray</h1><p id="sub"></p></div>
+  <div class="ttl"><h1>harness-xray</h1><button id="mine">Map another harness</button><p id="sub"></p></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Sections"><button role="tab" data-tab="summary">Fix</button><button role="tab" data-tab="areas">Pieces</button><button role="tab" data-tab="prompt">Test</button><button role="tab" data-tab="diff">Compare</button></div>
   <input id="q" type="search" placeholder="Search by name, text or path" aria-label="Search nodes">
+  <div class="bar" id="bar" role="group" aria-label="Filters"></div>
   <button id="fresh" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12A8 8 0 1 1 17 6M17 2V6H13"/></svg>Rescan</button>
   <button id="theme" aria-label="Dark theme" title="Dark theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <div class="vw" role="group" aria-label="View mode"><button data-v="list" aria-pressed="true">List</button><button data-v="map" aria-pressed="false">Map</button><button data-v="cards" aria-pressed="false">Cards</button></div>
 </header>
 <main id="main" data-view="list">
-<div class="bar" id="bar" role="group" aria-label="Filters"></div>
 <div class="app">
   <div class="stage"><canvas id="cv" role="img" aria-label="Map with the harness pieces in each area. The list beside it has the same pieces."></canvas>
     <p class="legend" id="legend"></p>
-    <div class="shapes" id="shapes" role="group" aria-label="Map shape"><button data-shape="brain">Brain</button><button data-shape="wheel">Wheel</button></div>
     <div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="zr" class="all">Fit all</button></div></div>
-  <div class="board" id="board"><p class="legend" id="legend2"></p><svg id="wires" aria-hidden="true"></svg><div class="tiles" id="tiles"></div></div>
+  <div class="deck"><div class="board" id="board"><p class="legend" id="legend2"></p><svg id="wires" aria-hidden="true"></svg><div class="tiles" id="tiles"></div></div></div>
+  <div class="under"><div class="shapes" id="shapes" role="group" aria-label="Map shape"><button data-shape="brain">Brain</button><button data-shape="wheel">Wheel</button><button data-v="cards">Cards</button></div>
+    <details class="flt" id="flt"><summary>Connections and period</summary><div id="more"></div></details></div>
   <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-controls="side" aria-label="Resize the side panel" title="Drag to resize. Double-click to go back to half." tabindex="0"></div>
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
-
-<details class="imp"><summary>Map another harness</summary><div>
+<footer class="foot" id="foot" hidden></footer>
+</main>
+<dialog id="own" aria-labelledby="on"><div class="dh"><h2 id="on">Map another harness</h2><button id="ox">Close</button></div><div class="db imp">
   <div><h2>Map your own ~/.claude</h2>
     <p>The scanner reads skills, agents, commands, plugins (disabled ones too), MCPs, hooks, permissions, settings.json, output styles, workflows, keyboard shortcuts, CLAUDE.md and auto memory. With <code>--usage</code>, it counts the calls in your transcripts: node size becomes real frequency, and consecutive calls become synapses. History goes back as far as Claude Code keeps transcripts (<code>cleanupPeriodDays</code>).</p>
     <pre>python3 scan_harness.py --serve --usage --project .</pre>
@@ -39,10 +42,9 @@
     <details><summary>View the code</summary><pre id="code">Loading…</pre></details></div>
   <div><h2>Load harness.json</h2>
     <textarea id="paste" aria-label="Contents of harness.json" placeholder='{"nodes": [...], "edges": [...]}'></textarea>
-    <div class="acts"><button id="load">Draw</button><label class="file">Choose file<input id="file" type="file" accept=".json,application/json"></label><button id="reset">Back to the session</button></div>
+    <div class="acts"><button id="load">Draw</button><label class="pick">Choose file<input id="file" type="file" accept=".json,application/json"></label><button id="reset">Back to the session</button></div>
     <p id="msg" role="status"></p><p>The file is read only in this browser and stays saved in it until you go back to the session.</p></div>
-</div></details>
-</main>
+</div></dialog>
 <dialog id="dlg" aria-labelledby="dn"><div class="dh"><h2 id="dn"></h2><button id="dx">Close</button></div><div class="dt" id="dt"></div><div class="db" id="db" tabindex="0"></div><div class="df" id="df"></div></dialog>
 <div id="radar" role="status" hidden><i></i><b>Reading the harness…</b></div>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>

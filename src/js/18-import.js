@@ -1,5 +1,13 @@
 /* ---- Import ---- */
-const msg = x => ($('msg').textContent = x);
+const own = $('own');
+$('mine').onclick = () => own.showModal();
+$('ox').onclick = () => own.close();
+own.onclick = e => e.target === own && own.close();
+// a dropped file can fail with the dialog closed: it opens to say why
+const msg = x => {
+  $('msg').textContent = x;
+  if (!own.open) own.showModal();
+};
 const imp = txt => {
   let raw;
   try {
@@ -19,7 +27,8 @@ const imp = txt => {
   } catch {
     ok = 0;
   }
-  msg(
+  own.close();
+  toast(
     `${G.nodes.length - 1} pieces drawn.` +
       (ok ? '' : " It didn't fit in the browser: import it again on your next visit."),
   );
@@ -66,7 +75,9 @@ $('reset').onclick = async () => {
   try {
     localStorage.removeItem(KEY);
   } catch {}
-  if (await home()) msg('Showing the session.');
+  if (!(await home())) return;
+  own.close();
+  toast('Showing the session.');
 };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => {

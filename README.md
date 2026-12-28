@@ -76,12 +76,13 @@ A new agent is one entry in the `AGENTS` table of `src/scan_harness.py`, with no
 - **How it interacts**: opening a piece shows the original passage behind each connection, both ways. Tap a passage to open the full text there.
 - **Radar**: sweeps the screen while the map is being generated or updated.
 - **Health score**: 0 to 100, with the points each problem costs. The criteria are this tool's own, so use the score to compare your harness with itself.
-- **Summary**: the score first, then the three weak points that cost the most, one line each. The other weak points and the strong points open with one tap.
+- **Problems**: the score first, then every problem, from the one that costs the most points to the ones that only warn. Open one to see its pieces, which stand out on the map, and what the agent will be told to do. Strong points and most used skills open below.
+- **Problems as a table**: the same problems with their areas, pieces and what each correction brings in score and tokens. Tick the ones you want in the plan. The page remembers your choice.
 - **Diagnosis**: one list, split into Fix, Review and Cost. Structure, duplicates, name conflicts and risk are closed sections at the end, and a section with nothing in it is left out.
 - **Duplicates and conflicts**: repeated texts and similar descriptions from different sources, and pieces with the same name, with the one Claude Code really uses.
 - **Cost and use**: fixed tokens per session against the calls in your transcripts.
 - **Simulation**: mark pieces and see tokens, score and what mentions them before you remove anything.
-- **Clean-up plan**: tap Add to plan on any problem, in the Summary, the Diagnosis or Clean up, and copy one prompt, ready for the agent to fix them. It tells the agent to confirm each problem, keep a copy of each file and ask once before it deletes, turns off or renames anything. Below your plan, Clean up lists what to remove, ordered by gain. You apply it item by item and can undo each one.
+- **Clean-up plan**: add any problem to the plan, in Problems or in Diagnosis. A bar at the foot of the page shows what the plan would bring and copies one prompt, ready for the agent to fix them. It tells the agent to confirm each problem, keep a copy of each file and ask once before it deletes, turns off or renames anything. Plan also lists what to remove, ordered by gain. You apply it item by item and can undo each one.
 - **Prompt test**: type a request and see which skills compete for it. It estimates by shared words; the model's choice may differ.
 - **Risk audit**: hooks that access the network, broad permissions, unpinned packages. It is a heuristic: a clean result doesn't guarantee safety.
 - **Structure errors**: pieces that call something missing or turned off, circular delegation, skills nobody can call, orphan skills and reviewers that can write. It is a heuristic and doesn't count towards the score.

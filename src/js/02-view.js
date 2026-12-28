@@ -378,7 +378,7 @@ const labels = (k, ease) => {
     c.strokeText(s, x, y);
     c.fillText(s, x, y);
   };
-  const la = 1 - dim;
+  const la = marking && !sel && !hits ? 1 : 1 - dim; // around a problem, the areas keep their names
   if (la > 0.01) {
     const f = `800 ${small ? 14 : 18}px ${face}`;
     for (const q in LOBES) {

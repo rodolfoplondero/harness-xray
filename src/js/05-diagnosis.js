@@ -13,6 +13,12 @@ $('side').addEventListener(
   e => {
     const k = e.target.id?.startsWith('sec-') && e.target.id.slice(4);
     if (k) e.target.open ? opened.add(k) : opened.delete(k);
+    // the open problem marks its pieces; when another opens, this one closes by itself
+    const { row: r } = e.target.dataset ?? {};
+    if (!r || (row === r) === e.target.open) return;
+    row = e.target.open ? r : '';
+    mark = null;
+    focus();
   },
   true,
 );

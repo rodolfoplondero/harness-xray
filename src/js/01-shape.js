@@ -50,11 +50,14 @@ const layAreas = nodes => {
     PATH[k] = [new Path2D(LOBES[k].d), new Path2D(LOBES[k].s)];
     tags.delete(k);
   }
-  for (const b of $('shapes').children) b.setAttribute('aria-pressed', b.dataset.shape === shape);
+  pressed();
 };
 $('shapes').onclick = e => {
   const k = e.target.dataset.shape;
-  if (!k || k === shape) return;
+  if (e.target.dataset.v) return view('cards');
+  if (!k) return;
+  if (onBoard()) view('map');
+  if (k === shape) return;
   shape = k;
   try {
     localStorage.setItem(SHAPE_KEY, k);
