@@ -112,9 +112,52 @@ button:hover {
   background: var(--bg);
 }
 .app {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: var(--side-w, 50%) minmax(0, 1fr);
   border-top: 1px solid var(--line);
+}
+/* the panel on the left half, the map or the cards on the right */
+.app > .side {
+  grid-area: 1 / 1;
+}
+.app > :is(.stage, .board) {
+  grid-area: 1 / 2;
+}
+/* the handle on the panel's right edge: drag it, or use the arrow keys */
+.grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--side-w, 50%);
+  z-index: 3;
+  width: 12px;
+  transform: translateX(-50%);
+  cursor: col-resize;
+  touch-action: none;
+}
+.grip::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.15s;
+}
+.grip:hover::after,
+.grip:focus-visible::after,
+.grip.drag::after {
+  background: var(--ink);
+}
+.grip:focus-visible {
+  outline: none;
+}
+.app.drag {
+  cursor: col-resize;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .stage {
   position: relative;
@@ -164,7 +207,7 @@ button:hover {
   font-size: 16px;
 }
 .side {
-  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
   height: min(76vh, 820px);
   min-height: 440px;
   overflow-y: auto;
@@ -1429,6 +1472,12 @@ button:has(.ic.off) {
   .app {
     grid-template-columns: minmax(0, 1fr);
   }
+  .grip {
+    display: none;
+  }
+  .app > :is(.side, .stage, .board) {
+    grid-area: auto;
+  }
   .stage {
     height: min(calc(100svh - 240px), 112vw);
     min-height: 380px;
@@ -1447,7 +1496,7 @@ button:has(.ic.off) {
   .side {
     height: auto;
     min-height: 0;
-    border-left: 0;
+    border-right: 0;
     border-top: 1px solid var(--line);
     padding-inline: 16px;
     overflow: visible;

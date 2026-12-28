@@ -12,28 +12,35 @@ You need Python 3.11 or later, the oldest version that still gets security fixes
 
 | Agent | Install | Open with | Checked |
 | --- | --- | --- | --- |
-| Claude Code | `/plugin marketplace add rodolfoplondero/harness-xray`<br>`/plugin install harness-xray@harness-xray` | `/harness-xray:open` | Installed |
-| Codex | `codex plugin marketplace add rodolfoplondero/harness-xray`<br>`codex plugin add harness-xray@harness-xray` | ask for it | Installed |
-| GitHub Copilot CLI | `copilot plugin marketplace add rodolfoplondero/harness-xray`<br>`copilot plugin install harness-xray@harness-xray` | `/open`, or ask for it | Installed |
-| Gemini CLI | `gemini skills install https://github.com/rodolfoplondero/harness-xray.git --path plugin/skills/harness-xray` | ask for it | Installed |
+| Claude Code | `npx skills add rodolfoplondero/harness-xray -g -a claude-code`, or copy the folder (below) | `/harness-xray`, or ask for it | Not checked yet |
+| Codex | `npx skills add rodolfoplondero/harness-xray -g -a codex` | ask for it | Not checked yet |
+| GitHub Copilot CLI | `npx skills add rodolfoplondero/harness-xray -g -a github-copilot` | ask for it | Not checked yet |
+| Gemini CLI | `gemini skills install https://github.com/rodolfoplondero/harness-xray.git --path skills/harness-xray` | ask for it | Installed |
 | OpenCode | `npx skills add rodolfoplondero/harness-xray -g -a opencode` | ask for it | Installed |
 | Cursor | `npx skills add rodolfoplondero/harness-xray -g -a cursor` | ask for it | Docs only |
 | Cline | `npx skills add rodolfoplondero/harness-xray -g -a cline` | ask for it | Docs only |
-| Devin/Windsurf | `devin plugins install rodolfoplondero/harness-xray#plugin` | ask for it | Docs only |
+| Devin/Windsurf | `npx skills add rodolfoplondero/harness-xray -g -a windsurf` | ask for it | Not checked yet |
 | Any other | `npx skills add rodolfoplondero/harness-xray -g`, then pick your agent | ask for it | Copies only |
 
-**Installed** means that the agent's own command line installed it and listed it. No model ran it, because that needs an account in each agent. **Docs only** follows the agent's official documentation. [`skills`](https://github.com/vercel-labs/skills) is a third-party installer that needs Node.js 22.20 and sends anonymous usage data; `DISABLE_TELEMETRY=1` turns that off.
+**Installed** means that the agent's own command line installed it and listed it. No model ran it, because that needs an account in each agent. **Docs only** follows the agent's official documentation. [`skills`](https://github.com/vercel-labs/skills) is a third-party installer that needs Node.js 22.20 and sends anonymous usage data; `DISABLE_TELEMETRY=1` turns that off. **Not checked yet** marks rows that changed when this project became a single skill instead of a plugin.
+
+It is one skill, the `skills/harness-xray` folder. To install it by hand, copy that folder into your agent's skills folder, such as `~/.claude/skills` for Claude Code:
+
+```bash
+git clone https://github.com/rodolfoplondero/harness-xray
+cp -r harness-xray/skills/harness-xray ~/.claude/skills/
+```
 
 An agent in a sandbox may be unable to open a port or read outside the project. Then run it yourself, with no agent at all:
 
 ```bash
 git clone https://github.com/rodolfoplondero/harness-xray
-cd harness-xray/plugin/skills/harness-xray/en   # or pt, for Portuguese
+cd harness-xray/skills/harness-xray/en   # or pt, for Portuguese
 python3 scan_harness.py --serve --usage --project ~/dev/my-app
 python3 scan_harness.py --repo owner/name -o repo.json   # map a repository, without installing
 ```
 
-In an agent, the map opens in English. For Portuguese, run `/harness-xray:open pt` or ask for it.
+In an agent, the map opens in English. For Portuguese, run `/harness-xray pt` or ask for it.
 
 ## What it reads in each agent
 
@@ -41,13 +48,13 @@ The map finds the agents on your machine and in the project by itself. Claude Co
 
 | Agent | What enters the map | What stays out |
 | --- | --- | --- |
-| Claude Code | Everything below, plus usage from transcripts | MDM policies, claude.ai memory |
-| Codex | Instructions, skills, agents, plugins, MCPs, hooks, rules, sandbox | Usage |
+| Claude Code | `npx skills add rodolfoplondero/harness-xray -g -a claude-code`, or copy the folder (below) | `/harness-xray`, or ask for it | Not checked yet |
+| Codex | `npx skills add rodolfoplondero/harness-xray -g -a codex` | ask for it | Not checked yet |
 | GitHub Copilot | Instructions, prompts, skills, agents, plugins, MCPs, hooks, approvals | Usage, organization settings |
 | Cursor | Rules, `AGENTS.md`, skills, subagents, commands, MCPs, hooks, local plugins | Rules saved in the app, marketplace plugins, permissions, on/off switches |
 | Gemini CLI | `GEMINI.md`, skills, subagents, commands, extensions, MCPs, hooks, policies, approval mode | System settings, files imported by `GEMINI.md`, extensions turned off per folder |
 | OpenCode | `AGENTS.md`, `instructions`, skills, agents, commands, plugins, MCPs, permissions, in the version 1 and 2 formats | Remote configuration, `skills` from other folders or URLs |
-| Devin/Windsurf | Rules, skills, subagents, workflows, MCPs, hooks, permissions, in `.devin` and `.windsurf` | Devin Cloud plugins and settings |
+| Devin/Windsurf | `npx skills add rodolfoplondero/harness-xray -g -a windsurf` | ask for it | Not checked yet |
 | Cline | Rules, skills, workflows, hooks, agents, plugins, MCPs and what they auto-approve | Settings and rule switches kept in the app |
 | Any other | `AGENTS.md` and `.agents/skills`, plus skills, agents, commands, rules, MCPs and hooks in the agent's own hidden folder, when they follow the common formats | Formats of its own, built-in tools |
 
@@ -107,7 +114,7 @@ It can't see organization policies sent by MDM, memory kept in claude.ai or each
 
 ```bash
 npm ci
-npm run build     # writes en and pt, in plugin/skills/harness-xray, from src/
+npm run build     # writes en and pt, in skills/harness-xray, from src/
 npm run lint
 npm test          # set CHROME to use an installed Chrome
 npm run budget    # size and time limits, with 800 made-up skills
@@ -118,7 +125,7 @@ node tools/screenshots.mjs  # README images
 node tools/gifs.mjs         # README animations, needs ffmpeg
 ```
 
-English is the official version of the page, the scanner and this document; Portuguese is a second option. The source is in English. `i18n/pt.json` holds the Portuguese texts, and the build fails if one is missing. Don't edit the `en` and `pt` folders in `plugin/skills/harness-xray` by hand.
+English is the official version of the page, the scanner and this document; Portuguese is a second option. The source is in English. `i18n/pt.json` holds the Portuguese texts, and the build fails if one is missing. Don't edit the `en` and `pt` folders in `skills/harness-xray` by hand.
 
 CI runs these checks on every push. The scanner is tested on Linux, macOS and Windows. The security job scans the whole history for secrets, runs the bandit rules, ESLint and `npm audit`, and CodeQL runs while the repository is public.
 

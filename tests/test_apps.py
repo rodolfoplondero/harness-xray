@@ -11,9 +11,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SCANNER = Path(
-    sys.argv[1] if len(sys.argv) > 1 else HERE.parent / "plugin/skills/harness-xray/en/scan_harness.py"
-)
+SCANNER = Path(sys.argv[1] if len(sys.argv) > 1 else HERE.parent / "skills/harness-xray/en/scan_harness.py")
 folder = tempfile.TemporaryDirectory()
 H = Path(folder.name).resolve() / "home"
 for name in ("fixture.py", "fixture_apps.py"):

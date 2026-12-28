@@ -8,9 +8,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SCANNER = (
-    sys.argv[1] if len(sys.argv) > 1 else str(HERE.parent / "plugin/skills/harness-xray/en/scan_harness.py")
-)
+SCANNER = sys.argv[1] if len(sys.argv) > 1 else str(HERE.parent / "skills/harness-xray/en/scan_harness.py")
 folder = tempfile.TemporaryDirectory()
 H = Path(folder.name).resolve() / "home"
 OUT = H.parent / "o.json"

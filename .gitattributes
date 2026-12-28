@@ -1,4 +1,4 @@
 * text=auto eol=lf
-plugin/skills/harness-xray/pt/** linguist-generated
-plugin/skills/harness-xray/en/** linguist-generated
+skills/harness-xray/pt/** linguist-generated
+skills/harness-xray/en/** linguist-generated
 *.png binary

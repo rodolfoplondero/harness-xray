@@ -1,7 +1,7 @@
 ---
 name: harness-xray
 description: Opens a live map of the coding agent's harness in the browser, with a health score, risk audit and clean-up plan. Use when asked to see, audit or clean up the harness, its skills, MCPs, hooks or rules.
-user-invocable: false
+user-invocable: true
 ---
 
 Open the harness map for the person. It covers every coding agent found on the machine and in the project.

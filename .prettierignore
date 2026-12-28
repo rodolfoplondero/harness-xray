@@ -1,5 +1,5 @@
-plugin/skills/harness-xray/pt/
-plugin/skills/harness-xray/en/
+skills/harness-xray/pt/
+skills/harness-xray/en/
 build/
 node_modules/
 src/fonts.css

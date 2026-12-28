@@ -29,4 +29,5 @@
 16-compare.js
 17-gestures.js
 17-radar.js
+17-resize.js
 18-import.js

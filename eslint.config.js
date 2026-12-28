@@ -9,7 +9,7 @@ const safety = {
 };
 
 export default [
-  { ignores: ['plugin/', 'src/js/'] },
+  { ignores: ['skills/', 'src/js/'] },
   js.configs.recommended,
   { languageOptions: { globals: globals.node }, rules: safety },
   {

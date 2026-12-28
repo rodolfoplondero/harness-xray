@@ -1,5 +1,5 @@
-// Builds plugin/skills/harness-xray/en and plugin/skills/harness-xray/pt from src/. The source is in English; i18n/pt.json holds the Portuguese translation.
-// Usage: node tools/build.mjs [--check]   (--check fails if plugin/ is out of date or a translation is missing)
+// Builds skills/harness-xray/en and skills/harness-xray/pt from src/. The source is in English; i18n/pt.json holds the Portuguese translation.
+// Usage: node tools/build.mjs [--check]   (--check fails if skills/ is out of date or a translation is missing)
 import { parse } from 'acorn';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -97,13 +97,10 @@ for (const { line, column, endLine, endColumn, text, marked, context } of litera
 }
 
 const files = {
-  'plugin/skills/harness-xray/en/harness-xray.html': assemble(template, script),
-  'plugin/skills/harness-xray/en/scan_harness.py': scanner,
-  'plugin/skills/harness-xray/pt/harness-xray.html': assemble(
-    translatePage(template),
-    translateScript(script),
-  ),
-  'plugin/skills/harness-xray/pt/scan_harness.py': lines.join('\n'),
+  'skills/harness-xray/en/harness-xray.html': assemble(template, script),
+  'skills/harness-xray/en/scan_harness.py': scanner,
+  'skills/harness-xray/pt/harness-xray.html': assemble(translatePage(template), translateScript(script)),
+  'skills/harness-xray/pt/scan_harness.py': lines.join('\n'),
 };
 
 const target = process.argv.indexOf('--script'); // writes only the assembled script, for the linter
