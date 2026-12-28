@@ -1,9 +1,10 @@
 /* ---- Diagnosis ---- */
-const chips = l =>
-  `<div class="chips">${l
-    .slice(0, 24)
-    .map(n => btn(n))
-    .join('')}</div>${l.length > 24 ? `<p>and more: ${l.length - 24}</p>` : ''}`;
+// a long list shows its first pieces; the rest is one tap away
+const chips = l => {
+  const row = list => `<div class="chips">${list.map(n => btn(n)).join('')}</div>`,
+    cut = l.length > 10 ? 8 : l.length;
+  return `${row(l.slice(0, cut))}${l.length > cut ? `<details class="rest"><summary>Show the other ${l.length - cut}</summary>${row(l.slice(cut))}</details>` : ''}`;
+};
 let groups = [];
 // the detail sections stay open when the panel is drawn again
 const opened = new Set();
@@ -176,7 +177,8 @@ const diag = () => {
     cost.push(
       `<div class="fd"><h3>Most expensive pieces</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
-  const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : ''),
+  const sec = (t, l) =>
+      l.length ? `<h2 class="sec">${t}${t === 'Cost' ? '' : ` (${l.length})`}</h2>${l.join('')}` : '',
     // the detailed lists, closed, so the page reads as one list; a link to one of them opens it
     more = [
       ['struct', 'Structure', faults(), structTab],

@@ -124,7 +124,7 @@ const having = (...kinds) => tasks().filter(x => kinds.some(k => x.id === k || x
 const inPlan = () => tasks().filter(x => picked.has(x.id));
 const todoRow = i => {
   const on = todos[i].every(x => picked.has(x.id));
-  return `<button data-todo="${i}" aria-pressed="${on}" aria-label="${on ? 'In the clean-up plan. Remove' : 'Add to the clean-up plan'}">${on ? '✓ In plan' : '+ Plan'}</button>`;
+  return `<button data-todo="${i}" aria-pressed="${on}" aria-label="${on ? 'In the clean-up plan. Remove' : 'Add to the clean-up plan'}">${on ? '✓ In plan' : 'Add to plan'}</button>`;
 };
 // l: problems the button adds; with none, the fix is out of the person's reach
 const todo = l => (l.length ? `<div class="da td">${todoRow(todos.push(l) - 1)}</div>` : '');
@@ -192,7 +192,7 @@ const actionTab = () => {
     left = every.length - l.length,
     fill = left ? `<button data-fill>${l.length ? 'Add the others' : 'Add all'} (${nf(left)})</button>` : '';
   if (!l.length)
-    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap + Plan on a problem, in Summary, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
+    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap Add to plan on a problem, in Summary, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
   const kinds = Object.keys(TASK).filter(k => l.some(x => x.id.split(':')[0] === k));
   return `<div class="det"><h2 class="sec">Your clean-up plan: ${pl(l.length, 'problem', 'problems')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
  <div class="acts"><button data-prompt class="pri">Copy prompt</button>${fill}<button data-empty>Empty</button></div>

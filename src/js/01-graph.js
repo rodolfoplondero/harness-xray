@@ -333,9 +333,9 @@ const build = (raw, keep) => {
   usage(!old);
   const tk = G.main.reduce((t, n) => t + n.tokens, 0);
   $('sub').textContent =
-    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains' && connects(e)).length} synapses between them` +
+    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains' && connects(e)).length} ${T('connections')}` +
     (tk
-      ? `, about ${tk.toLocaleString('en-US')} fixed tokens in the context${G.apps.length > 1 ? ` ${T('for', 'app')} ${APP[G.app]}` : ''}`
+      ? `, about ${tk.toLocaleString('en-US')} fixed tokens in every session${G.apps.length > 1 ? ` ${T('for', 'app')} ${APP[G.app]}` : ''}`
       : '');
   if (keep && was) sel = byId.get(was) || null;
   bar();

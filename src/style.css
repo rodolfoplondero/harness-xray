@@ -37,6 +37,8 @@ body {
     Optima,
     Candara,
     sans-serif;
+  /* figures with the same height, so numbers read at a glance */
+  font-variant-numeric: lining-nums;
   overflow-x: clip;
 }
 h1,
@@ -46,7 +48,7 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: clamp(32px, 4.4vw, 46px);
+  font-size: clamp(27px, 2.6vw, 34px);
   line-height: 1.05;
   font-weight: 800;
 }
@@ -94,9 +96,9 @@ button:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 28px;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  padding: 22px max(3vw, 16px) 12px;
+  padding: 12px max(3vw, 16px);
 }
 .top p {
   color: var(--soft);
@@ -161,7 +163,7 @@ button:hover {
 }
 .stage {
   position: relative;
-  height: min(76vh, 820px);
+  height: min(calc(100vh - 204px), 900px);
   min-height: 440px;
   overflow: hidden;
 }
@@ -208,10 +210,11 @@ button:hover {
 }
 .side {
   border-right: 1px solid var(--line);
-  height: min(76vh, 820px);
+  height: min(calc(100vh - 204px), 900px);
   min-height: 440px;
   overflow-y: auto;
   padding: 18px 20px;
+  container-type: inline-size;
 }
 .lrow {
   display: block;
@@ -441,9 +444,37 @@ button:hover {
   padding: 0 4px;
   font-size: 16px;
 }
+/* with room, the six tabs are one underlined row, apart from the filled buttons of the filters */
+@container (min-width: 520px) {
+  .tabs {
+    display: flex;
+    gap: 22px;
+    margin: -8px 0 18px;
+    padding: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+  }
+  .tabs button {
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    padding: 0;
+    font-size: 17px;
+  }
+  .tabs button:hover {
+    border-color: var(--line);
+    background: none;
+  }
+  .tabs button[aria-selected='true'] {
+    border-color: var(--ink);
+    background: none;
+    color: inherit;
+  }
+}
 .fd {
   border-top: 1px solid var(--line);
-  padding: 12px 0;
+  padding: 16px 0;
 }
 .fd h3 {
   margin: 0;
@@ -455,11 +486,45 @@ button:hover {
   color: var(--soft);
 }
 .det h2.sec {
-  font-size: 22px;
-  margin: 20px 0 8px;
+  font-size: 24px;
+  margin: 32px 0 10px;
 }
-.fd button[data-mark] {
+.det > h2.sec:first-child {
+  margin-top: 8px;
+}
+.det + .det > h2.sec:first-child {
+  margin-top: 32px;
+}
+.det p {
+  max-width: 68ch;
+}
+:is(.fd, .du li) > .chips ~ .da {
   margin-top: 10px;
+}
+.det > button + .du {
+  margin-top: 16px;
+}
+.rest > summary {
+  color: var(--soft);
+}
+.fd > button[data-mark] {
+  min-height: 36px;
+  margin: 12px 8px 0 0;
+  padding: 0 14px;
+  border: 1px solid var(--soft);
+  font-size: 16px;
+}
+.ti {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  font-size: 18px;
+}
+.det .du .ti {
+  max-width: none;
+}
+.ti b + b {
+  flex: none;
 }
 .cost {
   display: grid;
@@ -477,7 +542,7 @@ button:hover {
 .cost i {
   grid-column: 1/-1;
   height: 8px;
-  background: var(--hot);
+  background: color-mix(in srgb, var(--ink) 55%, var(--bg));
   border-radius: 0 4px 4px 0;
 }
 .dl {
@@ -552,8 +617,8 @@ button:hover {
   display: block;
 }
 [data-view='cards'] .stage,
-[data-view='cards'] .bar:not(:has(select, [data-fresh], [data-app], [data-reach])),
-[data-view='cards'] .bar :is([data-k], .kx, small:has(.key:not(.pj))) {
+[data-view='cards'] .bar:not(:has(select:not(.kx), [data-fresh], [data-app], [data-reach])),
+[data-view='cards'] .bar :is(.kx, small:has(.key:not(.pj))) {
   display: none;
 }
 #wires {
@@ -1229,13 +1294,25 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 .da {
-  display: flex;
+  display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
+  margin-right: 8px;
+  vertical-align: middle;
 }
+/* a link is ink and underlined; red stays for problems and for what deletes */
 .da button {
   border: 0;
   padding: 0 12px 0 0;
   background: none;
+}
+.da button:not([data-todo], .pri),
+.pt u {
+  text-decoration: underline;
+  text-decoration-color: var(--soft);
+  text-underline-offset: 3px;
+}
+.da button[data-apply]:not(.pri) {
   color: var(--hot);
 }
 .td {
@@ -1277,14 +1354,13 @@ dialog::backdrop {
   font-size: 16px;
 }
 .pt u {
-  color: var(--hot);
-  text-decoration: none;
+  color: var(--ink);
   font-weight: 700;
   white-space: nowrap;
 }
 .sum h2 {
-  font-size: 22px;
-  margin: 18px 0 6px;
+  font-size: 24px;
+  margin: 28px 0 8px;
 }
 .sum h2:first-child {
   margin-top: 0;
@@ -1306,6 +1382,9 @@ dialog::backdrop {
 }
 .rk {
   margin: 10px 0;
+}
+.sum .rk + button {
+  margin: 4px 0 20px;
 }
 .wh {
   display: block;
@@ -1379,13 +1458,15 @@ button[aria-pressed='true'][data-cut] {
 }
 .pr .td {
   flex: none;
+  margin-right: 0;
   padding-top: 10px;
 }
 .td button {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--soft);
+  border-radius: 18px;
+  font-size: 16px;
   white-space: nowrap;
 }
 .td button[aria-pressed='true'] {
@@ -1396,10 +1477,8 @@ button[aria-pressed='true'][data-cut] {
 details.more {
   border-top: 1px solid var(--line);
 }
-details.more > summary {
-  color: var(--hot);
-}
 .pt em {
+  font-size: 16px;
   font-style: normal;
   color: var(--hot);
   white-space: nowrap;
@@ -1448,6 +1527,7 @@ details.more > summary {
 }
 .hr b {
   flex: none;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .key {
   display: inline-block;
