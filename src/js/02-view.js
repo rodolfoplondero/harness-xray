@@ -431,7 +431,7 @@ const labels = (k, ease) => {
             : n.uses
               ? 10 + n.uses / G.top[n.type]
               : n.links.length / 9) + (n.la > 0.3 ? 0.4 : 0); // a name that is already visible has priority: avoids flicker
-  const crowd = G.count[reach];
+  const crowd = countOf(reach);
   for (const n of [...G.nodes].sort((a, b) => pr(b) - pr(a))) {
     let ok = visible(n) && (!on || on.has(n));
     if (

@@ -1699,6 +1699,7 @@ button:has(.ic.off) {
   }
   [data-view='list'] .ap {
     display: flex;
+    align-items: center;
     margin-top: 12px;
   }
   :is([data-view='map'], [data-view='cards']) .side:not(.open) {
