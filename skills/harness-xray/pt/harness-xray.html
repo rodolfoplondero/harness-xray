@@ -2343,6 +2343,7 @@ const reachTabs = () =>
   reachUseful() ? `<div class="fl ap" role="group" aria-label="Escopo">${reachKeys()}</div>` : '';
 const pickReach = k => {
   reach = k;
+  arrange();
   lit0 = '';
   bar();
   board();
@@ -2550,6 +2551,77 @@ const short = n => {
   const name = (app ? n.plain : n.name).split(':').pop();
   return n.type === 'agent' ? name.split('/').pop() : name;
 };
+// gives each piece of ns, all from area k, one of the free points
+const settle = (k, ns, free) => {
+  const todo = new Set(ns);
+  const take = (x, y) => {
+    let m = 0,
+      d = 1e9;
+    free.forEach((p, i) => {
+      const e = (p[0] - x) ** 2 + (p[1] - y) ** 2;
+      if (e < d) ((d = e), (m = i));
+    });
+    return free.splice(m, 1)[0];
+  };
+  // the pieces of a plugin take a contiguous region in each area
+  if (k !== 'callosum')
+    for (const kids of G.nodes
+      .filter(n => n.type === 'plugin')
+      .map(h =>
+        h.links
+          .filter(
+            e =>
+              e.kind === 'contains' &&
+              e.a === h &&
+              e.b.type !== 'plugin' &&
+              lobeOf[e.b.type] === k &&
+              todo.has(e.b),
+          )
+          .map(e => e.b),
+      )
+      .sort((a, b) => b.length - a.length)) {
+      const mine = kids.filter(n => todo.has(n));
+      if (!mine.length) continue;
+      const s = free.reduce((a, b) => (b[0] + b[1] * 0.35 < a[0] + a[1] * 0.35 ? b : a)).slice();
+      for (const x of mine) {
+        [x.hx, x.hy] = take(s[0], s[1]);
+        todo.delete(x);
+      }
+    }
+  // the plugin sits in the corpus callosum, at the average height of its pieces
+  else {
+    const mid = h => {
+        const l = h.near.filter(n => lobeOf[n.type] !== 'callosum' && inReach(n) === inReach(h));
+        return l.length ? l.reduce((t, n) => t + n.hx, 0) / l.length : 500;
+      },
+      hs = ns.map(h => [mid(h), h]).sort((a, b) => a[0] - b[0]);
+    free.sort((a, b) => a[0] - b[0]);
+    hs.forEach(([, h], i) => {
+      [h.hx, h.hy] = free[i];
+      todo.delete(h);
+    });
+  }
+  for (const n of [...todo].sort((a, b) => b.links.length - a.links.length)) [n.hx, n.hy] = take(...CORE);
+};
+// where each piece rests: the ones in the chosen scope share the whole area
+const arrange = () => {
+  layAreas(G.nodes.filter(inReach));
+  [byId.get('core').hx, byId.get('core').hy] = CORE;
+  for (const k of [...Object.keys(LOBES).filter(k => k !== 'callosum'), 'callosum']) {
+    const ns = G.nodes.filter(n => lobeOf[n.type] === k),
+      here = ns.filter(inReach),
+      rest = ns.filter(n => !inReach(n));
+    if (here.length) settle(k, here, spots(PATH[k][0], here.length));
+    if (!rest.length) continue;
+    // a hidden piece can still show through a selection: it takes a point away from the visible ones
+    const free = spots(PATH[k][0], ns.length);
+    for (const n of here) {
+      const far = free.map(([x, y]) => (x - n.hx) ** 2 + (y - n.hy) ** 2);
+      free.splice(far.indexOf(Math.min(...far)), 1);
+    }
+    settle(k, rest, free);
+  }
+};
 const build = (raw, keep) => {
   if (raw.repo && !keep) tab = 'summary';
   if (raw.repo && raw0 && !raw0.repo) mine0 = raw0;
@@ -2609,62 +2681,7 @@ const build = (raw, keep) => {
       }
     }
   }
-  layAreas(G.nodes);
-  [byId.get('core').hx, byId.get('core').hy] = CORE;
-  for (const k of [...Object.keys(LOBES).filter(k => k !== 'callosum'), 'callosum']) {
-    const ns = G.nodes.filter(n => lobeOf[n.type] === k);
-    if (!ns.length) continue;
-    const free = spots(PATH[k][0], ns.length);
-    const take = (x, y) => {
-      let m = 0,
-        d = 1e9;
-      free.forEach((p, i) => {
-        const e = (p[0] - x) ** 2 + (p[1] - y) ** 2;
-        if (e < d) ((d = e), (m = i));
-      });
-      return free.splice(m, 1)[0];
-    };
-    // the pieces of a plugin take a contiguous region in each area
-    if (k !== 'callosum')
-      for (const kids of G.nodes
-        .filter(n => n.type === 'plugin')
-        .map(h =>
-          h.links
-            .filter(
-              e =>
-                e.kind === 'contains' &&
-                e.a === h &&
-                e.b.type !== 'plugin' &&
-                lobeOf[e.b.type] === k &&
-                !e.b.done,
-            )
-            .map(e => e.b),
-        )
-        .sort((a, b) => b.length - a.length)) {
-        const todo = kids.filter(n => !n.done);
-        if (!todo.length) continue;
-        const s = free.reduce((a, b) => (b[0] + b[1] * 0.35 < a[0] + a[1] * 0.35 ? b : a)).slice();
-        for (const x of todo) {
-          [x.hx, x.hy] = take(s[0], s[1]);
-          x.done = 1;
-        }
-      }
-    // the plugin sits in the corpus callosum, at the average height of its pieces
-    else {
-      const mid = h => {
-          const l = h.near.filter(n => n.hx);
-          return l.length ? l.reduce((t, n) => t + n.hx, 0) / l.length : 500;
-        },
-        hs = ns.map(h => [mid(h), h]).sort((a, b) => a[0] - b[0]);
-      free.sort((a, b) => a[0] - b[0]);
-      hs.forEach(([, h], i) => {
-        [h.hx, h.hy] = free[i];
-        h.done = 1;
-      });
-    }
-    for (const n of ns.filter(n => !n.done).sort((a, b) => b.links.length - a.links.length))
-      [n.hx, n.hy] = take(...CORE);
-  }
+  arrange();
   for (const n of G.nodes) {
     const o = old?.get(n.id);
     n.x = o?.x ?? n.hx;
