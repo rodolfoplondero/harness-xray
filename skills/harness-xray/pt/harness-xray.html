@@ -96,7 +96,8 @@ button:hover {
     animation: none !important;
     transition: none !important;
   }
-  #wires .go {
+  #wires .go,
+  #wave i {
     display: none;
   }
 }
@@ -1340,47 +1341,38 @@ dialog::backdrop {
     sans-serif;
   padding: 8px 10px;
 }
-#radar {
+#wave {
   position: fixed;
   z-index: 5;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+  overflow: hidden;
   pointer-events: none;
-  border: 1.5px solid var(--hot);
-  border-radius: 50%;
-  /* rings and cross */
-  background:
-    linear-gradient(var(--hot) 0 0) center / 1px 100% no-repeat,
-    linear-gradient(var(--hot) 0 0) center / 100% 1px no-repeat,
-    repeating-radial-gradient(
-      closest-side,
-      transparent 0 calc(33.3% - 1px),
-      color-mix(in srgb, var(--hot) 40%, transparent) calc(33.3% - 1px) 33.3%
-    );
 }
-#radar[hidden] {
+#wave[hidden],
+#wave.onmap i {
   display: none;
 }
-#radar i {
+/* cards and list */
+#wave i {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(transparent 70%, color-mix(in srgb, var(--hot) 55%, transparent));
-  animation: sweep 1.4s linear infinite;
+  border-top: 2px solid var(--hot);
+  background: linear-gradient(color-mix(in srgb, var(--hot) 30%, transparent), transparent 170px);
+  animation: rise 1.4s linear infinite;
 }
-#radar b {
+#wave b {
   position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 22px;
+  left: 12px;
   padding: 2px 12px;
   border-radius: 12px;
   background: var(--bg);
-  white-space: nowrap;
 }
-@keyframes sweep {
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
   to {
-    transform: rotate(1turn);
+    transform: translateY(-172px);
   }
 }
 #toast {
@@ -2041,7 +2033,7 @@ button:has(.ic.off) {
     <p id="msg" role="status"></p><p>O arquivo é lido só neste navegador e fica salvo nele até você voltar à sessão.</p></div>
 </div></dialog>
 <dialog id="dlg" aria-labelledby="dn"><div class="dh"><h2 id="dn"></h2><button id="dx">Fechar</button></div><div class="dt" id="dt"></div><div class="db" id="db" tabindex="0"></div><div class="df" id="df"></div></dialog>
-<div id="radar" role="status" hidden><i></i><b>Lendo o harness…</b></div>
+<div id="wave" role="status" hidden><i></i><b>Lendo o harness…</b></div>
 <div id="toast" role="status" hidden><span></span><button>Desfazer</button></div>
 <script>
 {
@@ -3134,6 +3126,7 @@ const colors = () => {
     bg: get('var(--bg)'),
     ink: get('var(--ink)'),
     hot: get('var(--hot)'),
+    fade: get('rgb(from var(--hot) r g b / 0)'),
     off: get('var(--off)'),
     offText: get('var(--off-text)'),
   };
@@ -3338,7 +3331,8 @@ const draw = (ease, now) => {
     c.lineWidth = px * (sel || kind ? 1.6 : 1);
     c.stroke(hot);
   }
-  const flowing = drawPulses(now, px);
+  const flowing = drawPulses(now, px),
+    rising = drawWave(now, px);
   c.strokeStyle = C.bg;
   c.lineWidth = 1.5 * px;
   for (const n of G.by) {
@@ -3375,7 +3369,9 @@ const draw = (ease, now) => {
   }
   c.setLineDash([]);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return labels(k, ease) || flowing;
+  const naming = labels(k, ease);
+  drawCrest(now);
+  return naming || flowing || rising;
 };
 
 const widths = new Map(),
@@ -7361,27 +7357,6 @@ cv.onpointerup = e => {
   } else clear();
 };
 
-/* ---- Radar: spins while the map is created or updated, for at least one turn ---- */
-const TURN = 1400; // one turn, in ms; the same duration is in the CSS
-let sweeps = 0;
-const sweep = work => {
-  const el = $('radar'),
-    since = performance.now(),
-    // at the center of what is in view: map, cards or list, which may still be empty
-    shownNow = [cv, $('board'), $('side')].find(x => x.getBoundingClientRect().width),
-    area = shownNow.getBoundingClientRect(),
-    top = Math.max(area.top, 0),
-    bottom = shownNow === cv ? Math.min(area.bottom, innerHeight) : innerHeight,
-    side = Math.max(140, Math.min(area.width * 0.8, (bottom - top) * 0.8, 440));
-  el.style.cssText = `width:${side}px;left:${area.left + area.width / 2}px;top:${(top + bottom) / 2}px`;
-  el.hidden = false;
-  sweeps++;
-  const stop = () =>
-    setTimeout(() => (el.hidden = --sweeps < 1), Math.max(0, TURN - (performance.now() - since)));
-  work.then(stop, stop);
-  return work;
-};
-
 /* ---- Side panel width: the panel takes the left half by default; drag the handle between it and the map, or use the
    arrow keys; double-click goes back to half ---- */
 const SIDE_KEY = 'harness-side-v2',
@@ -7435,6 +7410,137 @@ grip.onkeydown = e => {
 };
 // a narrower window can leave the saved width too big for the map
 addEventListener('resize', () => (sideW = sideTo(sideW)));
+
+/* ---- Wave: climbs the map while it is created or updated ---- */
+const RISE = 1400, // ms per climb, as in the CSS
+  TAIL = 170, // glow behind the crest, in px
+  SWELL = 7;
+let wave = null,
+  sweeps = 0,
+  calmDown = 0;
+const sweep = work => {
+  const el = $('wave'),
+    shownNow = [cv, $('board'), $('side')].find(x => x.getBoundingClientRect().width),
+    area = shownNow.getBoundingClientRect(),
+    top = Math.max(area.top, 0),
+    bottom = shownNow === cv ? Math.min(area.bottom, innerHeight) : innerHeight;
+  el.style.cssText = `left:${area.left}px;top:${top}px;width:${area.width}px;height:${Math.max(120, bottom - top)}px`;
+  el.classList.toggle('onmap', shownNow === cv);
+  el.hidden = false;
+  clearTimeout(calmDown);
+  sweeps++;
+  wave = { began: wave?.began ?? performance.now() };
+  wake();
+  // one last climb: the new map below the crest, the old one above
+  const stop = () => {
+    if (--sweeps) return;
+    const old = !inert() && photo();
+    wave = { began: performance.now(), last: true, old };
+    for (const a of el.getAnimations({ subtree: true })) a.currentTime = 0;
+    calmDown = setTimeout(() => {
+      el.hidden = true;
+      wave = null;
+      wake();
+    }, RISE);
+    wake();
+  };
+  work.then(stop, stop);
+  return work;
+};
+// the map still on screen, without the wave
+const photo = () => {
+  if (wave.drawn) {
+    wave = null;
+    draw(0, performance.now());
+  }
+  const p = document.createElement('canvas');
+  p.width = cv.width;
+  p.height = cv.height;
+  p.getContext('2d').drawImage(cv, 0, 0);
+  return p;
+};
+const crestAt = now => {
+  const u = (now - wave.began) / RISE;
+  return H + SWELL - (wave.last ? Math.min(1, u) : u % 1) * (H + TAIL + 2 * SWELL);
+};
+// the crest, or the area between it and `to`
+const slope = (now, to) => {
+  const p = new Path2D(),
+    y = crestAt(now);
+  for (let x = 0; x < W + 8; x += 8) p.lineTo(x, y + SWELL * Math.sin(x / 30 + now / 160));
+  if (to) {
+    p.lineTo(W + 8, to);
+    p.lineTo(0, to);
+  }
+  return p;
+};
+const drawWave = (now, px) => {
+  if (!wave || inert()) return false;
+  wave.drawn = true;
+  const top = (crestAt(now) - SWELL - v.y) * px,
+    end = top + TAIL * px,
+    light = top + 3 * SWELL * px,
+    glow = c.createLinearGradient(0, top, 0, end),
+    lines = new Path2D(),
+    halos = new Path2D(),
+    heads = new Path2D(),
+    disc = (p, x, y, r) => {
+      p.moveTo(x + r, y);
+      p.arc(x, y, r, 0, 7);
+    };
+  glow.addColorStop(0, C.hot);
+  glow.addColorStop(1, C.fade);
+  for (const e of G.edges) {
+    if (!shown(e) || !visible(e.a) || !visible(e.b)) continue;
+    const [, y] = bend(e),
+      { a, b } = e;
+    if (Math.max(a.y, y, b.y) < top || Math.min(a.y, y, b.y) > end) continue;
+    curve(lines, e);
+    // where the curve crosses the light
+    const w = a.y - 2 * y + b.y,
+      q = 2 * (y - a.y),
+      s = a.y - light,
+      m = -(q + (q < 0 ? -1 : 1) * Math.sqrt(q * q - 4 * w * s)) / 2;
+    for (const u of [m / w, s / m]) if (u >= 0 && u <= 1) disc(heads, ...along({ e }, u), 1.8 * px);
+  }
+  for (const n of G.nodes)
+    if (visible(n) && n.y > top - 30 && n.y < end + 30) disc(halos, n.x, n.y, radius(n, px) + 5 * px);
+  c.save();
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clip(slope(now, H + 2 * SWELL));
+  c.translate(v.x, v.y);
+  c.scale(1 / px, 1 / px);
+  c.strokeStyle = c.fillStyle = glow;
+  c.lineWidth = 1.3 * px;
+  c.globalAlpha = 0.6;
+  c.stroke(lines);
+  c.fill(halos);
+  c.globalAlpha = 1;
+  c.fillStyle = C.hot;
+  c.fill(heads);
+  c.restore();
+  return true;
+};
+const drawCrest = now => {
+  if (!wave || inert()) return;
+  const { old } = wave;
+  if (old) {
+    // dropped on resize, theme, zoom or drag
+    const at = [v.x, v.y, v.k, W, H, C.bg].join();
+    old.at ??= at;
+    if (old.at !== at) wave.old = null;
+    else {
+      c.save();
+      c.clip(slope(now, -2 * SWELL));
+      c.clearRect(0, 0, W, H);
+      c.drawImage(old, 0, 0, W, H);
+      c.restore();
+    }
+  }
+  c.strokeStyle = C.hot;
+  c.lineWidth = 2;
+  c.stroke(slope(now));
+};
 
 /* ---- Import ---- */
 const own = $('own');

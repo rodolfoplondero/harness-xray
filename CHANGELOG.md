@@ -10,6 +10,7 @@ The main changes in each version. Versions follow [Semantic Versioning](https://
 - The same problems as a table, with what each correction brings in score and tokens.
 - Each piece shows at the top what can be done with it: delete, disable, enable again or simulate its removal.
 - The plan stays at the foot of the page, with its gain and a button to copy the prompt.
+- A wave that climbs the map and lights its connections takes the place of the radar while the map loads or updates.
 
 ## [1.0.0](https://github.com/rodolfoplondero/harness-xray/releases/tag/v1.0.0) - 2026-12-28
 

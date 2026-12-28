@@ -76,7 +76,7 @@ Um agente novo é um item na tabela `AGENTS` de `src/scan_harness.py`, sem outro
 - **Ficha**: o que cada skill ou agente faz, quando entra e quando não entra, com o texto do próprio arquivo. O que falta aparece como "Não declara". A separação é por palavras-chave. No topo ficam as ações da peça: excluir, desativar, ativar de novo ou simular a remoção.
 - **Agentes**: uma galeria com um robô por agente. O acessório mostra o assunto, e os óculos marcam quem revisa.
 - **Como interage**: ao abrir uma peça, cada conexão mostra o trecho original que a cria, nos dois sentidos. Toque no trecho para abrir o texto completo nele.
-- **Radar**: varre a tela enquanto o mapa é gerado ou atualizado.
+- **Onda**: sobe pelo mapa enquanto ele é gerado ou atualizado e acende as peças e conexões por onde passa. O mapa novo aparece abaixo dela.
 - **Nota de saúde**: de 0 a 100, com os pontos que cada problema custa. Os critérios são desta ferramenta: use a nota para comparar o seu harness com ele mesmo.
 - **Problemas**: primeiro a nota, depois todos os problemas, do que mais tira pontos aos que só avisam. Abra um para ver as peças dele, que se destacam no mapa, e o que o agente vai receber como instrução. Pontos fortes e skills mais usadas abrem embaixo.
 - **Problemas em tabela**: os mesmos problemas com áreas, peças e o que cada correção rende em nota e tokens. Marque os que vão para o plano. A página lembra a sua escolha.

@@ -12,8 +12,8 @@ await serveFolder(site, 4801);
 const U = 'http://example.test:4801/';
 {
   const p = await open(U, { colorScheme: 'dark' });
-  ok('radar while creating the map', await p.isVisible('#radar'));
-  await p.waitForSelector('#radar', { state: 'hidden' });
+  ok('wave while creating the map', await p.isVisible('#wave'));
+  await p.waitForSelector('#wave', { state: 'hidden' });
   ok('session loaded', /[78]\d pieces/.test(await p.textContent('#sub')), await p.textContent('#sub'));
   await shot(p, 's-dark');
   // the button: light over a dark system, kept on reload; pressed again, it follows the system
@@ -34,6 +34,32 @@ const U = 'http://example.test:4801/';
   await p.waitForSelector('#theme[aria-pressed=false]');
   ok('theme without errors', !p.err.length, p.err);
   await p.context().close();
+}
+{
+  // the wave repeats while the data does not arrive, climbs once more and stops; with reduced motion, only the notice
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const p = await open(U, { reducedMotion });
+    const image = () => p.evaluate(() => document.getElementById('cv').toDataURL());
+    await p.waitForSelector('#wave', { state: 'hidden' });
+    await p.route('**/session.json', async route => {
+      await sleep(2000);
+      await route.continue();
+    });
+    await p.reload();
+    await sleep(1700);
+    const waiting = await image();
+    await sleep(100);
+    const moved = waiting !== (await image());
+    ok(`wave on the map: ${reducedMotion}`, moved === (reducedMotion !== 'reduce'));
+    ok(`notice while waiting: ${reducedMotion}`, await p.isVisible('#wave b'));
+    await p.waitForSelector('#wave', { state: 'hidden' });
+    await sleep(900);
+    const still = await image();
+    await sleep(200);
+    ok(`the wave stops: ${reducedMotion}`, still === (await image()) && still !== waiting);
+    ok(`wave without errors: ${reducedMotion}`, !p.err.length, p.err);
+    await p.context().close();
+  }
 }
 {
   const p = await open(U);

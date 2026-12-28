@@ -63,6 +63,7 @@ const colors = () => {
     bg: get('var(--bg)'),
     ink: get('var(--ink)'),
     hot: get('var(--hot)'),
+    fade: get('rgb(from var(--hot) r g b / 0)'),
     off: get('var(--off)'),
     offText: get('var(--off-text)'),
   };
@@ -267,7 +268,8 @@ const draw = (ease, now) => {
     c.lineWidth = px * (sel || kind ? 1.6 : 1);
     c.stroke(hot);
   }
-  const flowing = drawPulses(now, px);
+  const flowing = drawPulses(now, px),
+    rising = drawWave(now, px);
   c.strokeStyle = C.bg;
   c.lineWidth = 1.5 * px;
   for (const n of G.by) {
@@ -304,7 +306,9 @@ const draw = (ease, now) => {
   }
   c.setLineDash([]);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return labels(k, ease) || flowing;
+  const naming = labels(k, ease);
+  drawCrest(now);
+  return naming || flowing || rising;
 };
 
 const widths = new Map(),
