@@ -7,11 +7,13 @@
 <title>harness-xray</title>
 <meta name="claude:search" content="Interactive map of a Claude harness drawn as a brain seen from the side. Each area holds one kind of piece: skills, MCP connectors, memory, agents, tools, hooks, plugins, settings and permissions, linked by synapses. You can search, zoom, click a node to read the whole file in a dialog, see its path and connections, find duplicates and similar texts with a side-by-side diff, get a context cost diagnosis, compare two scans and import the JSON of your own ~/.claude. Also: dependency graph, knowledge graph, setup visualizer.">
 <!-- css -->
+<script>try{localStorage['harness-theme']&&(document.documentElement.dataset.theme=localStorage['harness-theme'])}catch{}</script>
 </head>
 <body>
 <header class="top">
   <div><h1>harness-xray</h1><p id="sub"></p></div>
   <input id="q" type="search" placeholder="Search by name, text or path" aria-label="Search nodes">
+  <button id="theme" aria-label="Dark theme" title="Dark theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <div class="vw" role="group" aria-label="View mode"><button data-v="list" aria-pressed="true">List</button><button data-v="map" aria-pressed="false">Map</button><button data-v="cards" aria-pressed="false">Cards</button></div>
 </header>
 <main id="main" data-view="list">

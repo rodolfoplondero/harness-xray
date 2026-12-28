@@ -72,6 +72,7 @@ Um agente novo é um item na tabela `AGENTS` de `src/scan_harness.py`, sem outro
 - **Peças desativadas**: continuam no mapa e nos cartões, em cinza e sem linhas, e não entram no custo nem na nota. A ficha diz como ativar de novo.
 - **Todos os agentes em um mapa só**: filtre por app. A nota, os custos e os achados são sempre de um app só. Um arquivo que vários apps leem aparece uma vez.
 - **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
+- **Tema escuro**: a página segue o tema do sistema. O botão no cabeçalho alterna entre claro e escuro e guarda a sua escolha.
 - **Ficha**: o que cada skill ou agente faz, quando entra e quando não entra, com o texto do próprio arquivo. O que falta aparece como "Não declara". A separação é por palavras-chave.
 - **Agentes**: uma galeria com um robô por agente. O acessório mostra o assunto, e os óculos marcam quem revisa.
 - **Como interage**: ao abrir uma peça, cada conexão mostra o trecho original que a cria, nos dois sentidos. Toque no trecho para abrir o texto completo nele.

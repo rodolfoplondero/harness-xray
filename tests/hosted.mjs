@@ -16,6 +16,23 @@ const U = 'http://example.test:4801/';
   await p.waitForSelector('#radar', { state: 'hidden' });
   ok('session loaded', /[78]\d pieces/.test(await p.textContent('#sub')), await p.textContent('#sub'));
   await shot(p, 's-dark');
+  // the button: light over a dark system, kept on reload; pressed again, it follows the system
+  const paper = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const dark = await paper();
+  const map = () => p.evaluate(() => document.getElementById('cv').toDataURL());
+  const night = await map();
+  await p.click('#theme[aria-pressed=true]');
+  await sleep(300);
+  ok('light theme on a dark system', (await paper()) === 'rgb(255, 255, 255)', await paper());
+  ok('the map follows the theme', night !== (await map()));
+  await p.reload();
+  await p.waitForSelector('#theme[aria-pressed=false]');
+  ok('the theme stays on reload', (await paper()) === 'rgb(255, 255, 255)', await paper());
+  await p.click('#theme');
+  ok('back to the system theme', (await paper()) === dark, await paper());
+  await p.emulateMedia({ colorScheme: 'light' });
+  await p.waitForSelector('#theme[aria-pressed=false]');
+  ok('theme without errors', !p.err.length, p.err);
   await p.context().close();
 }
 {
