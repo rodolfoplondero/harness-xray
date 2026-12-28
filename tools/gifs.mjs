@@ -93,8 +93,8 @@ const story = async (name, lang, port) => {
 };
 // the cards repeat every 2.4 s: one wave is enough for a seamless loop
 const cards = async (lang, port) => {
-  const page = await open(`http://127.0.0.1:${port}/`, { viewport: { width: 1260, height: 1400 } });
-  await page.click('[data-v=cards]');
+  const page = await open(`http://127.0.0.1:${port}/`, { viewport: { width: 1571, height: 1900 } }); // the cards scroll: all of them have to fit
+  await page.click('.shapes [data-v=cards]');
   await sleep(1500);
   const area = await page.locator('#board').boundingBox();
   const folder = `${temporary}/cards-${lang}`;

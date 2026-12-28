@@ -6,15 +6,17 @@ const lit = e =>
   visible(e.b) &&
   (sel
     ? e.a === sel || e.b === sel
-    : !mark &&
+    : !marking &&
       !hits &&
       (lobeSel ? e.kind !== 'core' && (e.a.lobe === lobeSel || e.b.lobe === lobeSel) : !!kind));
-let lit0 = '';
+let lit0 = '',
+  marking = null; // pieces marked by hand, or the ones of the open problem
 // in a selection, its connections pulse
 const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.pick);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
   hits = q ? new Set(G.nodes.filter(n => inView(n) && n.hay.includes(q))) : null;
+  marking = mark || (tab === 'summary' && !lobeSel && !look && (asTable ? chosen() : weak.get(row))) || null;
   on = sel
     ? new Set([
         sel,
@@ -24,13 +26,13 @@ const focus = () => {
           .filter(n => sel.type !== 'core' || inView(n)),
       ])
     : hits ||
-      mark ||
+      marking ||
       (lobeSel
         ? new Set(G.nodes.filter(n => inView(n) && n.lobe === lobeSel))
         : kind
           ? new Set(G.edges.filter(e => shown(e) && inView(e.a) && inView(e.b)).flatMap(e => [e.a, e.b]))
           : null);
-  const key = sel?.id ?? (hits || mark ? '' : lobeSel || kind);
+  const key = sel?.id ?? (hits || marking ? '' : lobeSel || kind);
   if (key !== lit0) {
     lit0 = key;
     if (key) flow();
@@ -76,6 +78,7 @@ const pick = n => {
 const clear = () => {
   const was = sel;
   sel = lobeSel = mark = look = null;
+  row = '';
   $('q').value = '';
   focus();
   panel();
@@ -102,9 +105,10 @@ const pressed = () => {
     shownAs = !narrow.matches && k === 'list' ? 'map' : k;
   for (const b of document.querySelectorAll('.vw button'))
     b.setAttribute('aria-pressed', b.dataset.v === shownAs);
+  for (const b of $('shapes').children)
+    b.setAttribute('aria-pressed', onBoard() ? !!b.dataset.v : b.dataset.shape === shape);
 };
 narrow.addEventListener('change', pressed);
-pressed();
 const view = k => {
   $('main').dataset.view = k;
   pressed();
@@ -114,4 +118,15 @@ const view = k => {
   if (k === 'map') flow();
   if (k === 'map' && sel) pick(sel);
   else if (k === 'map') document.querySelector('.vw').scrollIntoView();
+};
+// the tabs live in the header: they leave whatever is open
+const go = k => {
+  tab = k;
+  clear();
+  if (narrow.matches) view('list');
+  $('side').scrollTop = 0;
+};
+$('tabs').onclick = e => {
+  const k = e.target.closest('button')?.dataset.tab;
+  if (k) go(k);
 };

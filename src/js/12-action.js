@@ -132,6 +132,7 @@ const todo = l => (l.length ? `<div class="da td">${todoRow(todos.push(l) - 1)}<
 const toggleTask = (l, on) => {
   for (const x of l) on ? picked.add(x.id) : picked.delete(x.id);
   keepPlan();
+  planBar();
 };
 const flat = s =>
   String(s)
@@ -193,9 +194,9 @@ const actionTab = () => {
     left = every.length - l.length,
     fill = left ? `<button data-fill>${l.length ? 'Add the others' : 'Add all'} (${nf(left)})</button>` : '';
   if (!l.length)
-    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap Add to plan on a problem, in Summary, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
+    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap Add to plan on a problem, in Problems, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
   const kinds = Object.keys(TASK).filter(k => l.some(x => x.id.split(':')[0] === k));
-  return `<div class="det"><h2 class="sec">Your clean-up plan: ${pl(l.length, 'problem', 'problems')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
+  return `<div class="det"><h2 class="sec">Your clean-up plan: ${pl(l.length, 'correction', 'corrections')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
  <div class="acts"><button data-prompt class="pri">Copy prompt</button>${fill}<button data-empty>Empty</button></div>
  ${kinds
    .map(k => {
@@ -226,7 +227,7 @@ const planClick = b => {
     for (const x of $('side').querySelectorAll('.td'))
       x.innerHTML = todoRow(x.querySelector('[data-todo]').dataset.todo);
     $('side').querySelector(`[data-todo="${d.todo}"]`).focus({ preventScroll: true });
-    for (const x of $('side').querySelectorAll('.tabs [data-tab=plan]')) x.textContent = planLabel();
+    for (const x of $('side').querySelectorAll('.sg [data-tab=plan]')) x.textContent = planLabel();
     return true;
   }
   if ('prompt' in d) copy(b, actionPrompt());
@@ -238,4 +239,25 @@ const planClick = b => {
   } else return false;
   return true;
 };
-const planLabel = () => `Clean up${inPlan().length ? ` ${inPlan().length}` : ''}`;
+const planLabel = () => `Plan${inPlan().length ? ` ${inPlan().length}` : ''}`;
+// what the plan would change. It covers the whole harness, so the two sides are weighed without the scope
+const forecast = (l = inPlan()) => {
+  const gone = l.filter(x => x.id.startsWith('cut:')).flatMap(x => x.list);
+  return [health(), health(all(gone), undefined, new Set(l.map(x => x.id)))];
+};
+// the plan is always in view, at the foot of the page
+const planBar = () => {
+  const n = inPlan().length,
+    [a, b] = n ? forecast() : [],
+    up = n && b.score > a.score;
+  $('foot').hidden = !!G.repo || !tasks().length;
+  $('foot').classList.toggle('none', !n);
+  $('foot').innerHTML = n
+    ? `<b>Plan: ${pl(n, 'correction', 'corrections')}</b><span>Score ${a.score}${up ? ` → up to ${b.score}` : ''}</span><span>Fixed tokens ${nf(a.tk)}${b.tk < a.tk ? ` → ${nf(b.tk)}` : ''}</span><div class="acts"><button data-see>View plan</button><button data-prompt class="pri">Copy prompt</button></div>`
+    : '<b>Empty plan</b><span>Add problems to build one prompt for the agent.</span>';
+  if ($('gain')) $('gain').style.width = `${up && !reach ? b.score - a.score : 0}%`;
+};
+$('foot').onclick = e => {
+  const b = e.target.closest('button');
+  if (b) 'see' in b.dataset ? go('plan') : copy(b, actionPrompt());
+};

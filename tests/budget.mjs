@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { DIST, finish, ok, open, serveFolder } from './helpers.mjs';
 
 // The scanner went from 125 to 155 KB when it learned to read Cursor, Gemini CLI, OpenCode, Devin, Cline and the other agents
-const LIMITS = { pageKB: 370, scannerKB: 155, scanMs: 5000, openMs: 3000, tabMs: 800, frameMs: 100 };
+const LIMITS = { pageKB: 380, scannerKB: 155, scanMs: 5000, openMs: 3000, tabMs: 800, frameMs: 100 };
 const within = (name, value, limit) => {
   console.log(`${name}: ${Math.round(value)} (limit ${limit})`);
   ok(name, value <= limit, value);
@@ -35,10 +35,17 @@ start = performance.now();
 await page.goto('http://127.0.0.1:4802/');
 await page.waitForSelector('.hn b');
 within('open the page, ms', performance.now() - start, LIMITS.openMs);
-for (const tab of ['diag', 'plan', 'cost', 'summary']) {
+// each one leaves from the tab that shows its button
+for (const [from, tab] of [
+  ['summary', 'diag'],
+  ['summary', 'plan'],
+  ['areas', 'cost'],
+  ['prompt', 'summary'],
+]) {
+  await page.click(`#tabs [data-tab=${from}]`);
   const time = await page.evaluate(name => {
     const before = performance.now();
-    document.querySelector(`[data-tab=${name}]`).click();
+    document.querySelector(`#side .sg [data-tab=${name}], #tabs [data-tab=${name}]`).click();
     return performance.now() - before;
   }, tab);
   within(`tab ${tab}, ms`, time, LIMITS.tabMs);

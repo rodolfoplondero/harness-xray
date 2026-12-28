@@ -181,6 +181,7 @@ $('side').onclick = e => {
     return call('seen', {})
       .then(sync)
       .catch(e => toast(e.message));
+  if (b.dataset.as) return setTable(b.dataset.as === 'table');
   if (planClick(b)) return;
   if (b.dataset.cp != null) return copy(b, b.dataset.cp);
   if (b.dataset.cut != null) {
@@ -306,7 +307,7 @@ document.querySelector('.vw').onclick = e => {
   if (b) view(b.dataset.v);
 };
 addEventListener('keydown', e => {
-  if (dlg.open) return;
+  if (dlg.open || $('own').open) return;
   if (e.key === 'Escape') clear();
   if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
     e.preventDefault();

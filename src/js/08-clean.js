@@ -31,20 +31,40 @@ const act1 = u => {
   // what can be done with the piece: disable, delete or only advise
   if (u.type === 'plugin')
     return u.key
-      ? { k: 'off', label: 'Disable plugin', cmd: `claude plugin disable ${u.key}` }
+      ? u.off
+        ? { k: 'on', label: 'Enable now', cmd: `claude plugin enable ${u.key}` }
+        : { k: 'off', label: 'Disable now', cmd: `claude plugin disable ${u.key}` }
       : { k: 'how', label: 'How to remove' };
   if (u.type === 'mcp')
     return u.paths.length && !owner(u) && u.apps.includes('claude')
       ? { k: 'cmd', cmd: `claude mcp remove ${u.called}` }
       : { k: 'how', label: 'How to remove' };
   return isFile(u, u.paths[0] || '') && !owner(u)
-    ? { k: 'del', label: 'Delete' }
+    ? { k: 'del', label: 'Delete now' }
     : { k: 'how', label: 'How to remove' };
 };
 const can = () => live && G.token && !G.readonly;
 const doBtns = u => {
   const a = act1(u);
   return `<button data-cut="${esc(u.id)}" aria-pressed="${cut.has(u.id)}">${cut.has(u.id) ? 'Remove from simulation' : 'Simulate'}</button>${can() && /off|del/.test(a.k) ? `<button data-apply="${esc(u.id)}">${a.label}</button>` : a.cmd ? `<button data-cp="${esc(a.cmd)}">Copy command</button>` : `<button data-id="${esc(u.id)}">How to remove</button>`}`;
+};
+// at the top of each piece: what can be done with it right now
+const pieceActs = n => {
+  const u = n.type !== 'core' && !G.repo && unit(n);
+  if (!u) return '';
+  const a = act1(u),
+    now =
+      can() && /on|off|del/.test(a.k)
+        ? `<button data-apply="${esc(u.id)}">${a.label}</button>`
+        : a.cmd
+          ? `<button data-cp="${esc(a.cmd)}">Copy command</button>`
+          : '',
+    sim = u.off
+      ? ''
+      : `<button data-cut="${esc(u.id)}" aria-pressed="${cut.has(u.id)}">${cut.has(u.id) ? 'Remove from simulation' : 'Simulate removal'}</button>`;
+  return now + sim
+    ? `<div class="acts">${now}${sim}</div>${u === n ? '' : `<p class="meta">They apply to all of ${esc(u.name)}, not just to this piece.</p>`}`
+    : '';
 };
 const outcome = ex => {
   const a = health(),
@@ -171,16 +191,16 @@ const costTab = () => {
         sec('Fixed cost', 'Tokens that enter every session.', L)
   }<p class="meta">Tokens estimated from the length of the descriptions. MCP schemas are not included.</p></div>`;
 };
-const plan = () => {
+const plan = () => (G.plan ??= advise());
+const advise = () => {
   // each item: what to do, why and how much it saves
   const out = [],
     got = new Set(),
-    h0 = health(),
     add = (k, u, title, why) => {
       if (!u || got.has(u)) return;
       got.add(u);
       const m = members(u);
-      out.push({ k, u, title, why, tk: weigh(m), up: health(m).score - h0.score });
+      out.push({ k, u, title, why, m, tk: weigh(m) });
     };
   for (const n of G.main)
     if (n.hid && unit(n) === n)
@@ -206,13 +226,17 @@ const plan = () => {
           `${x.u.type === 'plugin' ? 'Disable' : 'Remove'} ${x.u.name}`,
           `No calls in ${pl(Math.round(weeks()), 'week', 'weeks')} of history.`,
         );
-  out.sort((a, b) => b.tk - a.tk || b.up - a.up);
+  out.sort((a, b) => b.tk - a.tk);
   return { out };
 };
 // the plan the person builds comes first, then what the scan recommends removing
 const planTab = () => {
   const { out } = plan(),
+    { score } = health(),
     ex = all(out.map(x => x.u));
+  // weighing each removal is slow in a large harness, so it waits for this tab
+  for (const x of out) x.up ??= health(x.m).score - score;
+  out.sort((a, b) => b.tk - a.tk || b.up - a.up);
   return `${actionTab()}<div class="det">${
     out.length
       ? `<h2 class="sec">Recommended to remove</h2><p class="meta">From largest to smallest gain.</p>${outcome(ex)}<p class="meta">Result if you do ${out.length > 1 ? `${T('all', 'masculine')} ${out.length}` : 'this one'}. ${can() ? 'Every action can be undone.' : 'To apply from here, open the map on your computer with --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simulate all</button>' : ''}
@@ -225,7 +249,8 @@ const png = () =>
   new File([Uint8Array.from(atob(M.src.split(',')[1]), x => x.charCodeAt())], 'harness.png', {
     type: 'image/png',
   });
-let armed = '';
+let armed = '',
+  disarm = 0;
 const apply = async (u, b) => {
   const a = act1(u);
   if (armed !== u.id) {
@@ -233,7 +258,7 @@ const apply = async (u, b) => {
     const t = b.textContent;
     b.textContent = a.k === 'del' ? 'Move to trash?' : 'Confirm?';
     b.classList.add('pri');
-    setTimeout(() => {
+    disarm = setTimeout(() => {
       if (armed === u.id) armed = '';
       if (b.isConnected) {
         b.textContent = t;
@@ -243,10 +268,13 @@ const apply = async (u, b) => {
     return;
   }
   armed = '';
+  clearTimeout(disarm);
   b.disabled = true;
+  b.setAttribute('aria-busy', true);
+  b.textContent = { del: 'Deleting…', off: 'Disabling…', on: 'Enabling…' }[a.k];
   try {
     let j;
-    if (a.k === 'off') j = await call('plugins', { set: { [u.key]: false } });
+    if (a.k !== 'del') j = await call('plugins', { set: { [u.key]: a.k === 'on' } });
     else {
       const p = u.paths[0],
         f = await call('file?path=' + encodeURIComponent(p));
@@ -256,14 +284,19 @@ const apply = async (u, b) => {
     cut.delete(u.id);
     await sync();
     done(
-      a.k === 'off'
-        ? `${u.name} disabled. It applies from the next session.`
-        : `${u.called} went to the trash.`,
+      a.k === 'del'
+        ? `${u.called} went to the trash.`
+        : a.k === 'on'
+          ? `${u.name} enabled. It applies from the next session.`
+          : `${u.name} disabled. It applies from the next session.`,
       j.id,
     );
   } catch (e) {
     toast(e.message);
     b.disabled = false;
+    b.removeAttribute('aria-busy');
+    b.classList.remove('pri');
+    b.textContent = a.label;
   }
 };
 const done = (x, id) =>

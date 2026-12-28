@@ -132,7 +132,7 @@ const NOTE = {
     "Shows up in the usage history, but the scan didn't find the file. It may have been deleted, belong to another project or be built into Claude Code.",
   native:
     "The license of this Anthropic skill doesn't allow copying its text here. It is in the file shown, and local mode (--serve) opens it.",
-  file: 'To read the full text here, load harness.json at the bottom of the page.',
+  file: 'To read the full text here, load harness.json with the button beside the page title.',
 };
 const lobeOf = {},
   PATH = {};

@@ -73,17 +73,18 @@ Um agente novo é um item na tabela `AGENTS` de `src/scan_harness.py`, sem outro
 - **Todos os agentes em um mapa só**: filtre por app. A nota, os custos e os achados são sempre de um app só. Um arquivo que vários apps leem aparece uma vez.
 - **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
 - **Tema escuro**: a página segue o tema do sistema. O botão no cabeçalho alterna entre claro e escuro e guarda a sua escolha.
-- **Ficha**: o que cada skill ou agente faz, quando entra e quando não entra, com o texto do próprio arquivo. O que falta aparece como "Não declara". A separação é por palavras-chave.
+- **Ficha**: o que cada skill ou agente faz, quando entra e quando não entra, com o texto do próprio arquivo. O que falta aparece como "Não declara". A separação é por palavras-chave. No topo ficam as ações da peça: excluir, desativar, ativar de novo ou simular a remoção.
 - **Agentes**: uma galeria com um robô por agente. O acessório mostra o assunto, e os óculos marcam quem revisa.
 - **Como interage**: ao abrir uma peça, cada conexão mostra o trecho original que a cria, nos dois sentidos. Toque no trecho para abrir o texto completo nele.
 - **Radar**: varre a tela enquanto o mapa é gerado ou atualizado.
 - **Nota de saúde**: de 0 a 100, com os pontos que cada problema custa. Os critérios são desta ferramenta: use a nota para comparar o seu harness com ele mesmo.
-- **Resumo**: primeiro a nota, depois os três pontos fracos que mais custam, uma linha cada. Os outros pontos fracos e os pontos fortes abrem com um toque.
+- **Problemas**: primeiro a nota, depois todos os problemas, do que mais tira pontos aos que só avisam. Abra um para ver as peças dele, que se destacam no mapa, e o que o agente vai receber como instrução. Pontos fortes e skills mais usadas abrem embaixo.
+- **Problemas em tabela**: os mesmos problemas com áreas, peças e o que cada correção rende em nota e tokens. Marque os que vão para o plano. A página lembra a sua escolha.
 - **Diagnóstico**: uma lista só, dividida em Corrigir, Revisar e Custo. Estrutura, duplicatas, conflitos de nome e risco ficam em seções fechadas no fim, e a seção vazia some.
 - **Duplicatas e conflitos**: textos repetidos e descrições parecidas de origens diferentes, e peças de mesmo nome, com a que o Claude Code usa de fato.
 - **Custo e uso**: tokens fixos por sessão contra as chamadas nos seus transcripts.
 - **Simulação**: marque peças e veja os tokens, a nota e o que cita cada uma antes de remover.
-- **Plano de limpeza**: toque em Pôr no plano em qualquer problema, no Resumo, no Diagnóstico ou em Limpar, e copie um prompt só, pronto para o agente corrigir. Ele manda o agente confirmar cada problema, guardar uma cópia de cada arquivo e pedir um ok só antes de excluir, desativar ou renomear. Abaixo do seu plano, Limpar lista o que remover, em ordem de ganho. Você aplica item por item e pode desfazer cada um.
+- **Plano de limpeza**: ponha qualquer problema no plano, em Problemas ou no Diagnóstico. Uma barra no pé da página mostra o que o plano renderia e copia um prompt só, pronto para o agente corrigir. Ele manda o agente confirmar cada problema, guardar uma cópia de cada arquivo e pedir um ok só antes de excluir, desativar ou renomear. O Plano também lista o que remover, em ordem de ganho. Você aplica item por item e pode desfazer cada um.
 - **Teste de prompt**: escreva um pedido e veja quais skills disputam. É uma estimativa por palavras em comum; a escolha do modelo pode ser outra.
 - **Auditoria de risco**: hooks que acessam a rede, permissões amplas, pacotes sem versão fixa. É uma heurística: um resultado limpo não garante segurança.
 - **Erros de estrutura**: peças que chamam o que não existe ou está desligado, delegação circular, skills que ninguém consegue chamar, skills órfãs e revisores que podem escrever. É uma heurística e não entra na nota.

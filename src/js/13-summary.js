@@ -1,6 +1,7 @@
 /* ---- Summary: strong and weak points ---- */
 const CTX = 200000;
-let points = [];
+let points = [],
+  weak = new Map(); // pieces of each problem in the list
 // the clean-up plan problems that solve each weak point
 const SOLVES = {
   cost: ['cost'],
@@ -16,11 +17,66 @@ const SOLVES = {
   struct: ['broken', 'loop', 'locked'],
   news: ['news'],
 };
+// the problems as a list or as a table that shows what each correction brings
+const LOOK_KEY = 'harness-problems-v1';
+let asTable = false;
+try {
+  asTable = localStorage.getItem(LOOK_KEY) === 'table';
+} catch {}
+const setTable = on => {
+  asTable = on;
+  row = '';
+  mark = null;
+  try {
+    localStorage.setItem(LOOK_KEY, on ? 'table' : 'list');
+  } catch {}
+  focus();
+  panel();
+  $('side')
+    .querySelector(`[data-as="${on ? 'table' : 'list'}"]`)
+    .focus();
+};
+// in the table, the map marks the pieces of the problems in the plan
+const chosen = () => {
+  const l = new Set([...weak.values()].filter(x => x.on).flatMap(x => [...x]));
+  return l.size ? l : null;
+};
+const less = (a, b) => (a > b ? `−${nf(a - b)}` : '0');
+const gain = up => (up > 0 ? `<td class="up">+${up}</td>` : '<td>0</td>');
+const table = bad => {
+  const line = ([t, x, go, , k]) => {
+    const l = having(...(SOLVES[k] || [])),
+      list = piecesOf(go, l),
+      on = l.length > 0 && l.every(y => picked.has(y.id)),
+      [a, b] = forecast(l),
+      areas = [...new Set([...list].map(n => n.lobe))].filter(q => LOBES[q]);
+    list.on = on;
+    weak.set(k || 'own', list);
+    const id = `ck-${k || 'own'}`;
+    return `<tr${on ? ' class="on"' : ''}><td><input type="checkbox" id="${id}" data-tick="${todos.push(l) - 1}"${on ? ' checked' : ''}${l.length ? '' : ' disabled'}></td><th scope="row"><label for="${id}"><b>${esc(t)}</b><small>${esc(x)}</small></label></th><td class="ar">${areas.map(q => `<span><i style="background:var(--${q})"></i>${LOBES[q].what}</span>`).join('')}</td><td>${nf(list.size)}</td>${gain(b.score - a.score)}<td>${less(a.tk, b.tk)}</td></tr>`;
+  };
+  const rows = bad.map(line).join(''),
+    [a, b] = forecast(),
+    n = [...weak.values()].filter(x => x.on).length;
+  return `<table class="tbl"><thead><tr><th scope="col">Plan</th><th scope="col">Problem</th><th scope="col" class="ar">Areas</th><th scope="col">Pieces</th><th scope="col">Score</th><th scope="col">Tokens</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td></td><th scope="row">In the plan: ${n} of ${bad.length}</th><td class="ar"></td><td>${nf(chosen()?.size ?? 0)}</td>${gain(b.score - a.score)}<td>${less(a.tk, b.tk)}</td></tr></tfoot></table><p class="meta">What each correction brings by itself, at most. The last row counts the whole plan.</p>`;
+};
+const piecesOf = (go, l) => new Set(go.list || l.flatMap(x => x.list));
+$('side').addEventListener('change', e => {
+  const { tick } = e.target.dataset;
+  if (!tick) return;
+  const { id, checked } = e.target,
+    y = place();
+  toggleTask(todos[tick], checked);
+  panel();
+  putBack(y);
+  $(id).focus({ preventScroll: true });
+});
 const rank = (n, m) =>
   `<button class="cost" data-id="${esc(n.id)}"><span>${icon(n)}${esc(n.name)}</span><b>${G.used && m ? nf(n.uses) : n.tokens ? `~${nf(n.tokens)}` : ''}</b>${G.used && m ? `<i style="width:${(n.uses / m) * 100}%"></i>` : ''}</button>`;
 const summary = () => {
   // each point comes from a fact in the scan; what the scan does not measure goes to "No data", not into the score
   points = [];
+  weak = new Map();
   const N = G.main.filter(n => n.type !== 'core' && !n.off && inReach(n)),
     offs = G.main.filter(n => inReach(n) && n.off && !n.hid),
     good = [],
@@ -234,31 +290,55 @@ const summary = () => {
     );
   // the biggest loss first; what costs no points goes last
   bad.sort((a, b) => b[3] - a[3]);
-  const row = ([t, x, go, lost, k]) => {
-    const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
-      h = `<b>${esc(t)}${lost ? ` <em>−${pl(lost, T('point'), T('points'))}</em>` : ''}</b><span>${esc(x)}</span>`;
-    return `<div class="pr">${
-      go
-        ? `<button class="pt" data-pt="${i}">${h} <u>View ${go.tab ? 'the list' : pl(go.list.length, 'piece', 'pieces')}</u></button>`
-        : `<div class="pt">${h}</div>`
-    }${k ? todo(having(...(SOLVES[k] || []))) : ''}</div>`;
+  const strong = ([t, x, go]) => {
+    const h = `<b>${esc(t)}</b><span>${esc(x)}</span>`;
+    if (!go) return `<div class="pt">${h}</div>`;
+    return `<button class="pt" data-pt="${points.push({ title: t, text: x, ...go }) - 1}">${h} <u>View ${pl(go.list.length, 'piece', 'pieces')}</u></button>`;
   };
-  // three weak points in view; the rest and the strong points one tap away
+  // a problem opens in place, with its pieces, and marks them on the map
+  const problem = ([t, x, go, lost, k]) => {
+    const l = having(...(SOLVES[k] || [])),
+      list = [...piecesOf(go, l)],
+      key = k || 'own',
+      say = !G.repo && l.length && TASK[l[0].id.split(':')[0]][1];
+    weak.set(key, new Set(list));
+    return `<details class="pr" name="pr" data-row="${key}"${row === key ? ' open' : ''}><summary><em>${lost ? `−${lost}` : ''}</em><b>${esc(t)}</b><small>✓ In plan</small></summary><div><p>${esc(x)}</p>${list.length ? chips(list) : ''}${say ? `<p class="meta"><b>Instruction to the agent:</b> ${esc(say)}</p>` : ''}${todo(l)}${go.tab ? `<button data-tab="${go.tab}">View details</button>` : ''}${list.length ? `<button class="gomap" data-mark="${groups.push(list) - 1}">Show on map</button>` : ''}</div></details>`;
+  };
   const fold = (l, t) =>
     l.length ? `<details class="more"><summary>${t}</summary>${l.join('')}</details>` : '';
   const top = used.length
-    ? `<h2>Most used skills</h2><p class="meta">Calls ${span}, by the model or with /command.</p><div class="rk">${used
+    ? `<details class="more"><summary>Most used skills</summary><p class="meta">Calls ${span}, by the model or with /command.</p><div class="rk">${used
         .slice(0, 5)
         .map(n => rank(n, used[0].uses))
         .join(
           '',
-        )}</div><button data-pt="${points.push({ title: 'Most used skills', text: `Calls ${span}.`, list: used, max: used[0].uses }) - 1}">View ${used.length > 5 ? `all ${used.length}` : 'as a list'}</button>`
+        )}</div><button data-pt="${points.push({ title: 'Most used skills', text: `Calls ${span}.`, list: used, max: used[0].uses }) - 1}">View ${used.length > 5 ? `all ${used.length}` : 'as a list'}</button></details>`
     : G.used
-      ? `<h2>Most used skills</h2><p class="meta">No skill was called ${span}.</p>`
+      ? `<details class="more"><summary>Most used skills</summary><p class="meta">No skill was called ${span}.</p></details>`
       : '';
-  const weak = bad.map(row);
-  return `<div class="det sum">${gauge(hp, appNote() + reachNote())}<h2 class="bad">Weak points${weak.length ? ` (${weak.length})` : ''}</h2>${weak.slice(0, 3).join('') || '<p class="meta">None found.</p>'}${fold(weak.slice(3), `${pl(weak.length - 3, 'more weak point', 'more weak points')}`)}${good.length ? `<h2 class="good">Strong points (${good.length})</h2>${fold(good.map(row), `View ${pl(good.length, 'strong point', 'strong points')}`)}` : ''}${top}${fold(
+  const part = (title, l) => (l.length ? `<h3>${title}</h3>${l.map(problem).join('')}` : ''),
+    ways = `<div class="fl" role="group" aria-label="Show problems as">${[
+      ['list', T('List', 'problems')],
+      ['table', 'Table'],
+    ]
+      .map(([k, t]) => `<button data-as="${k}" aria-pressed="${asTable === (k === 'table')}">${t}</button>`)
+      .join('')}</div>`,
+    list = !bad.length
+      ? ''
+      : ways +
+        (asTable
+          ? table(bad)
+          : part(
+              'They lower the score',
+              bad.filter(x => x[3]),
+            ) +
+            part(
+              'Warnings, no points lost',
+              bad.filter(x => !x[3]),
+            ));
+  if (!weak.has(row)) row = '';
+  return `<div class="det sum">${gauge(hp, bad.length)}${list}<div class="rest0">${fold(good.map(strong), pl(good.length, 'strong point', 'strong points'))}${top}${fold(
     none.map(x => `<p class="meta">${esc(x)}</p>`),
     "What the scan doesn't see",
-  )}</div>`;
+  )}${scoring(hp, appNote() + reachNote())}</div></div>`;
 };

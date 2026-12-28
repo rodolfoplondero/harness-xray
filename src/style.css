@@ -48,7 +48,7 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: clamp(27px, 2.6vw, 34px);
+  font-size: 26px;
   line-height: 1.05;
   font-weight: 800;
 }
@@ -64,8 +64,7 @@ select {
   font: inherit;
   color: inherit;
 }
-button,
-.file {
+button {
   min-height: 44px;
   padding: 0 16px;
   border: 1.5px solid var(--ink);
@@ -95,43 +94,139 @@ button:hover {
 .top {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 28px;
+  gap: 8px 18px;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px max(3vw, 16px);
+  padding: 8px max(2vw, 16px);
+}
+.ttl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+}
+.ttl button {
+  justify-self: start;
+  max-width: 190px;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .top p {
+  grid-column: 1/-1;
   color: var(--soft);
+  font-size: 15px;
+  line-height: 1.2;
 }
 #q {
-  width: min(320px, 100%);
-  flex: 1 1 220px;
-  max-width: 360px;
-  height: 46px;
+  flex: 1 1 130px;
+  max-width: 320px;
+  height: 44px;
+  margin-left: auto;
   border: 1.5px solid var(--ink);
-  border-radius: 23px;
+  border-radius: 22px;
   padding: 0 18px;
   background: var(--bg);
 }
 .app {
   position: relative;
   display: grid;
-  grid-template-columns: var(--side-w, 50%) minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto / var(--side-w, 44%) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
   border-top: 1px solid var(--line);
 }
-/* the panel on the left half, the map or the cards on the right */
+/* the panel on the left; on the right, the map or the cards and their controls */
 .app > .side {
-  grid-area: 1 / 1;
+  grid-area: 1 / 1 / 3 / 2;
 }
-.app > :is(.stage, .board) {
-  grid-area: 1 / 2;
+.app > :is(.stage, .deck, .under) {
+  grid-column: 2;
+}
+.under {
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px 14px;
+}
+.flt {
+  position: relative;
+}
+.flt > summary {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.flt.lim > summary {
+  border-color: var(--ink);
+}
+#more {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: calc(100% + 6px);
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  width: max-content;
+  max-width: 92vw;
+  padding: 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--bg);
+}
+/* the plan, always in view */
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 28px;
+  min-height: 64px;
+  padding: 10px max(2vw, 16px);
+  /* in the dark, a large light band would glare */
+  background: light-dark(var(--ink), var(--field));
+  color: light-dark(var(--bg), var(--ink));
+}
+.foot[hidden] {
+  display: none;
+}
+.foot b {
+  font-size: 19px;
+}
+.foot .acts {
+  margin-left: auto;
+}
+.foot button {
+  border-color: currentColor;
+  background: none;
+}
+.foot .pri {
+  background: light-dark(var(--bg), var(--ink));
+  color: light-dark(var(--ink), var(--bg));
+}
+.foot button:hover {
+  background: var(--hot);
+  color: var(--bg);
 }
 /* the handle on the panel's right edge: drag it, or use the arrow keys */
 .grip {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: var(--side-w, 50%);
+  left: var(--side-w, 44%);
   z-index: 3;
   width: 12px;
   transform: translateX(-50%);
@@ -163,8 +258,6 @@ button:hover {
 }
 .stage {
   position: relative;
-  height: min(calc(100vh - 204px), 900px);
-  min-height: 440px;
   overflow: hidden;
 }
 #cv {
@@ -184,14 +277,11 @@ button:hover {
   gap: 6px;
 }
 .shapes {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
   display: flex;
   gap: 4px;
 }
 .shapes button {
-  padding: 0 12px;
+  padding: 0 14px;
   font-size: 16px;
 }
 .shapes [aria-pressed='true'] {
@@ -210,8 +300,6 @@ button:hover {
 }
 .side {
   border-right: 1px solid var(--line);
-  height: min(calc(100vh - 204px), 900px);
-  min-height: 440px;
   overflow-y: auto;
   padding: 18px 20px;
   container-type: inline-size;
@@ -333,7 +421,7 @@ button:hover {
 .pick:focus-within {
   outline: 3px solid var(--hot);
 }
-.det summary {
+:is(.det, .imp) summary {
   cursor: pointer;
   min-height: 44px;
   padding-top: 10px;
@@ -394,10 +482,15 @@ button:hover {
 .bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  gap: 8px 14px;
   align-items: center;
-  padding: 8px max(3vw, 16px);
-  border-top: 1px solid var(--line);
+}
+/* the choices say what they are */
+.bar small:has(+ .seg button) {
+  display: none;
+}
+.bar:empty {
+  display: none;
 }
 .grp {
   display: flex;
@@ -421,7 +514,7 @@ button:hover {
 .seg button {
   min-height: 40px;
 }
-.bar button,
+:is(.bar, .seg) button,
 .tabs button {
   border: 0;
   border-radius: 10px;
@@ -429,12 +522,7 @@ button:hover {
   font-weight: 500;
   background: none;
 }
-.tabs button[aria-selected='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 700;
-}
-.bar button:hover {
+:is(.bar, .seg) button:hover {
   background: color-mix(in srgb, var(--field) 50%, var(--bg));
 }
 .seg button[aria-pressed='true'] {
@@ -449,7 +537,7 @@ button:hover {
   font-weight: 400;
   opacity: 0.75;
 }
-:is(.bar, .ap) select {
+:is(.bar, .ap, #more) select {
   min-height: 44px;
   border: 1.5px solid var(--ink);
   border-radius: 10px;
@@ -457,11 +545,11 @@ button:hover {
   padding: 0 10px;
   font-size: 16px;
 }
-:is(.bar, .legend) small {
+:is(.bar, .legend, #more) small {
   color: var(--soft);
   font-size: 15px;
 }
-.bar select {
+:is(.bar, #more) select {
   border-color: var(--line);
 }
 .lim :is(.seg, select) {
@@ -486,45 +574,16 @@ button:hover {
   margin: -10px 0 14px;
 }
 .tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  margin: -6px 0 14px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--field);
+  display: flex;
+  gap: 20px;
 }
 .tabs button {
-  padding: 0 4px;
-  font-size: 16px;
+  border-radius: 0;
+  padding: 0;
 }
-/* with room, the six tabs are one underlined row, apart from the filled buttons of the filters */
-@container (min-width: 520px) {
-  .tabs {
-    display: flex;
-    gap: 22px;
-    margin: -8px 0 18px;
-    padding: 0;
-    border-radius: 0;
-    border-bottom: 1px solid var(--line);
-    background: none;
-  }
-  .tabs button {
-    margin-bottom: -1px;
-    border-bottom: 3px solid transparent;
-    border-radius: 0;
-    padding: 0;
-    font-size: 17px;
-  }
-  .tabs button:hover {
-    border-color: var(--line);
-    background: none;
-  }
-  .tabs button[aria-selected='true'] {
-    border-color: var(--ink);
-    background: none;
-    color: inherit;
-  }
+.tabs button[aria-selected='true'] {
+  box-shadow: inset 0 -3px var(--ink);
+  font-weight: 700;
 }
 .fd {
   border-top: 1px solid var(--line);
@@ -640,6 +699,21 @@ button:hover {
 .det .acts {
   margin: 12px 0;
 }
+[aria-busy='true'] {
+  cursor: progress;
+}
+[aria-busy='true']::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2px solid;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: sweep 0.8s linear infinite;
+}
 .pri {
   background: var(--ink);
   color: var(--bg);
@@ -657,15 +731,8 @@ button:hover {
   margin: 0;
 }
 .vw {
-  display: flex;
+  display: none;
   gap: 4px;
-}
-/* the first button after the search goes to the right; a hidden Rescan passes it on */
-#q + * {
-  margin-left: auto;
-}
-#fresh[hidden] + #theme {
-  margin-left: auto;
 }
 .vw button {
   border-radius: 12px;
@@ -674,18 +741,18 @@ button:hover {
   background: var(--ink);
   color: var(--bg);
 }
+.deck {
+  overflow-y: auto;
+}
 .board {
-  display: none;
   position: relative;
   padding: 24px max(3vw, 16px) 40px;
   container-type: inline-size;
 }
-[data-view='cards'] .board {
-  display: block;
-}
 [data-view='cards'] .stage,
-[data-view='cards'] .bar:not(:has(.grp:not(.kx))),
-[data-view='cards'] .bar .kx {
+:has(> [data-view='cards']) .kx,
+[data-view='cards'] .flt:not(:has(.grp:not(.kx))),
+:not([data-view='cards']) > .app > .deck {
   display: none;
 }
 #wires {
@@ -1077,16 +1144,33 @@ button:hover {
   display: none;
 }
 @media (min-width: 861px) {
-  [data-view='map'] .gomap {
+  :not([data-view='cards']) > .app .gomap {
     display: none;
   }
-  .vw [data-v='list'] {
-    display: none;
-  }
-  [data-view='cards'] .side {
-    position: sticky;
-    top: 0;
+  /* the page fills the window: only the panel and the cards scroll */
+  body {
+    display: flex;
+    flex-direction: column;
     height: 100vh;
+    height: 100dvh;
+    min-height: 560px;
+  }
+  main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  /* long cards would push their controls away */
+  [data-view='cards'] .app {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  [data-view='cards'] .under {
+    grid-row: 1;
+  }
+  [data-view='cards'] #more {
+    top: calc(100% + 6px);
+    bottom: auto;
   }
 }
 dialog {
@@ -1293,7 +1377,7 @@ dialog::backdrop {
 #toast {
   position: fixed;
   left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  bottom: 136px; /* above the plan and the map's buttons */
   transform: translateX(-50%);
   z-index: 9;
   display: flex;
@@ -1401,6 +1485,9 @@ dialog::backdrop {
 .sg {
   margin: 0 0 12px;
 }
+.ap + .sg {
+  margin-top: 10px;
+}
 .pt {
   display: block;
   width: 100%;
@@ -1427,27 +1514,10 @@ dialog::backdrop {
   font-weight: 700;
   white-space: nowrap;
 }
-.sum h2 {
-  font-size: 24px;
-  margin: 28px 0 8px;
-}
-.sum h2:first-child {
-  margin-top: 0;
-}
-.sum .bad::before,
-.sum .good::before {
-  content: '';
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border-radius: 50%;
-}
-.sum .good::before {
-  background: var(--ink);
-}
-.sum .bad::before {
-  border: 3px solid var(--hot);
+.sum h3 {
+  margin: 18px 0 6px;
+  color: var(--soft);
+  font-size: 16px;
 }
 .rk {
   margin: 10px 0;
@@ -1514,21 +1584,146 @@ button[aria-pressed='true'][data-cut] {
   background: var(--ink);
   color: var(--bg);
 }
-/* a summary point with its plan button on the right */
+/* a problem: one line, and its pieces when open */
 .pr {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
   border-top: 1px solid var(--line);
 }
-.pr .pt {
-  flex: 1;
-  border-top: 0;
+.pr[open] {
+  background: var(--field);
 }
-.pr .td {
+.det .pr > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 4px 10px;
+  list-style: none;
+}
+.pr > summary::-webkit-details-marker {
+  display: none;
+}
+.pr em {
   flex: none;
-  margin-right: 0;
-  padding-top: 10px;
+  width: 34px;
+  color: var(--hot);
+  font-size: 21px;
+  font-style: normal;
+  font-weight: 800;
+}
+.pr b {
+  line-height: 1.2;
+}
+.pr > summary b {
+  flex: 1;
+  font-size: 18px;
+}
+.pr > summary small {
+  display: none;
+  color: var(--soft);
+  font-size: 15px;
+}
+.pr:has(.td [aria-pressed='true']) > summary small {
+  display: block;
+}
+.pr > div {
+  padding: 0 10px 14px 54px;
+}
+.pr p:first-child {
+  margin-top: 0;
+}
+.pr .chips button {
+  min-height: 36px;
+  background: var(--bg);
+}
+.pr .td button {
+  min-height: 44px;
+  border-radius: 22px;
+}
+.pr .td button[aria-pressed='false'] {
+  background: var(--bg);
+}
+.tbl {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  line-height: 1.25;
+}
+.tbl :is(td, th) {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.tbl thead th {
+  color: var(--soft);
+  font-size: 15px;
+}
+.tbl :is(td, th):is(:first-child, :nth-child(2), .ar) {
+  text-align: left;
+}
+.tbl tbody th {
+  font-weight: 400;
+}
+.tbl label {
+  display: block;
+  cursor: pointer;
+}
+.tbl b {
+  font-size: 18px;
+}
+.tbl small {
+  display: block;
+  color: var(--soft);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.tbl input {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 10px;
+  accent-color: var(--ink);
+}
+.tbl .on {
+  background: var(--field);
+}
+.tbl .up {
+  color: var(--hot);
+  font-weight: 800;
+}
+.tbl .ar span {
+  display: block;
+  font-size: 15px;
+}
+.tbl i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.tbl tfoot :is(td, th) {
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 0;
+  font-weight: 800;
+}
+/* the areas need room: drag the panel wider to see them */
+@container (max-width: 639px) {
+  .tbl .ar {
+    display: none;
+  }
+}
+@container (max-width: 419px) {
+  .tbl :is(td, th):nth-child(4) {
+    display: none;
+  }
+}
+.rest0 {
+  margin-top: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.rest0 + .acts,
+.rest0 > .acts {
+  margin: 14px 0;
 }
 .td button {
   min-height: 36px;
@@ -1546,22 +1741,23 @@ button[aria-pressed='true'][data-cut] {
 details.more {
   border-top: 1px solid var(--line);
 }
-.pt em {
-  font-size: 16px;
-  font-style: normal;
-  color: var(--hot);
-  white-space: nowrap;
-}
 .hp {
   padding: 0 0 6px;
 }
 .hn {
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
+  align-items: center;
+  gap: 18px;
+}
+.hn > div {
+  flex: 1;
+}
+.det .hn h2 {
+  margin: 0;
+  font-size: 24px;
 }
 .hn > b {
-  font-size: 64px;
+  font-size: 72px;
   font-weight: 800;
   line-height: 0.85;
 }
@@ -1569,9 +1765,9 @@ details.more {
   line-height: 1.2;
 }
 .ht {
-  display: block;
+  display: flex;
   height: 10px;
-  margin: 12px 0 2px;
+  margin: 8px 0 4px;
   border-radius: 5px;
   background: var(--field);
   overflow: hidden;
@@ -1580,6 +1776,10 @@ details.more {
   display: block;
   height: 100%;
   background: var(--ink);
+}
+/* what the plan would bring back */
+.ht i + i {
+  background: var(--hot);
 }
 .hr {
   display: flex;
@@ -1652,28 +1852,43 @@ button:has(.ic.off) {
 }
 @media (max-width: 860px) {
   .app {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template: none / minmax(0, 1fr);
   }
   .grip {
     display: none;
   }
-  .app > :is(.side, .stage, .board) {
+  .app > :is(.side, .stage, .deck, .under) {
     grid-area: auto;
   }
   .stage {
     height: min(calc(100svh - 240px), 112vw);
     min-height: 380px;
   }
-  h1 {
-    font-size: 27px;
+  .bar {
+    order: 1;
   }
-  .top {
-    gap: 10px;
-    padding-top: 14px;
+  .vw {
+    order: 2;
   }
-  .top p {
-    font-size: 15px;
-    line-height: 1.35;
+  #fresh {
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+  #fresh .ic {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+  .foot span + span {
+    display: none;
+  }
+  .ttl,
+  .tabs {
+    flex: 1 0 100%;
+  }
+  .tabs {
+    justify-content: space-between;
   }
   .side {
     height: auto;
@@ -1685,17 +1900,25 @@ button:has(.ic.off) {
   }
   #q {
     flex-basis: 160px;
+    max-width: none;
   }
   .vw {
+    display: flex;
     flex: 1 0 100%;
   }
   .vw button {
     flex: 1;
     padding: 0 8px;
   }
-  [data-view='list'] .stage,
-  [data-view='list'] .bar {
+  [data-view='list'] :is(.stage, .under),
+  :has(> [data-view='list']) .bar,
+  [data-view='cards'] .shapes,
+  .shapes [data-v],
+  .foot.none {
     display: none;
+  }
+  .pr > div {
+    padding-left: 10px;
   }
   [data-view='list'] .ap {
     display: flex;
@@ -1719,7 +1942,8 @@ button:has(.ic.off) {
     padding-inline: 16px;
   }
   /* the details are in the page flow: below the map or in place of the cards */
-  .board:has(~ .side.open) {
+  .deck:has(~ .side.open),
+  [data-view='cards'] .deck:has(~ .side.open) + .under {
     display: none;
   }
   .nav {
@@ -1729,22 +1953,13 @@ button:has(.ic.off) {
   }
 }
 .imp {
-  background: light-dark(#7c1d2c, #3d151b);
-  color: #fff3ef;
-}
-.imp > summary {
-  min-height: 56px;
-  padding: 15px max(3vw, 16px);
-  cursor: pointer;
-  font-weight: 700;
-}
-.imp > div {
-  max-width: calc(1240px + 6vw);
-  margin: auto;
-  padding: 12px max(3vw, 16px) 40px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-content: start;
   gap: 24px 48px;
+}
+.imp h2 {
+  font-size: 22px;
 }
 .imp p {
   margin: 10px 0;
@@ -1753,54 +1968,20 @@ button:has(.ic.off) {
 .imp pre {
   margin: 12px 0;
   padding: 14px;
-  background: #0003;
+  background: var(--field);
   border-radius: 8px;
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 340px;
   font:
-    15px/1.5 ui-monospace,
+    14px/1.5 ui-monospace,
     Menlo,
     Consolas,
     monospace;
 }
-.imp button,
-.imp .file {
-  border-color: #fff3ef;
-  background: none;
-  color: inherit;
-  display: inline-flex;
-  align-items: center;
-}
-.imp button:hover,
-.imp .file:hover {
-  background: #fff2;
-}
-.imp .file input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-.imp .file:focus-within {
-  outline: 3px solid #fff;
-}
-.imp textarea {
-  display: block;
-  width: 100%;
+.db.imp textarea {
   height: 132px;
+  min-height: 0;
   margin: 10px 0;
-  padding: 12px;
-  border: 1.5px solid #fff3ef;
-  border-radius: 8px;
-  background: #0003;
-  font:
-    16px/1.4 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
-  resize: vertical;
-}
-.imp textarea::placeholder {
-  color: #fff3efb8;
 }
 .acts {
   display: flex;
@@ -1810,14 +1991,4 @@ button:has(.ic.off) {
 #msg {
   min-height: 26px;
   font-weight: 700;
-}
-.imp details pre {
-  max-height: 340px;
-  overflow: auto;
-  font-size: 13px;
-}
-.imp summary {
-  cursor: pointer;
-  min-height: 44px;
-  padding-top: 10px;
 }

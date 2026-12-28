@@ -117,7 +117,7 @@ cv.onpointerup = e => {
       c.restore();
       return r;
     });
-  if (l && !sel && !mark && l !== lobeSel) {
+  if (l && !sel && !marking && l !== lobeSel) {
     $('q').value = '';
     lobeSel = l;
     focus();

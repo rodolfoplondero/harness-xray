@@ -19,7 +19,7 @@ for (const [lang, port] of [
   await sleep(2400);
   const save = name => page.screenshot({ path: `${root}docs/${name}-${lang}.png` });
   await save('map');
-  await page.locator('[data-tab=plan]').first().click();
+  await page.click('#side [data-tab=plan]');
   await sleep(200);
   await save('clean-up');
 }

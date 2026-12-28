@@ -142,6 +142,7 @@
   "claude mcp remove",
   "claude plugin",
   "claude plugin disable",
+  "claude plugin enable",
   "codex mcp remove",
   "color-mix(in srgb,var(--",
   "command",

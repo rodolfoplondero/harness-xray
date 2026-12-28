@@ -1,6 +1,6 @@
 // Codex and Copilot on the map, structure problems, what changed outside the map and a repository before installing
 import { writeFileSync } from 'node:fs';
-import { fakeHome, finish, ok, open, shot, sleep, startServer, section } from './helpers.mjs';
+import { fakeHome, finish, ok, open, shot, sleep, startServer, section, go } from './helpers.mjs';
 
 const home = fakeHome('fixture_apps.py');
 await startServer(home, 4794);
@@ -24,11 +24,11 @@ ok('opens the Codex file', /developer_instructions/.test(await p.textContent('#d
 await p.click('#dx');
 await p.fill('#q', '');
 await p.click('[data-app=copilot]');
-await p.click('[data-tab=diag]');
+await go(p, 'diag');
 ok('Copilot diagnosis', !p.err.length, p.err);
 await p.click('[data-app=""]');
 
-await p.click('[data-tab=diag]');
+await go(p, 'diag');
 await section(p, 'struct');
 const found = await p.textContent('#sec-struct');
 ok('broken delegation', /calls-nobody calls ghost/.test(found), found);
@@ -50,7 +50,7 @@ ok(
 await shot(p, 'a-structure');
 
 // a change made outside the map becomes an alert; one made by it does not
-await p.click('[data-tab=diff]');
+await go(p, 'diff');
 ok('starts with no news', /Nothing changed outside this map/.test(await side()));
 writeFileSync(home + '/hooks/ok.sh', 'echo other');
 await p.waitForSelector('[data-seen]', { timeout: 15000 });
@@ -60,7 +60,7 @@ ok(
   await side(),
 );
 await shot(p, 'a-changed');
-await p.click('[data-tab=summary]');
+await go(p, 'summary');
 ok('alert in the summary', /1 change to check/.test(await p.textContent('.sum')));
 await p.fill('#q', 'lost-one');
 await p.click('#side .chips button >> text=lost-one');
@@ -71,7 +71,7 @@ await p.click('[data-do=save]');
 await sleep(1200);
 await p.click('#dx');
 await p.fill('#q', '');
-await p.click('[data-tab=diff]');
+await go(p, 'diff');
 ok(
   'an edit through the map does not become an alert',
   !/lost-one/.test((await side()).split('Compare two scans')[0].split('Mark')[0]),
@@ -96,8 +96,8 @@ const answer = {
   conflicts: [],
 };
 await p.route('**/repo', r => r.fulfill({ json: answer }));
-await p.click('[data-tab=prompt]');
-await p.click('[data-tab=repo]');
+await go(p, 'prompt');
+await go(p, 'repo');
 await p.fill('#rp', 'owner');
 await p.click('[data-repo]');
 ok('an incomplete name does not leave the page', /Write owner\/name/.test(await p.textContent('#rm')));
@@ -138,7 +138,7 @@ ok('no errors', !p.err.length, p.err);
   // what belongs to the project apart from what belongs to the user
   const page = await open('http://127.0.0.1:4794/');
   const read = () => page.textContent('#tiles');
-  await page.click('[data-v=cards]');
+  await page.click('.shapes [data-v=cards]');
   const [every, user, project] = (await page.locator('#bar [data-reach]').allTextContents()).map(
     x => +x.replace(/\D/g, ''),
   );
@@ -155,7 +155,7 @@ ok('no errors', !p.err.length, p.err);
     'scope: every row belongs to the project',
     (await rows.count()) && (await rows.count()) === (await page.locator('#tiles .br .pj').count()),
   );
-  await page.click('[data-tab=areas]');
+  await go(page, 'areas');
   const counts = await page.locator('.lrow b:last-child').allTextContents();
   ok('scope: filtered list of pieces', counts.reduce((t, x) => t + (+x || 0), 0) === project, counts);
   await page.fill('#q', 'config.toml');
@@ -222,24 +222,24 @@ ok('no errors', !p.err.length, p.err);
   const text = () => page.textContent('#side');
   const read = async k => {
     await page.click(`#bar [data-reach="${k}"]`);
-    await page.click('[role=tab][data-tab=summary]');
+    await go(page, 'summary');
     const score = await page.textContent('.hn b'),
       points = await text();
     const lost = (await page.locator('.hr b').allTextContents()).reduce(
       (t, x) => t + (+x.replace(/\D/g, '') || 0),
       0,
     );
-    await page.click('[data-v=cards]');
+    await page.click('.shapes [data-v=cards]');
     const card = await page.textContent('.hub b');
-    await page.click('[data-v=map]');
-    await page.click('[role=tab][data-tab=diag]');
+    await page.click('[data-shape=brain]');
+    await go(page, 'diag');
     const findings = await text();
     // a scope with no duplicates leaves the section out
     const has = (await page.locator('#sec-dup').count()) > 0;
     if (has) await section(page, 'dup');
     const label = has ? +(await page.textContent('#sec-dup > summary')).replace(/\D/g, '') : 0;
     const listed = await page.locator('#sec-dup .du > li').count();
-    await page.click('[role=tab][data-tab=plan]');
+    await go(page, 'plan');
     return {
       score,
       points,
@@ -290,7 +290,11 @@ ok('no errors', !p.err.length, p.err);
   const clear = page.locator('#bar [data-clear]');
   const cut = p =>
     p.evaluate(() =>
-      Math.max(...[...document.querySelectorAll('#bar *')].map(x => x.getBoundingClientRect().right)),
+      Math.max(
+        ...[...document.querySelectorAll('.top *, .under *, #foot *')].map(
+          x => x.getBoundingClientRect().right,
+        ),
+      ),
     );
   ok('bar: nothing to clear at first', !(await clear.count()) && !(await page.locator('#bar .lim').count()));
   ok('bar: the legend is on the map', await page.isVisible('.stage .legend .key.pj'));
@@ -300,18 +304,20 @@ ok('no errors', !p.err.length, p.err);
     kinds.length > 2 && kinds.slice(1).every(x => /\(\d+\)$/.test(x)),
     kinds,
   );
+  await page.click('#flt summary');
   await page.focus('#kinds');
   await page.selectOption('#kinds', 'triggers');
   ok('bar: the keyboard stays on the menu', await page.evaluate(() => document.activeElement.id === 'kinds'));
-  ok('bar: a filter in use is marked', (await page.locator('#bar .lim #kinds').count()) === 1);
-  await page.click('[data-v=cards]');
+  ok('bar: a filter in use is marked', (await page.locator('#flt.lim .lim #kinds').count()) === 1);
+  await page.click('.shapes [data-v=cards]');
   ok(
     'bar: no connection filter on the cards',
     !(await page.isVisible('#kinds')) && !(await clear.isVisible()),
   );
-  await page.click('[data-v=map]');
+  await page.click('[data-shape=brain]');
   await page.click('#bar [data-reach=user]');
   await page.click('#bar [data-app=claude]');
+  await page.click('#flt summary');
   await page.selectOption('#per', '7');
   await clear.click();
   ok(
@@ -325,7 +331,7 @@ ok('no errors', !p.err.length, p.err);
   );
   for (const width of [390, 700, 1000]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.click('[data-v=map]');
+    if (width <= 860) await page.click('.vw [data-v=map]');
     ok(`bar: nothing cut off at ${width}`, (await cut(page)) <= width, await cut(page));
   }
   ok('bar: no errors', !page.err.length, page.err);

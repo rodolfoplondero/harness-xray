@@ -143,6 +143,7 @@ const panel = () => {
   todos = [];
   groups = [];
   s.classList.toggle('open', !!(sel || hits || lobeSel || look));
+  nav();
   if (sel) {
     const all =
       sel.type === 'core'
@@ -168,9 +169,9 @@ const panel = () => {
       .join('');
     s.innerHTML = `<div class="det"><div class="nav"><button id="back">${lobeSel || hits || look || mark || tab !== 'summary' ? 'Back' : 'Close'}</button>${sel.type !== 'core' ? `<button data-open class="pri">${disk(sel).length ? 'Read and edit' : sel.body || sel.front ? 'Read in full' : 'Open'}</button>` : ''}${narrow.matches || onBoard() ? '<button class="gomap" data-map>Map</button>' : ''}</div>${SHEET.test(sel.type) ? `<div class="hd" style="--a:var(--${sel.lobe})">${sel.type === 'agent' ? robot(sel) : `<span>${icon(sel)}</span>`}<div>${sel.name.includes(':') ? `<p class="meta">${esc(sel.name.split(':')[0])}</p>` : ''}` : ''}<h2>${SHEET.test(sel.type) ? '' : icon(sel)}${esc(SHEET.test(sel.type) ? sel.name.split(':').pop() : sel.name).replace(/([:-])/g, '$1<wbr>')}</h2><p class="meta">${meta}</p>${SHEET.test(sel.type) ? '</div></div>' : ''}
   ${sel.issues.map(x => `<p><b>Problem:</b> ${esc(x)}</p>`).join('')}
+  ${pieceActs(sel)}
   ${todo(tasks().filter(x => x.list.includes(sel) && x.id !== 'cost'))}
   ${SHEET.test(sel.type) ? sheet(sel) : ''}${!SHEET.test(sel.type) && sel.description ? `<h3>Description</h3><p>${esc(sel.description)}</p>` : ''}${sel.type === 'core' ? '' : interactions(sel)}${twins(sel)}${rival(sel)}${sel.risks.length ? `<h3>Risk</h3>${sel.risks.map(x => `<p><b>${x.level[0].toUpperCase() + x.level.slice(1)}:</b> ${esc(x.text)}</p>`).join('')}` : ''}
-  ${sel.type !== 'core' && !G.repo && !sel.off && unit(sel) ? `<div class="acts"><button data-cut="${esc(unit(sel).id)}" aria-pressed="${cut.has(unit(sel).id)}">${cut.has(unit(sel).id) ? 'Remove from simulation' : unit(sel) === sel ? 'Simulate removal' : `Simulate without ${esc(unit(sel).name)}`}</button></div>` : ''}
   ${sel.paths.length > 2 ? `<details><summary>Files (${sel.paths.length})</summary>${files}</details>` : files && `<h3>${sel.paths.length > 1 ? 'Files' : sel.type === 'plugin' ? 'Folder' : 'File'}</h3>${files}`}
   ${sel.files.length ? `<details><summary>Other files (${sel.files.length})</summary><div class="chips">${sel.files.map(p => `<button data-file="${esc(p)}">${esc(rel(sel, p))}</button>`).join('')}</div></details>` : ''}
   ${NOTE[sel.note] && sel.note !== 'file' ? `<p class="meta">${NOTE[sel.note]}${sel.note === 'memory' && !sel.body ? " The text didn't come with this scan." : ''}</p>` : ''}
@@ -189,8 +190,10 @@ const panel = () => {
     }</div></div>`;
   } else if (look)
     s.innerHTML = `<div class="det"><button id="back">Back</button><h2>${esc(look.title)}</h2><p class="meta">${esc(look.text)}</p><button data-mark="look">Show on map</button><div class="rk">${look.list.map(n => rank(n, look.max)).join('')}</div></div>`;
-  else if (tab === 'summary') s.innerHTML = tabs() + repoCard() + summary();
-  else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
+  else if (tab === 'summary') {
+    s.innerHTML = tabs() + repoCard() + summary();
+    if (row || asTable) focus(); // the pieces may be new
+  } else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
   else if (tab === 'plan' || tab === 'action') s.innerHTML = tabs() + planTab();
   else if (tab === 'cost') s.innerHTML = tabs() + costTab();
@@ -217,57 +220,65 @@ const panel = () => {
         )
         .join('');
   }
+  planBar();
 };
 
 const UNDER = {
-  profiles: 'areas',
-  cost: 'plan',
-  sim: 'plan',
+  diag: 'summary',
+  plan: 'summary',
+  action: 'summary',
   risk: 'diag',
-  plug: 'areas',
-  agt: 'areas',
   dup: 'diag',
   names: 'diag',
   struct: 'diag',
-  action: 'plan',
+  plug: 'areas',
+  agt: 'areas',
+  profiles: 'areas',
+  cost: 'areas',
+  sim: 'areas',
   repo: 'prompt',
 }; // lists that live inside another tab
+const topOfTab = k => (UNDER[k] ? topOfTab(UNDER[k]) : k);
+const nav = () => {
+  const up = topOfTab(tab),
+    n = alarms().length;
+  for (const b of $('tabs').children) {
+    b.setAttribute('aria-selected', b.dataset.tab === up);
+    if (b.dataset.tab !== 'diff') continue;
+    b.hidden = !!G.repo;
+    b.textContent = n ? `Compare ${n}` : 'Compare';
+  }
+};
 const seg = l =>
   `<div class="fl sg" role="group">${l.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
 const tabs = () => {
-  const up = UNDER[tab] || tab;
+  const up = topOfTab(tab),
+    has = t => G.nodes.some(n => n.type === t),
+    mine = l => seg(l.filter(([k, , ok = true]) => ok && !(G.repo && /plan|cost|sim/.test(k))));
   return (
-    `<div class="tabs" role="tablist">${[
-      ['summary', 'Summary'],
-      ['areas', 'Pieces'],
-      ['diag', 'Diagnosis'],
-      ['plan', planLabel()],
-      ['prompt', 'Test'],
-      ['diff', alarms().length ? `Compare ${alarms().length}` : 'Compare'],
-    ]
-      .filter(([k]) => !G.repo || !/plan|diff/.test(k))
-      .map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${up === k}">${l}</button>`)
-      .join('')}</div>${appTabs()}` +
-    (up === 'areas' && G.nodes.some(n => /^(plugin|agent)$/.test(n.type))
-      ? seg([
-          ['areas', 'By area'],
-          ['plug', 'By plugin'],
-          ['agt', 'Agents'],
-          ['profiles', 'Profiles'],
+    appTabs() +
+    (up === 'summary'
+      ? mine([
+          ['summary', 'Problems'],
+          ['diag', 'Diagnosis'],
+          ['plan', planLabel()],
         ])
-      : up === 'plan'
-        ? seg([
-            ['plan', 'Plan'],
+      : up === 'areas'
+        ? mine([
+            ['areas', 'By area'],
+            ['plug', 'By plugin', has('plugin')],
+            ['agt', 'Agents', has('agent')],
             ['cost', 'Cost and use'],
             ['sim', `Simulate${cut.size ? ` ${cut.size}` : ''}`],
+            ['profiles', 'Profiles', has('plugin')],
           ])
         : up === 'prompt'
-          ? seg([
+          ? mine([
               ['prompt', 'Request'],
               ['repo', 'Repository'],
             ])
           : '') +
-    (up === 'areas' ? reachTabs() + offTabs() : '')
+    (up === 'areas' && !/cost|sim/.test(tab) ? reachTabs() + offTabs() : '')
   );
 };
 const nf = x => x.toLocaleString('en-US'),
@@ -304,27 +315,35 @@ const periodMenu = () => {
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k)),
     hidden = hideOff && offUseful(),
-    box = $('bar'),
-    held = box.contains(document.activeElement) && document.activeElement;
+    held = document.activeElement;
   if (!ks.includes(kind)) kind = ''; // the chosen app may have no connection of this kind
-  box.innerHTML =
-    appBar() +
-    reachBar() +
-    offBar() +
-    group('Connections', kindMenu(ks), kind, ' kx') +
-    (G.dated ? group('Use', periodMenu()) : '') +
-    // the cards don't use the connection filter, so there it is not a reason to clear
-    (app || reach || kind || hidden
-      ? `<button data-clear${app || reach || hidden ? '' : ' class="kx"'}>Clear filters</button>`
-      : '');
-  $('legend').innerHTML = legend();
-  $('fresh').hidden = !live || !!G.repo;
-  // the controls were redrawn: the keyboard goes on from the same one
-  if (held) {
+  const draw = (box, html) => {
+    const had = box.contains(held);
+    box.innerHTML = html;
+    // the controls were redrawn: the keyboard goes on from the same one
+    if (!had) return;
     const all = [...box.querySelectorAll('button, select')],
       same = x => x.id === held.id && Object.entries(held.dataset).every(([k, v]) => x.dataset[k] === v);
-    (all.find(same) ?? all[0]).focus();
-  }
+    (all.find(same) ?? all[0] ?? $('q')).focus();
+  };
+  draw(
+    $('bar'),
+    appBar() +
+      reachBar() +
+      // the cards don't use the connection filter, so there it is not a reason to clear
+      (app || reach || kind || hidden
+        ? `<button data-clear${app || reach || hidden ? '' : ' class="kx"'}>Clear filters</button>`
+        : ''),
+  );
+  draw(
+    $('more'),
+    group('Connections', kindMenu(ks), kind, ' kx') +
+      offBar() +
+      (G.dated ? group('Use', periodMenu(), period) : ''),
+  );
+  $('flt').classList.toggle('lim', !!(kind || period || hidden));
+  $('legend').innerHTML = legend();
+  $('fresh').hidden = !live || !!G.repo;
 };
 $('fresh').onclick = () => pull('harness.json?fresh');
 $('bar').onclick = e => {
@@ -332,7 +351,6 @@ $('bar').onclick = e => {
   if (!b) return;
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
-  if ('off' in b.dataset) return pickOff(b.dataset.off);
   app = reach = kind = '';
   setHideOff(false);
   build(raw0, true);
@@ -342,12 +360,17 @@ const pickKind = k => {
   if (!sel) {
     mark = null;
     lobeSel = null;
+    row = '';
   }
   bar();
   focus();
   panel();
 };
-$('bar').onchange = e => {
+$('more').onclick = e => {
+  const b = e.target.closest('[data-off]');
+  if (b) pickOff(b.dataset.off);
+};
+$('bar').onchange = $('more').onchange = e => {
   if ('apps' in e.target.dataset) return pickApp(e.target.value);
   if (e.target.id === 'kinds') return pickKind(e.target.value);
   if (e.target.id !== 'per') return;
@@ -358,3 +381,5 @@ $('bar').onchange = e => {
   focus();
   panel();
 };
+// a tap outside closes the filters under the map
+addEventListener('pointerdown', e => $('flt').contains(e.target) || ($('flt').open = false));
