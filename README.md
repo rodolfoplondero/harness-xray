@@ -48,13 +48,13 @@ The map finds the agents on your machine and in the project by itself. Claude Co
 
 | Agent | What enters the map | What stays out |
 | --- | --- | --- |
-| Claude Code | `npx skills add rodolfoplondero/harness-xray -g -a claude-code`, or copy the folder (below) | `/harness-xray`, or ask for it | Not checked yet |
-| Codex | `npx skills add rodolfoplondero/harness-xray -g -a codex` | ask for it | Not checked yet |
+| Claude Code | Everything below, plus usage from transcripts | MDM policies, claude.ai memory |
+| Codex | Instructions, skills, agents, plugins, MCPs, hooks, rules, sandbox | Usage |
 | GitHub Copilot | Instructions, prompts, skills, agents, plugins, MCPs, hooks, approvals | Usage, organization settings |
 | Cursor | Rules, `AGENTS.md`, skills, subagents, commands, MCPs, hooks, local plugins | Rules saved in the app, marketplace plugins, permissions, on/off switches |
 | Gemini CLI | `GEMINI.md`, skills, subagents, commands, extensions, MCPs, hooks, policies, approval mode | System settings, files imported by `GEMINI.md`, extensions turned off per folder |
 | OpenCode | `AGENTS.md`, `instructions`, skills, agents, commands, plugins, MCPs, permissions, in the version 1 and 2 formats | Remote configuration, `skills` from other folders or URLs |
-| Devin/Windsurf | `npx skills add rodolfoplondero/harness-xray -g -a windsurf` | ask for it | Not checked yet |
+| Devin/Windsurf | Rules, skills, subagents, workflows, MCPs, hooks, permissions, in `.devin` and `.windsurf` | Devin Cloud plugins and settings |
 | Cline | Rules, skills, workflows, hooks, agents, plugins, MCPs and what they auto-approve | Settings and rule switches kept in the app |
 | Any other | `AGENTS.md` and `.agents/skills`, plus skills, agents, commands, rules, MCPs and hooks in the agent's own hidden folder, when they follow the common formats | Formats of its own, built-in tools |
 
