@@ -235,7 +235,7 @@ const settle = (k, ns, free) => {
   // the plugin sits in the corpus callosum, at the average height of its pieces
   else {
     const mid = h => {
-        const l = h.near.filter(n => lobeOf[n.type] !== 'callosum' && inReach(n) === inReach(h));
+        const l = h.near.filter(n => lobeOf[n.type] !== 'callosum' && inView(n) === inView(h));
         return l.length ? l.reduce((t, n) => t + n.hx, 0) / l.length : 500;
       },
       hs = ns.map(h => [mid(h), h]).sort((a, b) => a[0] - b[0]);
@@ -247,14 +247,14 @@ const settle = (k, ns, free) => {
   }
   for (const n of [...todo].sort((a, b) => b.links.length - a.links.length)) [n.hx, n.hy] = take(...CORE);
 };
-// where each piece rests: the ones in the chosen scope share the whole area
+// where each piece rests: the ones the filters keep share the whole area
 const arrange = () => {
-  layAreas(G.nodes.filter(inReach));
+  layAreas(G.nodes.filter(inView));
   [byId.get('core').hx, byId.get('core').hy] = CORE;
   for (const k of [...Object.keys(LOBES).filter(k => k !== 'callosum'), 'callosum']) {
     const ns = G.nodes.filter(n => lobeOf[n.type] === k),
-      here = ns.filter(inReach),
-      rest = ns.filter(n => !inReach(n));
+      here = ns.filter(inView),
+      rest = ns.filter(n => !inView(n));
     if (here.length) settle(k, here, spots(PATH[k][0], here.length));
     if (!rest.length) continue;
     // a hidden piece can still show through a selection: it takes a point away from the visible ones

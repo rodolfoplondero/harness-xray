@@ -514,7 +514,7 @@ button:hover {
 .seg button {
   min-height: 40px;
 }
-.bar button,
+:is(.bar, .seg) button,
 .tabs button {
   border: 0;
   border-radius: 10px;
@@ -522,7 +522,7 @@ button:hover {
   font-weight: 500;
   background: none;
 }
-.bar button:hover {
+:is(.bar, .seg) button:hover {
   background: color-mix(in srgb, var(--field) 50%, var(--bg));
 }
 .seg button[aria-pressed='true'] {
@@ -1907,6 +1907,7 @@ button:has(.ic.off) {
   }
   [data-view='list'] .ap {
     display: flex;
+    align-items: center;
     margin-top: 12px;
   }
   :is([data-view='map'], [data-view='cards']) .side:not(.open) {

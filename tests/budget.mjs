@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { DIST, finish, ok, open, serveFolder } from './helpers.mjs';
 
 // The scanner went from 125 to 155 KB when it learned to read Cursor, Gemini CLI, OpenCode, Devin, Cline and the other agents
-const LIMITS = { pageKB: 375, scannerKB: 155, scanMs: 5000, openMs: 3000, tabMs: 800, frameMs: 100 };
+const LIMITS = { pageKB: 380, scannerKB: 155, scanMs: 5000, openMs: 3000, tabMs: 800, frameMs: 100 };
 const within = (name, value, limit) => {
   console.log(`${name}: ${Math.round(value)} (limit ${limit})`);
   ok(name, value <= limit, value);

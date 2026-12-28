@@ -174,6 +174,7 @@ $('side').onclick = e => {
   if ('map' in b.dataset) return view('map');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
+  if ('off' in b.dataset) return pickOff(b.dataset.off);
   if ('repo' in b.dataset) return visit(b);
   if ('mine' in b.dataset) return live ? pull('harness.json', true) : build(mine0);
   if ('seen' in b.dataset)

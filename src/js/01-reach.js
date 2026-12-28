@@ -34,19 +34,35 @@ const setReach = (g, raw) => {
   g.mixed = !g.repo && g.count.project > 0;
   if (g.repo || !g.count[reach]) reach = '';
 };
+// the choice to hide what is disabled changes what is on screen, not the score or the findings
+const OFF_KEY = 'harness-disabled-v1';
+let hideOff = false;
+try {
+  hideOff = localStorage.getItem(OFF_KEY) === 'hide';
+} catch {}
+const setHideOff = hide => {
+  hideOff = hide;
+  try {
+    if (hide) localStorage.setItem(OFF_KEY, 'hide');
+    else localStorage.removeItem(OFF_KEY);
+  } catch {}
+};
+const kept = n => !hideOff || !n.off;
 const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
+const inView = n => inReach(n) && kept(n);
 // a problem shared by several pieces counts in the scope of any of them
 const touches = l => l.some(inReach);
 const ours = n => G.mixed && n.from.includes('project');
-// a piece hidden by the filter still shows when the current choice points to it
-const visible = n => inReach(n) || !!on?.has(n);
+// a piece hidden by a filter still shows when the current choice points to it
+const visible = n => inView(n) || !!on?.has(n);
+const countOf = k => G.nodes.filter(n => n.type !== 'core' && (!k || n.from.includes(k)) && kept(n)).length;
 // a scope with no pieces is left out, and the filter too when no choice would change the list
 const reachKeys = () =>
   Object.entries(REACH)
     .filter(([k]) => G.count[k])
     .map(
       ([k, l]) =>
-        `<button data-reach="${k}" aria-pressed="${reach === k}">${l} <span class="n">${nf(G.count[k])}</span></button>`,
+        `<button data-reach="${k}" aria-pressed="${reach === k}">${l} <span class="n">${nf(countOf(k))}</span></button>`,
     )
     .join('');
 const reachUseful = () =>
@@ -55,14 +71,29 @@ const reachBar = () => (reachUseful() ? group('Scope', `<div class="seg">${reach
 // the bar is not shown in the phone list, so the filter goes next to the pieces
 const reachTabs = () =>
   reachUseful() ? `<div class="fl ap" role="group" aria-label="Scope">${reachKeys()}</div>` : '';
-const pickReach = k => {
-  reach = k;
+const offUseful = () => G.nodes.some(n => n.off);
+const offKeys = () =>
+  `<button data-off="" aria-pressed="${!hideOff}">Show <span class="n">${nf(G.nodes.filter(n => n.off && inReach(n)).length)}</span></button><button data-off="hide" aria-pressed="${hideOff}">Hide</button>`;
+const offBar = () => (offUseful() ? group('Disabled', `<div class="seg">${offKeys()}</div>`, hideOff) : '');
+const offTabs = () =>
+  offUseful()
+    ? `<div class="fl ap" role="group" aria-label="Disabled"><small>Disabled</small>${offKeys()}</div>`
+    : '';
+const refilter = () => {
   arrange();
   lit0 = '';
   bar();
   board();
   focus();
   panel();
+};
+const pickReach = k => {
+  reach = k;
+  refilter();
+};
+const pickOff = k => {
+  setHideOff(k === 'hide');
+  refilter();
 };
 const reachNote = () =>
   reach

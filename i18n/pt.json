@@ -964,7 +964,9 @@
   "Scope": "Escopo",
   "from the project": "do projeto",
   "from the user": "do usuário",
-  "No piece in this scope.": "Nenhuma peça neste escopo.",
+  "No piece with these filters.": "Nenhuma peça com estes filtros.",
+  "Show": "Mostrar",
+  "Hide": "Ocultar",
   "\"\"\"The plugin enters as Claude Code's. If it only has another app's manifest, it enters as that app's.\"\"\"": "\"\"\"O plugin entra como do Claude Code. Se só tem manifesto de outro app, entra como dele.\"\"\"",
   "\"\"\"Is Claude Code on this machine, or something of its in this project?\"\"\"": "\"\"\"Há Claude Code nesta máquina ou algo dele neste projeto?\"\"\"",
   "f\"The plugin {name} is a package with no pinned version. Pin the version.\"": "f\"O plugin {name} é um pacote sem versão fixa. Fixe a versão.\"",
@@ -1073,7 +1075,6 @@
   "history since": "histórico desde",
   "The score and the findings follow the scope. The clean-up plan covers the whole harness.": "A nota e os achados seguem o escopo. O plano de limpeza vale para o harness inteiro.",
   "Sections": "Seções",
-  "Connections and period": "Conexões e período",
   "To read the full text here, load harness.json with the button beside the page title.": "Para ler o texto completo aqui, carregue o harness.json pelo botão ao lado do título da página.",
   "fixed token": "token fixo",
   "Problems": "Problemas",
@@ -1102,5 +1103,6 @@
   "Problem": "Problema",
   "Tokens": "Tokens",
   "In the plan:": "No plano:",
-  "What each correction brings by itself, at most. The last row counts the whole plan.": "O que cada correção rende sozinha, no máximo. A última linha conta o plano inteiro."
+  "What each correction brings by itself, at most. The last row counts the whole plan.": "O que cada correção rende sozinha, no máximo. A última linha conta o plano inteiro.",
+  "More filters": "Mais filtros"
 }

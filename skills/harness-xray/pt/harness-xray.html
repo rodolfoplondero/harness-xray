@@ -523,7 +523,7 @@ button:hover {
 .seg button {
   min-height: 40px;
 }
-.bar button,
+:is(.bar, .seg) button,
 .tabs button {
   border: 0;
   border-radius: 10px;
@@ -531,7 +531,7 @@ button:hover {
   font-weight: 500;
   background: none;
 }
-.bar button:hover {
+:is(.bar, .seg) button:hover {
   background: color-mix(in srgb, var(--field) 50%, var(--bg));
 }
 .seg button[aria-pressed='true'] {
@@ -1916,6 +1916,7 @@ button:has(.ic.off) {
   }
   [data-view='list'] .ap {
     display: flex;
+    align-items: center;
     margin-top: 12px;
   }
   :is([data-view='map'], [data-view='cards']) .side:not(.open) {
@@ -2005,7 +2006,7 @@ button:has(.ic.off) {
     <div class="zoom"><button id="zo" aria-label="Afastar">−</button><button id="zi" aria-label="Aproximar">+</button><button id="zr" class="all">Ver tudo</button></div></div>
   <div class="deck"><div class="board" id="board"><p class="legend" id="legend2"></p><svg id="wires" aria-hidden="true"></svg><div class="tiles" id="tiles"></div></div></div>
   <div class="under"><div class="shapes" id="shapes" role="group" aria-label="Formato do mapa"><button data-shape="brain">Cérebro</button><button data-shape="wheel">Roda</button><button data-v="cards">Cartões</button></div>
-    <details class="flt" id="flt"><summary>Conexões e período</summary><div id="more"></div></details></div>
+    <details class="flt" id="flt"><summary>Mais filtros</summary><div id="more"></div></details></div>
   <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-controls="side" aria-label="Redimensionar o painel lateral" title="Arraste para redimensionar. Clique duas vezes para voltar ao meio." tabindex="0"></div>
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
@@ -2481,19 +2482,35 @@ const setReach = (g, raw) => {
   g.mixed = !g.repo && g.count.project > 0;
   if (g.repo || !g.count[reach]) reach = '';
 };
+// the choice to hide what is disabled changes what is on screen, not the score or the findings
+const OFF_KEY = 'harness-disabled-v1';
+let hideOff = false;
+try {
+  hideOff = localStorage.getItem(OFF_KEY) === 'hide';
+} catch {}
+const setHideOff = hide => {
+  hideOff = hide;
+  try {
+    if (hide) localStorage.setItem(OFF_KEY, 'hide');
+    else localStorage.removeItem(OFF_KEY);
+  } catch {}
+};
+const kept = n => !hideOff || !n.off;
 const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
+const inView = n => inReach(n) && kept(n);
 // a problem shared by several pieces counts in the scope of any of them
 const touches = l => l.some(inReach);
 const ours = n => G.mixed && n.from.includes('project');
-// a piece hidden by the filter still shows when the current choice points to it
-const visible = n => inReach(n) || !!on?.has(n);
+// a piece hidden by a filter still shows when the current choice points to it
+const visible = n => inView(n) || !!on?.has(n);
+const countOf = k => G.nodes.filter(n => n.type !== 'core' && (!k || n.from.includes(k)) && kept(n)).length;
 // a scope with no pieces is left out, and the filter too when no choice would change the list
 const reachKeys = () =>
   Object.entries(REACH)
     .filter(([k]) => G.count[k])
     .map(
       ([k, l]) =>
-        `<button data-reach="${k}" aria-pressed="${reach === k}">${l} <span class="n">${nf(G.count[k])}</span></button>`,
+        `<button data-reach="${k}" aria-pressed="${reach === k}">${l} <span class="n">${nf(countOf(k))}</span></button>`,
     )
     .join('');
 const reachUseful = () =>
@@ -2502,14 +2519,29 @@ const reachBar = () => (reachUseful() ? group("Escopo", `<div class="seg">${reac
 // the bar is not shown in the phone list, so the filter goes next to the pieces
 const reachTabs = () =>
   reachUseful() ? `<div class="fl ap" role="group" aria-label="Escopo">${reachKeys()}</div>` : '';
-const pickReach = k => {
-  reach = k;
+const offUseful = () => G.nodes.some(n => n.off);
+const offKeys = () =>
+  `<button data-off="" aria-pressed="${!hideOff}">Mostrar <span class="n">${nf(G.nodes.filter(n => n.off && inReach(n)).length)}</span></button><button data-off="hide" aria-pressed="${hideOff}">Ocultar</button>`;
+const offBar = () => (offUseful() ? group("Desativadas", `<div class="seg">${offKeys()}</div>`, hideOff) : '');
+const offTabs = () =>
+  offUseful()
+    ? `<div class="fl ap" role="group" aria-label="Desativadas"><small>Desativadas</small>${offKeys()}</div>`
+    : '';
+const refilter = () => {
   arrange();
   lit0 = '';
   bar();
   board();
   focus();
   panel();
+};
+const pickReach = k => {
+  reach = k;
+  refilter();
+};
+const pickOff = k => {
+  setHideOff(k === 'hide');
+  refilter();
 };
 const reachNote = () =>
   reach
@@ -2753,7 +2785,7 @@ const settle = (k, ns, free) => {
   // the plugin sits in the corpus callosum, at the average height of its pieces
   else {
     const mid = h => {
-        const l = h.near.filter(n => lobeOf[n.type] !== 'callosum' && inReach(n) === inReach(h));
+        const l = h.near.filter(n => lobeOf[n.type] !== 'callosum' && inView(n) === inView(h));
         return l.length ? l.reduce((t, n) => t + n.hx, 0) / l.length : 500;
       },
       hs = ns.map(h => [mid(h), h]).sort((a, b) => a[0] - b[0]);
@@ -2765,14 +2797,14 @@ const settle = (k, ns, free) => {
   }
   for (const n of [...todo].sort((a, b) => b.links.length - a.links.length)) [n.hx, n.hy] = take(...CORE);
 };
-// where each piece rests: the ones in the chosen scope share the whole area
+// where each piece rests: the ones the filters keep share the whole area
 const arrange = () => {
-  layAreas(G.nodes.filter(inReach));
+  layAreas(G.nodes.filter(inView));
   [byId.get('core').hx, byId.get('core').hy] = CORE;
   for (const k of [...Object.keys(LOBES).filter(k => k !== 'callosum'), 'callosum']) {
     const ns = G.nodes.filter(n => lobeOf[n.type] === k),
-      here = ns.filter(inReach),
-      rest = ns.filter(n => !inReach(n));
+      here = ns.filter(inView),
+      rest = ns.filter(n => !inView(n));
     if (here.length) settle(k, here, spots(PATH[k][0], here.length));
     if (!rest.length) continue;
     // a hidden piece can still show through a selection: it takes a point away from the visible ones
@@ -3455,7 +3487,7 @@ const labels = (k, ease) => {
             : n.uses
               ? 10 + n.uses / G.top[n.type]
               : n.links.length / 9) + (n.la > 0.3 ? 0.4 : 0); // a name that is already visible has priority: avoids flicker
-  const crowd = G.count[reach];
+  const crowd = countOf(reach);
   for (const n of [...G.nodes].sort((a, b) => pr(b) - pr(a))) {
     let ok = visible(n) && (!on || on.has(n));
     if (
@@ -3512,7 +3544,7 @@ let lit0 = '',
 const flow = () => fire(lit0 ? courses(G.edges.filter(lit)) : [], PULSE.pick);
 const focus = () => {
   const q = $('q').value.trim().toLowerCase();
-  hits = q ? new Set(G.nodes.filter(n => inReach(n) && n.hay.includes(q))) : null;
+  hits = q ? new Set(G.nodes.filter(n => inView(n) && n.hay.includes(q))) : null;
   marking = mark || (tab === 'summary' && !lobeSel && !look && (asTable ? chosen() : weak.get(row))) || null;
   on = sel
     ? new Set([
@@ -3520,14 +3552,14 @@ const focus = () => {
         ...sel.links
           .filter(shown)
           .flatMap(e => [e.a, e.b])
-          .filter(n => sel.type !== 'core' || inReach(n)),
+          .filter(n => sel.type !== 'core' || inView(n)),
       ])
     : hits ||
       marking ||
       (lobeSel
-        ? new Set(G.nodes.filter(n => inReach(n) && n.lobe === lobeSel))
+        ? new Set(G.nodes.filter(n => inView(n) && n.lobe === lobeSel))
         : kind
-          ? new Set(G.edges.filter(e => shown(e) && inReach(e.a) && inReach(e.b)).flatMap(e => [e.a, e.b]))
+          ? new Set(G.edges.filter(e => shown(e) && inView(e.a) && inView(e.b)).flatMap(e => [e.a, e.b]))
           : null);
   const key = sel?.id ?? (hits || marking ? '' : lobeSel || kind);
   if (key !== lit0) {
@@ -3714,7 +3746,7 @@ const gallery = list =>
     })
     .join('')}</div>`;
 const agentTab = () => {
-  const list = G.nodes.filter(n => inReach(n) && n.type === 'agent').sort((a, b) => b.uses - a.uses);
+  const list = G.nodes.filter(n => inView(n) && n.type === 'agent').sort((a, b) => b.uses - a.uses);
   return `<div class="det"><h2 class="sec">${pl(list.length, "agente", "agentes")}</h2><p class="meta">O acessório mostra o assunto, a cor mostra a família, e os óculos marcam quem revisa.</p>${gallery(list)}</div>`;
 };
 
@@ -4073,7 +4105,7 @@ const panel = () => {
   ${all.map(([type, l]) => `<h3>${type} (${l.length})</h3><div class="chips">${l.map(e => btn(e.a === sel ? e.b : e.a)).join('')}</div>`).join('')}
   ${sel.body ? `<div class="txt">${md(sel.body)}</div>` : sel.note === 'file' ? `<p class="meta">${NOTE.file}</p>` : ''}</div>`;
   } else if (hits || lobeSel) {
-    const l = hits ? [...hits] : G.nodes.filter(n => inReach(n) && n.lobe === lobeSel);
+    const l = hits ? [...hits] : G.nodes.filter(n => inView(n) && n.lobe === lobeSel);
     l.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
     s.innerHTML = `<div class="det"><button id="back">Todas as áreas</button><h2>${hits ? `${l.length} ${l.length === 1 ? "resultado" : "resultados"}` : LOBES[lobeSel].what}</h2>${hits ? '' : `<p class="meta">${LOBES[lobeSel].name} ${LOBES[lobeSel].why}</p>`}${lobeSel === 'occipital' && !hits ? gallery(l.filter(n => n.type === 'agent')) : ''}<div class="chips">${
       l
@@ -4102,7 +4134,7 @@ const panel = () => {
     if (tab !== 'diag') s.querySelector(`#sec-${tab}`)?.scrollIntoView();
   } else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
-    const q = k => G.nodes.filter(n => inReach(n) && n.lobe === k).length,
+    const q = k => G.nodes.filter(n => inView(n) && n.lobe === k).length,
       m = Math.max(1, ...Object.keys(LOBES).map(q));
     s.innerHTML =
       tabs() +
@@ -4171,7 +4203,7 @@ const tabs = () => {
               ['repo', "Repositório"],
             ])
           : '') +
-    (up === 'areas' && !/cost|sim/.test(tab) ? reachTabs() : '')
+    (up === 'areas' && !/cost|sim/.test(tab) ? reachTabs() + offTabs() : '')
   );
 };
 const nf = x => x.toLocaleString("pt-BR"),
@@ -4181,9 +4213,9 @@ const group = (label, body, active, more = '') =>
   `<div class="grp${active ? ' lim' : ''}${more}" role="group" aria-label="${label}"><small>${label}</small>${body}</div>`;
 const PROJECT_KEY = "<small><i class=\"key pj\"></i>do projeto</small>";
 const legend = () =>
-  (G.nodes.some(n => inReach(n) && n.issues.length) ? "<small><i class=\"key\"></i>quebrada</small>" : '') +
+  (G.nodes.some(n => inView(n) && n.issues.length) ? "<small><i class=\"key\"></i>quebrada</small>" : '') +
   (touches([...G.dup.ring]) ? "<small><i class=\"key dup\"></i>duplicada ou parecida</small>" : '') +
-  (G.nodes.some(n => inReach(n) && n.off) ? "<small><i class=\"key off\"></i>desativada</small>" : '') +
+  (G.nodes.some(n => inView(n) && n.off) ? "<small><i class=\"key off\"></i>desativada</small>" : '') +
   (G.mixed ? PROJECT_KEY : '');
 const kindMenu = ks => {
   const count = k =>
@@ -4207,6 +4239,7 @@ const periodMenu = () => {
 };
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k)),
+    hidden = hideOff && offUseful(),
     held = document.activeElement;
   if (!ks.includes(kind)) kind = ''; // the chosen app may have no connection of this kind
   const draw = (box, html) => {
@@ -4223,15 +4256,17 @@ const bar = () => {
     appBar() +
       reachBar() +
       // the cards don't use the connection filter, so there it is not a reason to clear
-      (app || reach || kind
-        ? `<button data-clear${app || reach ? '' : ' class="kx"'}>Limpar filtros</button>`
+      (app || reach || kind || hidden
+        ? `<button data-clear${app || reach || hidden ? '' : ' class="kx"'}>Limpar filtros</button>`
         : ''),
   );
   draw(
     $('more'),
-    group("Conexões", kindMenu(ks), kind, ' kx') + (G.dated ? group("Uso", periodMenu(), period) : ''),
+    group("Conexões", kindMenu(ks), kind, ' kx') +
+      offBar() +
+      (G.dated ? group("Uso", periodMenu(), period) : ''),
   );
-  $('flt').classList.toggle('lim', !!(kind || period));
+  $('flt').classList.toggle('lim', !!(kind || period || hidden));
   $('legend').innerHTML = legend();
   $('fresh').hidden = !live || !!G.repo;
 };
@@ -4242,6 +4277,7 @@ $('bar').onclick = e => {
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
   app = reach = kind = '';
+  setHideOff(false);
   build(raw0, true);
 };
 const pickKind = k => {
@@ -4254,6 +4290,10 @@ const pickKind = k => {
   bar();
   focus();
   panel();
+};
+$('more').onclick = e => {
+  const b = e.target.closest('[data-off]');
+  if (b) pickOff(b.dataset.off);
 };
 $('bar').onchange = $('more').onchange = e => {
   if ('apps' in e.target.dataset) return pickApp(e.target.value);
@@ -6232,7 +6272,7 @@ const nearby = list => {
   return Object.entries(count).sort((a, b) => b[1] - a[1]);
 };
 const tile = k => {
-  const list = G.nodes.filter(n => inReach(n) && n.lobe === k),
+  const list = G.nodes.filter(n => inView(n) && n.lobe === k),
     tokens = list.reduce((t, n) => t + (n.off ? 0 : n.tokens), 0),
     joined = nearby(list)
       .slice(0, 3)
@@ -6246,7 +6286,7 @@ const tile = k => {
   <div class="tb">${
     list.length
       ? `${tokens ? `<p>~${nf(tokens)} tokens fixos</p>` : ''}${warn.length ? `<div class="tw">${warn.join('')}</div>` : ''}${rows(list)}${resting(list)}${joined.length ? `<p>Ligada a ${joined.join(', ')}</p>` : ''}`
-      : `<p>${reach ? "Nenhuma peça neste escopo." : "Nenhuma peça no scan."}</p>`
+      : `<p>${G.nodes.some(n => n.lobe === k) ? "Nenhuma peça com estes filtros." : "Nenhuma peça no scan."}</p>`
   }</div></section>`;
 };
 const board = () => {
@@ -6255,7 +6295,7 @@ const board = () => {
   if (!onBoard()) return;
   alerts = [];
   const h = health(undefined, inReach),
-    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(G.count[reach], "peça", "peças")}${{ user: " do usuário", project: " do projeto" }[reach] ?? ''}</small><!--review--></button>`;
+    hub = `<button class="hub" data-area="core"><span>Seu harness</span><b>${h.score}</b><small>de 100 em saúde</small><small>${pl(countOf(reach), "peça", "peças")}${{ user: " do usuário", project: " do projeto" }[reach] ?? ''}</small><!--review--></button>`;
   const page = COLUMNS.map(
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
   ).join('');
@@ -6366,11 +6406,16 @@ const plugTab = () => {
     },
     one = { skill: 'skill', command: T("comando"), agent: T("agente"), mcp: 'MCP', hook: "evento de hook" };
   const L = G.nodes
-    .filter(n => n.type === 'plugin')
+    .filter(n => n.type === 'plugin' && kept(n))
     .map(p => {
-      const kids = [...new Set(p.links.filter(e => e.kind === 'contains' && e.a === p).map(e => e.b))].sort(
-        (a, b) => b.tokens - a.tokens || a.name.localeCompare(b.name),
-      );
+      const kids = [
+        ...new Set(
+          p.links
+            .filter(e => e.kind === 'contains' && e.a === p)
+            .map(e => e.b)
+            .filter(kept),
+        ),
+      ].sort((a, b) => b.tokens - a.tokens || a.name.localeCompare(b.name));
       return {
         p,
         kids,
@@ -7003,6 +7048,7 @@ $('side').onclick = e => {
   if ('map' in b.dataset) return view('map');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
+  if ('off' in b.dataset) return pickOff(b.dataset.off);
   if ('repo' in b.dataset) return visit(b);
   if ('mine' in b.dataset) return live ? pull('harness.json', true) : build(mine0);
   if ('seen' in b.dataset)

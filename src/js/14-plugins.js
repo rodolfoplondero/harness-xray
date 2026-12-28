@@ -9,11 +9,16 @@ const plugTab = () => {
     },
     one = { skill: 'skill', command: T('command'), agent: T('agent'), mcp: 'MCP', hook: 'hook event' };
   const L = G.nodes
-    .filter(n => n.type === 'plugin')
+    .filter(n => n.type === 'plugin' && kept(n))
     .map(p => {
-      const kids = [...new Set(p.links.filter(e => e.kind === 'contains' && e.a === p).map(e => e.b))].sort(
-        (a, b) => b.tokens - a.tokens || a.name.localeCompare(b.name),
-      );
+      const kids = [
+        ...new Set(
+          p.links
+            .filter(e => e.kind === 'contains' && e.a === p)
+            .map(e => e.b)
+            .filter(kept),
+        ),
+      ].sort((a, b) => b.tokens - a.tokens || a.name.localeCompare(b.name));
       return {
         p,
         kids,

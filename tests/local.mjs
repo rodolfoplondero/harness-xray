@@ -461,6 +461,40 @@ await p.click('.shapes [data-v=cards]');
   await gray.click();
   ok('cards: disabled one opens its sheet', /Plugin, disabled/.test(await p.textContent('#side')));
 }
+{
+  // the filter takes what is disabled off the screen, and the page remembers it
+  const count = async () => +(await p.locator('.hub small').nth(1).textContent()).replace(/\D/g, '');
+  const score = () => p.locator('.hub b').textContent();
+  const off = +(await p.locator('#more [data-off=""] .n').textContent());
+  const before = [await count(), await score()];
+  await p.click('#flt summary');
+  await p.click('#more [data-off=hide]');
+  ok('hide disabled: gone from the cards', off > 0 && !(await p.locator('.br.off').count()));
+  ok('hide disabled: the total follows', (await count()) === before[0] - off, [before, off, await count()]);
+  ok('hide disabled: same score', (await score()) === before[1]);
+  await p.fill('#q', 'sleeper');
+  ok('hide disabled: gone from the search', !(await p.locator('#side .chips button').count()));
+  await p.fill('#q', '');
+  await p.reload();
+  ok(
+    'hide disabled: stays on reload',
+    (await p.locator('#flt.lim .lim [data-off=hide][aria-pressed=true]').count()) === 1 &&
+      !(await p.locator('.stage .key.off').count()),
+  );
+  await p.setViewportSize({ width: 390, height: 800 });
+  await p.click('.vw [data-v=list]');
+  await tab('areas');
+  await p.click('#side .ap [data-off=""]');
+  ok(
+    'hide disabled: the phone list shows them again',
+    await p.isVisible('#side .ap [data-off=""][aria-pressed=true]'),
+  );
+  await p.setViewportSize({ width: 1280, height: 850 });
+  await p.click('#flt summary');
+  await p.click('#more [data-off=hide]');
+  await p.click('#bar [data-clear]');
+  ok('hide disabled: clear shows them again', await p.isVisible('.stage .key.off'));
+}
 await p.click('[data-shape=brain]');
 await p.fill('#q', 'opus');
 await p.locator('#side .chips button').filter({ hasText: 'settings.json' }).first().click();

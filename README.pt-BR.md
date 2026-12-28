@@ -69,7 +69,7 @@ Um agente novo é um item na tabela `AGENTS` de `src/scan_harness.py`, sem outro
 - **Mapa**: em repouso, mostra só as peças. Aproxime ou escolha uma para ver as linhas dela. Na escolha, ondas de pulsos de luz correm de quem chama ou age para quem recebe, e cada onda sai e chega ao mesmo tempo. Cada plugin, agente e MCP tem um ícone, escolhido pelo nome.
 - **Formato do mapa**: cérebro ou roda, com uma fatia por área, do tamanho da quantidade de peças. A página lembra a sua escolha.
 - **Escopo**: mostre tudo, só o que é seu ou só o que é do projeto, no mapa, nos cartões, na lista, na nota e nos achados. O plano de limpeza vale sempre para o harness inteiro. Um ponto marca as peças do projeto. As que vêm de plugin, da conta, da organização ou do próprio app só aparecem em Tudo.
-- **Peças desativadas**: continuam no mapa e nos cartões, em cinza e sem linhas, e não entram no custo nem na nota. A ficha diz como ativar de novo.
+- **Peças desativadas**: continuam no mapa e nos cartões, em cinza e sem linhas, e não entram no custo nem na nota. A ficha diz como ativar de novo. O filtro Desativadas oculta essas peças do mapa, dos cartões, da lista e da busca, e a página guarda a sua escolha.
 - **Todos os agentes em um mapa só**: filtre por app. A nota, os custos e os achados são sempre de um app só. Um arquivo que vários apps leem aparece uma vez.
 - **Cartões**: o mesmo harness em forma de planta, com um cartão por área: total, peças mais usadas, o que revisar e a quais áreas se liga.
 - **Tema escuro**: a página segue o tema do sistema. O botão no cabeçalho alterna entre claro e escuro e guarda a sua escolha.
@@ -135,6 +135,8 @@ O código e os comentários são em inglês. `i18n/pt.json` guarda os textos em 
 O CI roda essas verificações a cada push. O scanner é testado em Linux, macOS e Windows. O job de segurança procura segredos em todo o histórico, roda as regras do bandit, o ESLint e o `npm audit`, e o CodeQL roda enquanto o repositório for público.
 
 Todos os dados de teste e as imagens são inventados.
+
+Veja como propor uma mudança em [CONTRIBUTING.md](CONTRIBUTING.md) e o que mudou em cada versão em [CHANGELOG.md](CHANGELOG.md), ambos em inglês.
 
 ## Licença
 

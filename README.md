@@ -67,7 +67,7 @@ A new agent is one entry in the `AGENTS` table of `src/scan_harness.py`, with no
 - **Map**: at rest it shows only the pieces. Zoom in or pick one to see its lines. When you pick one, waves of light pulses run from each piece to the ones it calls or acts on, and each wave leaves and arrives together. Every plugin, agent and MCP has an icon, chosen by its name.
 - **Map shape**: a brain or a wheel, with one slice per area, sized by how many pieces it holds. The page remembers your choice.
 - **Scope**: show everything, only your own pieces or only the project's, on the map, the cards, the list, the score and the findings. The clean-up plan always covers the whole harness. A dot marks project pieces. Pieces from plugins, your account, your organization or the app itself show only under All.
-- **Disabled pieces**: they stay on the map and the cards, in gray and without lines, and add nothing to the cost or the score. Their sheet says how to turn them back on.
+- **Disabled pieces**: they stay on the map and the cards, in gray and without lines, and add nothing to the cost or the score. Their sheet says how to turn them back on. The Disabled filter hides them from the map, the cards, the list and the search, and the page remembers your choice.
 - **Every agent on one map**: filter by app. The score, costs and findings are always for one app. Files that several apps read show up once.
 - **Cards**: the same harness as a floor plan, with one card per area: total, most used pieces, what to review and which areas it links to.
 - **Dark theme**: the page follows your system. The button in the header switches between light and dark and remembers your choice.
@@ -133,6 +133,8 @@ English is the official version of the page, the scanner and this document; Port
 CI runs these checks on every push. The scanner is tested on Linux, macOS and Windows. The security job scans the whole history for secrets, runs the bandit rules, ESLint and `npm audit`, and CodeQL runs while the repository is public.
 
 All test data and screenshots are made up.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to propose a change and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## License
 
