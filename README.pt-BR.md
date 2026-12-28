@@ -135,6 +135,8 @@ O CI roda essas verificações a cada push. O scanner é testado em Linux, macOS
 
 Todos os dados de teste e as imagens são inventados.
 
+Veja como propor uma mudança em [CONTRIBUTING.md](CONTRIBUTING.md) e o que mudou em cada versão em [CHANGELOG.md](CHANGELOG.md), ambos em inglês.
+
 ## Licença
 
 [MIT](LICENSE). A página embute a fonte Alegreya Sans, sob a [SIL Open Font License](src/fonts-OFL.txt).
