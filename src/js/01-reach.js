@@ -35,6 +35,8 @@ const setReach = (g, raw) => {
   if (g.repo || !g.count[reach]) reach = '';
 };
 const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
+// a problem shared by several pieces counts in the scope of any of them
+const touches = l => l.some(inReach);
 const ours = n => G.mixed && n.from.includes('project');
 // a piece hidden by the filter still shows when the current choice points to it
 const visible = n => inReach(n) || !!on?.has(n);
@@ -63,5 +65,5 @@ const pickReach = k => {
 };
 const reachNote = () =>
   reach
-    ? '<p class="meta">The scope filter applies to the map, the cards and the list of pieces. The score and the findings cover the whole harness.</p>'
+    ? '<p class="meta">The score and the findings follow the scope. The clean-up plan covers the whole harness.</p>'
     : '';

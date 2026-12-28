@@ -1,7 +1,7 @@
 /* ---- Summary: strong and weak points ---- */
 const CTX = 200000;
 let points = [];
-// the action plan problems that solve each weak point
+// the clean-up plan problems that solve each weak point
 const SOLVES = {
   cost: ['cost'],
   fix: ['issue'],
@@ -21,15 +21,15 @@ const rank = (n, m) =>
 const summary = () => {
   // each point comes from a fact in the scan; what the scan does not measure goes to "No data", not into the score
   points = [];
-  const N = G.main.filter(n => n.type !== 'core' && !n.off),
-    offs = G.main.filter(n => n.off && !n.hid),
+  const N = G.main.filter(n => n.type !== 'core' && !n.off && inReach(n)),
+    offs = G.main.filter(n => inReach(n) && n.off && !n.hid),
     good = [],
     bad = [],
     none = [],
     sum = (l, k) => l.reduce((t, n) => t + n[k], 0),
     pct = x =>
       x < 0.1 ? (x * 100).toLocaleString('en-US', { maximumFractionDigits: 1 }) : Math.round(x * 100);
-  const hp = health(),
+  const hp = health(undefined, inReach),
     lose = k => hp.rows.find(x => x.k === k)?.lost || 0,
     add = (l, title, text, go, k) =>
       l.push([title, text, go, l === bad && k ? lose(k) : 0, l === bad ? k : '']),
@@ -59,7 +59,7 @@ const summary = () => {
         `${pct(own[2] / tk)}% of the fixed tokens come from ${own[1].length} pieces in this group.`,
         { list: own[1].filter(n => n.tokens).sort((a, b) => b.tokens - a.tokens) },
       );
-  } else none.push('Fixed cost: the scan brought no tokens.');
+  } else if (!reach) none.push('Fixed cost: the scan brought no tokens.');
   const iss = N.filter(n => n.issues.length),
     ni = iss.reduce((t, n) => t + n.issues.length, 0);
   iss.length
@@ -71,15 +71,17 @@ const summary = () => {
         'fix',
       )
     : add(good, 'No broken declarations', 'Every MCP has an address and every hook script exists on disk.');
-  const twin = G.dup.same.length + G.dup.near.length;
+  const same = G.dup.same.filter(touches).length,
+    near = G.dup.near.filter(x => touches(x.slice(0, 2))).length,
+    twin = same + near;
   if (sk.some(n => n.hash))
     twin
       ? add(
           bad,
           pl(twin, 'repeated or similar text', 'repeated or similar texts'),
           [
-            G.dup.same.length && pl(G.dup.same.length, 'identical', T('identical', 'plural')),
-            G.dup.near.length && pl(G.dup.near.length, 'similar pair', 'similar pairs'),
+            same && pl(same, 'identical', T('identical', 'plural')),
+            near && pl(near, 'similar pair', 'similar pairs'),
           ]
             .filter(Boolean)
             .join(' and ') + '. They compete for the same requests.',
@@ -116,7 +118,7 @@ const summary = () => {
       { list: loud },
       'loud',
     );
-  const cl = (G.clash || []).filter(x => x.kind !== 'app' && x.kind !== 'synced');
+  const cl = clashes().filter(x => x.kind !== 'app' && x.kind !== 'synced');
   if (cl.length)
     add(
       bad,
@@ -187,15 +189,13 @@ const summary = () => {
       { list: offs },
     );
   const cfgs = N.filter(n => n.type === 'config' && /settings|\.json/.test(n.name) && n.paths.length);
-  if (!cfgs.length) none.push('Settings: this scan brought no settings.json.');
+  if (!reach && !cfgs.length) none.push('Settings: this scan brought no settings.json.');
   none.push(
     "Out of the scan's reach: organization policies sent by MDM, memory kept in claude.ai and each app's internal prompt.",
   );
   const used = sk.filter(n => n.type === 'skill' && n.uses).sort((a, b) => b.uses - a.uses);
   if (G.used) {
-    const idle = N.filter(
-      n => /skill|agent|command|mcp/.test(n.type) && n.note !== 'subagent' && n.note !== 'app' && !n.uses,
-    );
+    const idle = unused(N);
     if (idle.length)
       add(
         bad,
@@ -211,23 +211,25 @@ const summary = () => {
   const hi = G.audit ? audits().filter(x => x.level === 'high') : [];
   if (hi.length)
     add(bad, pl(hi.length, 'high risk sign', 'high risk signs'), hi[0].text, { tab: 'risk' }, 'risk');
-  const st = structure(),
-    cracks = st.broken.length + st.loops.length + st.locked.length;
-  if (cracks)
+  const { broken, loops, locked } = cracks(),
+    errors = broken.length + loops.length + locked.length;
+  if (errors)
     add(
       bad,
-      pl(cracks, 'delegation error', 'delegation errors'),
+      pl(errors, 'delegation error', 'delegation errors'),
       'Calls to what is missing, loops, or pieces nobody can call.',
       { tab: 'struct' },
       'struct',
     );
-  const odd = alarms().length;
+  const moved = alarms(),
+    here = reach && moved.map(x => byId.get(x.id)).filter(n => n && inReach(n)),
+    odd = (here || moved).length;
   if (odd)
     add(
       bad,
       pl(odd, 'change to check', 'changes to check'),
       'Hooks, MCPs or plugin pieces changed outside this map.',
-      { tab: 'diff' },
+      here ? { list: here } : { tab: 'diff' },
       'news',
     );
   // the biggest loss first; what costs no points goes last

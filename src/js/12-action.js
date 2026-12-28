@@ -77,7 +77,7 @@ const tasks = () => {
     add = (id, list, say) => out.push({ id, list, say }),
     N = G.main.filter(n => n.type !== 'core' && !n.off),
     s = structure();
-  for (const x of audits()) add(`risk:${x.level}:${x.text}`, x.l, x.text);
+  for (const x of audits(() => true)) add(`risk:${x.level}:${x.text}`, x.l, x.text);
   for (const x of alarms())
     add(`news:${x.id}`, byId.has(x.id) ? [byId.get(x.id)] : [], `${TYPE[x.type]} ${x.name}`);
   for (const n of N) if (n.issues.length) add(`issue:${n.id}`, [n], n.issues.join('; '));
@@ -119,8 +119,9 @@ const tasks = () => {
     at = x => rank.indexOf(x.id.split(':')[0]);
   return (G.tasks = out.sort((a, b) => at(a) - at(b)));
 };
-// the problems of one or more kinds, such as "dup:same"; with a piece, only its own
-const having = (...kinds) => tasks().filter(x => kinds.some(k => x.id === k || x.id.startsWith(k + ':')));
+// the problems of one or more kinds in the chosen scope, such as "dup:same"; with a piece, only its own
+const having = (...kinds) =>
+  tasks().filter(x => (!reach || touches(x.list)) && kinds.some(k => x.id === k || x.id.startsWith(k + ':')));
 const inPlan = () => tasks().filter(x => picked.has(x.id));
 const todoRow = i => {
   const on = todos[i].every(x => picked.has(x.id));

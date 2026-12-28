@@ -216,7 +216,7 @@ const planTab = () => {
   return `${actionTab()}<div class="det">${
     out.length
       ? `<h2 class="sec">Recommended to remove</h2><p class="meta">From largest to smallest gain.</p>${outcome(ex)}<p class="meta">Result if you do ${out.length > 1 ? `${T('all', 'masculine')} ${out.length}` : 'this one'}. ${can() ? 'Every action can be undone.' : 'To apply from here, open the map on your computer with --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simulate all</button>' : ''}
- <ul class="du">${out.map(x => `<li><p class="ti"><b>${esc(x.title)}</b>${x.tk ? `<b>−${nf(x.tk)} tokens</b>` : ''}</p><p><span>${esc(x.why)}${x.up > 0 ? ` +${x.up} on the score.` : x.tk ? '' : ' No gain in tokens or score, just fewer pieces.'}</span></p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
+ <ul class="du">${out.map(x => `<li><p class="ti"><b>${esc(x.title)}</b>${x.tk ? `<b>−${nf(x.tk)} tokens</b>` : ''}</p><p><span>${esc(x.why)}${x.up > 0 ? ` +${x.up} on the score.` : x.tk ? '' : ' No gain in tokens or score, just fewer pieces.'}</span></p><div class="da">${doBtns(x.u)}</div>${todo(tasks().filter(t => t.id === `cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
       : `<h2 class="sec">Recommended to remove</h2><p class="meta">Nothing I would recommend removing with the data in this scan.</p>`
   }
  ${G.used ? '' : '<p class="meta">Without usage counts, the plan can\'t point out idle pieces. Scan with <code>--usage</code> to complete the list.</p>'}</div>`;
