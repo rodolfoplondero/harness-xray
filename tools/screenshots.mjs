@@ -14,7 +14,7 @@ for (const [lang, port] of [
   const home = mkdtempSync(join(tmpdir(), 'brain-demo-'));
   process.on('exit', () => rmSync(home, { recursive: true, force: true }));
   execFileSync('python3', [root + 'tests/demo.py', home]);
-  await startServer(home, port, { dist: `${root}plugin/skills/harness-xray/${lang}/`, project: 'dev/shop' });
+  await startServer(home, port, { dist: `${root}skills/harness-xray/${lang}/`, project: 'dev/shop' });
   const page = await open(`http://127.0.0.1:${port}/`, { viewport: { width: 1360, height: 860 } });
   await sleep(2400);
   const save = name => page.screenshot({ path: `${root}docs/${name}-${lang}.png` });

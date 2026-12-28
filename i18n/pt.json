@@ -1079,5 +1079,7 @@
   "f\"Port {args.port} is not available ({e}). Use --port with another number.\"": "f\"Porta {args.port} indisponível ({e}). Use --porta com outro número.\"",
   "f\"{a.output}: {len(graph['nodes'])} nodes, {len(graph['edges'])} connections\"": "f\"{a.output}: {len(graph['nodes'])} nós, {len(graph['edges'])} conexões\"",
   "\"\"\"A file of ours: profiles or history. Up to version 1.7, its keys were in Portuguese.\"\"\"": "\"\"\"Um arquivo nosso: perfis ou histórico. Até a versão 1.7, as chaves eram em português.\"\"\"",
-  "f\"{prefix}theme {f.stem}\"": "f\"{prefix}tema {f.stem}\""
+  "f\"{prefix}theme {f.stem}\"": "f\"{prefix}tema {f.stem}\"",
+  "Resize the side panel": "Redimensionar o painel lateral",
+  "Drag to resize. Double-click to go back to half.": "Arraste para redimensionar. Clique duas vezes para voltar ao meio."
 }

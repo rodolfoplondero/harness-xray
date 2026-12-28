@@ -121,7 +121,7 @@ await Promise.all(
     mkdirSync(home);
     execFileSync('python3', [root + 'tests/demo.py', home]);
     await startServer(home, port, {
-      dist: `${root}plugin/skills/harness-xray/${lang}/`,
+      dist: `${root}skills/harness-xray/${lang}/`,
       project: 'dev/shop',
     });
     const wanted = name => !only.length || only.includes(name);

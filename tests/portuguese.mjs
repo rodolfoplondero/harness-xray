@@ -3,7 +3,7 @@ import { fakeHome, finish, ok, open, shot, sleep, startServer } from './helpers.
 
 const home = fakeHome();
 await startServer(home, 4793, {
-  dist: new URL('../plugin/skills/harness-xray/pt/', import.meta.url).pathname,
+  dist: new URL('../skills/harness-xray/pt/', import.meta.url).pathname,
 });
 const page = await open('http://127.0.0.1:4793/', { locale: 'pt-BR' });
 const graph = await page.evaluate(() => fetch('harness.json').then(r => r.text()));
