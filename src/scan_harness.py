@@ -1088,7 +1088,9 @@ def scan_memory(home, project):
 def scan_references():
     """Declared synapses: a skill/agent/command/memory body that mentions another node."""
     apps = {i: set(n.get("apps") or ("claude",)) for i, n in nodes.items()}
-    plain = {i: n["called"] if "claude" not in apps[i] else n["name"] for i, n in nodes.items()}
+    plain = {
+        i: (n.get("called") or n["name"]) if "claude" not in apps[i] else n["name"] for i, n in nodes.items()
+    }
     mcps = {}
     for id_, n in nodes.items():
         if n["type"] == "mcp":
@@ -1468,7 +1470,7 @@ def scan_codex(home, folders):
             for n in nodes.values() if isinstance(item, dict) and item.get("enabled") is False else ():
                 if n["type"] == "skill" and "codex" in n.get("apps", ()):
                     where = str(Path(str(item.get("path") or "")).expanduser())
-                    if n["called"] == item.get("name") or any(
+                    if (n.get("called") or n["name"]) == item.get("name") or any(
                         str(Path(p).expanduser()).startswith(where + os.sep)
                         or str(Path(p).expanduser()) == where
                         for p in n["paths"]
@@ -1657,7 +1659,7 @@ def scan_copilot(home, folders):
         if not ALONE[0] and f"agent:{named(name)}" not in nodes:
             add("agent", name, desc, note="app")
     for n in nodes.values():
-        if n.get("apps") == ["copilot"] and n["called"] in off.get(n["type"], ()):
+        if n.get("apps") == ["copilot"] and (n.get("called") or n["name"]) in off.get(n["type"], ()):
             n["disabled"] = True
     silence(no_hooks)
 
@@ -2095,7 +2097,7 @@ def turn_off(settings):
                 )
                 off["agent"] |= {name} if gone else set()
     for n in nodes.values():
-        if n.get("apps") == [APP[0]] and n["called"] in off.get(n["type"], ()):
+        if n.get("apps") == [APP[0]] and (n.get("called") or n["name"]) in off.get(n["type"], ()):
             n["disabled"] = True
     silence(any(pick(cfg, "hooksConfig.enabled") is False for cfg in settings))
 

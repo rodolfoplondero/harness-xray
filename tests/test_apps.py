@@ -153,6 +153,24 @@ older = scanner.History(H / ".claude", H / "dev/app")
 older.now = again.now
 ok("reads a history saved up to version 1.7", older.news() == again.news() and older.news()["since"])
 
+# a Claude Code skill that Codex reads through a link in .agents has no `called`, and config.toml can turn it off
+if os.name == "posix":
+    linked = H.parent / "linked"
+    for d in (".claude/skills/both", ".agents/skills", ".codex", "app"):
+        (linked / d).mkdir(parents=True)
+    (linked / ".claude/skills/both/SKILL.md").write_text("---\nname: both\n---\nDo it.\n", encoding="utf-8")
+    (linked / ".agents/skills/both").symlink_to(linked / ".claude/skills/both")
+    (linked / ".codex/config.toml").write_text(
+        '[[skills.config]]\nname = "both"\nenabled = false\n', encoding="utf-8"
+    )
+    os.environ.update(HOME=str(linked), USERPROFILE=str(linked))
+    both = {n["id"]: n for n in scanner.scan(linked / ".claude", linked / "app")["nodes"]}["skill:both"]
+    ok(
+        "a linked skill without `called` turned off in Codex",
+        "called" not in both and "codex" in both["apps"] and both.get("disabled") is True,
+        both,
+    )
+
 
 # GitHub repository: the package is built here, without network
 def pack(files, links=()):
