@@ -1375,6 +1375,39 @@ button[aria-pressed='true'][data-cut] {
   background: var(--ink);
   color: var(--bg);
 }
+/* a summary point with its plan button on the right */
+.pr {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+.pr .pt {
+  flex: 1;
+  border-top: 0;
+}
+.pr .td {
+  flex: none;
+  padding-top: 10px;
+}
+.td button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  white-space: nowrap;
+}
+.td button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+details.more {
+  border-top: 1px solid var(--line);
+}
+details.more > summary {
+  color: var(--hot);
+}
 .pt em {
   font-style: normal;
   color: var(--hot);
@@ -2135,17 +2168,20 @@ const inReach = n => !reach || n.type === 'core' || n.from.includes(reach);
 const ours = n => G.mixed && n.from.includes('project');
 // a piece hidden by the filter still shows when the current choice points to it
 const visible = n => inReach(n) || !!on?.has(n);
+// a scope with no pieces is left out, and the filter too when no choice would change the list
 const reachKeys = () =>
   Object.entries(REACH)
+    .filter(([k]) => G.count[k])
     .map(
-      ([k, l]) =>
-        `<button data-reach="${k}" aria-pressed="${reach === k}"${G.count[k] ? '' : ' disabled'}>${l} ${nf(G.count[k])}</button>`,
+      ([k, l]) => `<button data-reach="${k}" aria-pressed="${reach === k}">${l} ${nf(G.count[k])}</button>`,
     )
     .join('');
-const reachBar = () => (G.repo ? '' : `<small>Scope</small>${reachKeys()}<span class="gap"></span>`);
+const reachUseful = () =>
+  !G.repo && Object.keys(REACH).some(k => k && G.count[k] && G.count[k] < G.count['']);
+const reachBar = () => (reachUseful() ? `<small>Scope</small>${reachKeys()}<span class="gap"></span>` : '');
 // the bar is not shown in the phone list, so the filter goes next to the pieces
 const reachTabs = () =>
-  G.repo ? '' : `<div class="fl ap" role="group" aria-label="Scope">${reachKeys()}</div>`;
+  reachUseful() ? `<div class="fl ap" role="group" aria-label="Scope">${reachKeys()}</div>` : '';
 const pickReach = k => {
   reach = k;
   lit0 = '';
@@ -3645,6 +3681,7 @@ const how = n => {
 const panel = () => {
   const s = $('side');
   todos = [];
+  groups = [];
   s.classList.toggle('open', !!(sel || hits || lobeSel || look));
   if (sel) {
     const all =
@@ -3695,9 +3732,7 @@ const panel = () => {
   else if (tab === 'summary') s.innerHTML = tabs() + repoCard() + summary();
   else if (tab === 'plug') s.innerHTML = tabs() + plugTab();
   else if (tab === 'agt') s.innerHTML = tabs() + agentTab();
-  else if (tab === 'dup') s.innerHTML = tabs() + dupTab();
-  else if (tab === 'risk') s.innerHTML = tabs() + riskTab();
-  else if (tab === 'plan') s.innerHTML = tabs() + planTab();
+  else if (tab === 'plan' || tab === 'action') s.innerHTML = tabs() + planTab();
   else if (tab === 'cost') s.innerHTML = tabs() + costTab();
   else if (tab === 'sim') s.innerHTML = tabs() + simTab();
   else if (tab === 'profiles') s.innerHTML = tabs() + profTab();
@@ -3706,11 +3741,10 @@ const panel = () => {
     $('pq').value = asked;
     ask();
   } else if (tab === 'repo') s.innerHTML = tabs() + repoTab();
-  else if (tab === 'struct') s.innerHTML = tabs() + structTab();
-  else if (tab === 'names') s.innerHTML = tabs() + clashTab();
-  else if (tab === 'action') s.innerHTML = tabs() + actionTab();
-  else if (tab === 'diag') s.innerHTML = tabs() + diag();
-  else if (tab === 'diff') s.innerHTML = tabs() + diff();
+  else if (UNDER[tab] === 'diag' || tab === 'diag') {
+    s.innerHTML = tabs() + diag();
+    if (tab !== 'diag') s.querySelector(`#sec-${tab}`)?.scrollIntoView();
+  } else if (tab === 'diff') s.innerHTML = tabs() + diff();
   else {
     const q = k => G.nodes.filter(n => inReach(n) && n.lobe === k).length,
       m = Math.max(1, ...Object.keys(LOBES).map(q));
@@ -3719,7 +3753,7 @@ const panel = () => {
       Object.entries(LOBES)
         .map(
           ([k, l]) =>
-            `<button class="lrow" data-lobe="${k}"><span><b>${l.what}</b><b>${q(k)}</b></span><i style="width:${Math.max(2, (q(k) / m) * 100)}%;background:var(--${k})"></i><small>${l.name} ${l.why}</small></button>`,
+            `<button class="lrow" data-lobe="${k}"><span><b>${l.what}</b><b>${q(k)}</b></span><i style="width:${Math.max(2, (q(k) / m) * 100)}%;background:var(--${k})"></i></button>`,
         )
         .join('');
   }
@@ -3735,7 +3769,7 @@ const UNDER = {
   dup: 'diag',
   names: 'diag',
   struct: 'diag',
-  action: 'diag',
+  action: 'plan',
   repo: 'prompt',
 }; // lists that live inside another tab
 const seg = l =>
@@ -3747,7 +3781,7 @@ const tabs = () => {
       ['summary', 'Summary'],
       ['areas', 'Pieces'],
       ['diag', 'Diagnosis'],
-      ['plan', 'Clean up'],
+      ['plan', planLabel()],
       ['prompt', 'Test'],
       ['diff', alarms().length ? `Compare ${alarms().length}` : 'Compare'],
     ]
@@ -3767,21 +3801,12 @@ const tabs = () => {
             ['cost', 'Cost and use'],
             ['sim', `Simulate${cut.size ? ` ${cut.size}` : ''}`],
           ])
-        : up === 'diag'
+        : up === 'prompt'
           ? seg([
-              ['diag', 'Findings'],
-              ['action', planLabel()],
-              ['struct', `Structure ${faults()}`],
-              ['dup', `Duplicates ${G.dup.n}`],
-              ...(G.clash ? [['names', `Conflicts ${G.clash.length}`]] : []),
-              ...(G.audit ? [['risk', `Risk ${audits().length}`]] : []),
+              ['prompt', 'Request'],
+              ['repo', 'Repository'],
             ])
-          : up === 'prompt'
-            ? seg([
-                ['prompt', 'Request'],
-                ['repo', 'Repository'],
-              ])
-            : '') +
+          : '') +
     (up === 'areas' ? reachTabs() : '')
   );
 };
@@ -3842,6 +3867,16 @@ const chips = l =>
     .map(n => btn(n))
     .join('')}</div>${l.length > 24 ? `<p>and more: ${l.length - 24}</p>` : ''}`;
 let groups = [];
+// the detail sections stay open when the panel is drawn again
+const opened = new Set();
+$('side').addEventListener(
+  'toggle',
+  e => {
+    const k = e.target.id?.startsWith('sec-') && e.target.id.slice(4);
+    if (k) e.target.open ? opened.add(k) : opened.delete(k);
+  },
+  true,
+);
 const item = (title, text, list, extra = '', fixes = []) => {
   const i = groups.push(list) - 1;
   return `<div class="fd"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${extra}${list.length ? chips(list) : ''}${list.length > 1 ? `<button data-mark="${i}">Show on map</button>` : ''}${todo(fixes)}</div>`;
@@ -3866,7 +3901,6 @@ const matches = (m, t) => {
 const fixOf = (kind, l) =>
   having(kind).filter(x => x.list.length === l.length && l.every(n => x.list.includes(n)));
 const diag = () => {
-  groups = [];
   const N = G.main.filter(n => !n.off),
     bodies = N.filter(n => /skill|agent|command/.test(n.type)),
     fix = [],
@@ -3966,16 +4000,20 @@ const diag = () => {
         }))
         .filter(x => x.a + x.b)
         .sort((x, y) => y.sy - x.sy || y.a + y.b - x.a - x.b);
-    if (rows.length)
+    if (rows.length) {
+      const most = rows.filter(x => x.sy === rows[0].sy).map(x => x.t);
       cost.push(
         item(
           'Hooks per tool call',
-          'Synchronous ones hold up execution; async ones run in parallel.',
+          rows[0].sy
+            ? `${allOf(most)} ${most.length > 1 ? 'wait for' : 'waits for'} ${pl(rows[0].sy, 'synchronous hook', 'synchronous hooks')} on every call.`
+            : 'No hook holds up the tools: they all run in parallel.',
           hk.filter(n => /ToolUse$/.test(n.plain)),
-          `<ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} before, ${x.b} after, ${pl(x.sy, 'synchronous', T('synchronous', 'plural'))}</li>`).join('')}</ul>`,
+          `<details><summary>Per tool</summary><ul>${rows.map(x => `<li><b>${x.t}</b>: ${x.a} before, ${x.b} after, ${pl(x.sy, 'synchronous', T('synchronous', 'plural'))}</li>`).join('')}</ul></details>`,
           having('hook'),
         ),
       );
+    }
   }
   const own = N.filter(n => n.type === 'plugin')
     .map(p => [
@@ -4000,8 +4038,15 @@ const diag = () => {
     cost.push(
       `<div class="fd"><h3>Most expensive pieces</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
-  const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : '');
-  return `<div class="det">${appNote()}${reachNote()}${sec('Fix', fix) || '<p>No duplicates or broken declarations.</p>'}${sec('Review', rev)}${sec('Cost', cost)}${G.used ? '' : '<p class="meta">To see unused pieces, scan with --usage.</p>'}</div>`;
+  const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : ''),
+    // the detailed lists, closed, so the page reads as one list; a link to one of them opens it
+    more = [
+      ['struct', 'Structure', faults(), structTab],
+      ['dup', 'Duplicates', G.dup.n, dupTab],
+      ['names', 'Name conflicts', G.clash?.length, clashTab],
+      ['risk', 'Risk', G.audit && audits().length, riskTab],
+    ].filter(x => x[2]);
+  return `<div class="det">${sec('Fix', fix) || '<p>Nothing to fix.</p>'}${sec('Review', rev)}${sec('Cost', cost)}${more.length ? `<h2 class="sec">In detail</h2>${more.map(([k, t, n, f]) => `<details class="more" id="sec-${k}"${tab === k || opened.has(k) ? ' open' : ''}><summary>${t} (${nf(n)})</summary>${f()}</details>`).join('')}` : ''}${G.used ? '' : '<p class="meta">To see unused pieces, scan with --usage.</p>'}${appNote()}${reachNote()}</div>`;
 };
 
 /* ---- Duplicates ---- */
@@ -4152,7 +4197,6 @@ const DUP = {
 };
 let dupKind = '';
 const dupTab = () => {
-  groups = [];
   const ks = Object.keys(DUP).filter(k => G.dup.list.some(x => x.k === k));
   if (!ks.includes(dupKind)) dupKind = '';
   if (!ks.length)
@@ -4282,7 +4326,6 @@ const faults = () => {
   return s.broken.length + s.loops.length + s.locked.length + s.orphan.length + s.reviewer.length;
 };
 const structTab = () => {
-  groups = [];
   const s = structure(),
     out = [];
   if (s.broken.length)
@@ -4620,7 +4663,6 @@ const costTab = () => {
 const plan = () => {
   // each item: what to do, why and how much it saves
   const out = [],
-    fix = [],
     got = new Set(),
     h0 = health(),
     add = (k, u, title, why) => {
@@ -4634,18 +4676,9 @@ const plan = () => {
       add('hid', n, `Delete ${n.name}`, 'Another piece with the same name already wins over it.');
   for (const g of G.dup.same) {
     const own = g.filter(n => unit(n) === n && n.type !== 'mcp'),
-      keep = [...g].sort((a, b) => b.all - a.all || own.includes(a) - own.includes(b))[0],
-      drop = own.filter(n => n !== keep);
-    if (drop.length)
-      for (const n of drop)
-        add('dup', n, `Delete ${n.name}`, `The text is identical to ${keep.name}, which stays.`);
-    else
-      fix.push({
-        t: `${g[0].label}: identical copies inside plugins`,
-        w: 'Each copy only goes away with the whole plugin. Compare them and decide which plugin to keep.',
-        l: g,
-        cmp: g,
-      });
+      keep = [...g].sort((a, b) => b.all - a.all || own.includes(a) - own.includes(b))[0];
+    for (const n of own.filter(n => n !== keep))
+      add('dup', n, `Delete ${n.name}`, `The text is identical to ${keep.name}, which stays.`);
   }
   if (G.used)
     for (const x of units())
@@ -4663,52 +4696,19 @@ const plan = () => {
           `No calls in ${pl(Math.round(weeks()), 'week', 'weeks')} of history.`,
         );
   out.sort((a, b) => b.tk - a.tk || b.up - a.up);
-  for (const [a, b, p] of G.dup.near)
-    if (!got.has(unit(a)) && !got.has(unit(b)))
-      fix.push({
-        t: `${a.label} and ${b.label}: ${Math.round(p * 100)}${T('% equal', 'plural')}`,
-        w: 'Compare them. If they do the same thing, keep one.',
-        l: [a, b],
-        cmp: [a, b],
-      });
-  const iss = G.main.filter(n => !n.off && n.issues.length && !got.has(unit(n)));
-  for (const n of iss)
-    fix.unshift({
-      t: `${n.name}: ${pl(n.issues.length, 'broken declaration', 'broken declarations')}`,
-      w: n.issues.join('; '),
-      l: [n],
-    });
-  const txt = G.main.filter(
-      n => !n.off && /skill|agent/.test(n.type) && !/subagent|missing/.test(n.note) && !got.has(unit(n)),
-    ),
-    mute = txt.filter(n => n.description.length < 40),
-    loud = txt.filter(n => LOUD.test(n.description));
-  if (mute.length)
-    fix.push({
-      t: pl(mute.length, 'empty or short description', 'empty or short descriptions'),
-      w: 'Write down when to use the piece. The model decides by the description alone.',
-      l: mute,
-    });
-  if (loud.length)
-    fix.push({
-      t: pl(loud.length, 'description with orders', 'descriptions with orders'),
-      w: 'Replace MUST and ALWAYS with the situation where the piece helps.',
-      l: loud,
-    });
-  return { out, fix };
+  return { out };
 };
+// the plan the person builds comes first, then what the scan recommends removing
 const planTab = () => {
-  const { out, fix } = plan(),
+  const { out } = plan(),
     ex = all(out.map(x => x.u));
-  groups = [];
-  return `<div class="det">${
+  return `${actionTab()}<div class="det">${
     out.length
-      ? `<h2 class="sec">Remove, from largest to smallest gain</h2>${outcome(ex)}<p class="meta">Result if you do ${out.length > 1 ? `${T('all', 'masculine')} ${out.length}` : 'this one'}. ${can() ? 'Every action can be undone.' : 'To apply from here, open the map on your computer with --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simulate all</button>' : ''}
+      ? `<h2 class="sec">Recommended to remove</h2><p class="meta">From largest to smallest gain.</p>${outcome(ex)}<p class="meta">Result if you do ${out.length > 1 ? `${T('all', 'masculine')} ${out.length}` : 'this one'}. ${can() ? 'Every action can be undone.' : 'To apply from here, open the map on your computer with --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simulate all</button>' : ''}
  <ul class="du">${out.map(x => `<li><p><b>${esc(x.title)}</b></p><p><span>${esc(x.why)}</span></p><p>${[x.tk && `−${nf(x.tk)} tokens`, x.up > 0 && `+${x.up} on the score`].filter(Boolean).join(', ') || 'No gain in tokens or score, just fewer pieces'}</p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
-      : `<p><b>Nothing I would recommend removing with the data in this scan.</b></p>`
+      : `<h2 class="sec">Recommended to remove</h2><p class="meta">Nothing I would recommend removing with the data in this scan.</p>`
   }
- ${G.used ? '' : '<p class="meta">Without usage counts, the plan can\'t point out idle pieces. Scan with <code>--usage</code> to complete the list.</p>'}
- ${fix.length ? `<h2 class="sec">Fix or compare</h2><ul class="du">${fix.map(x => `<li><p><b>${esc(x.t)}</b></p><p><span>${esc(x.w)}</span></p>${chips(x.l)}${x.cmp ? `<div class="da"><button data-cmp="${esc(x.cmp[0].id)}" data-with="${esc(x.cmp[1].id)}">Compare</button></div>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+ ${G.used ? '' : '<p class="meta">Without usage counts, the plan can\'t point out idle pieces. Scan with <code>--usage</code> to complete the list.</p>'}</div>`;
 };
 const png = () =>
   new File([Uint8Array.from(atob(M.src.split(',')[1]), x => x.charCodeAt())], 'harness.png', {
@@ -5177,9 +5177,8 @@ const tasks = () => {
 const having = (...kinds) => tasks().filter(x => kinds.some(k => x.id === k || x.id.startsWith(k + ':')));
 const inPlan = () => tasks().filter(x => picked.has(x.id));
 const todoRow = i => {
-  const l = todos[i],
-    on = l.every(x => picked.has(x.id));
-  return `<button data-todo="${i}" aria-pressed="${on}">${on ? 'In the action plan. Remove' : 'Add to action plan'}</button>${on ? `<button data-tab="action">View plan (${inPlan().length})</button>` : ''}`;
+  const on = todos[i].every(x => picked.has(x.id));
+  return `<button data-todo="${i}" aria-pressed="${on}" aria-label="${on ? 'In the clean-up plan. Remove' : 'Add to the clean-up plan'}">${on ? '✓ In plan' : '+ Plan'}</button>`;
 };
 // l: problems the button adds; with none, the fix is out of the person's reach
 const todo = l => (l.length ? `<div class="da td">${todoRow(todos.push(l) - 1)}</div>` : '');
@@ -5247,9 +5246,9 @@ const actionTab = () => {
     left = every.length - l.length,
     fill = left ? `<button data-fill>${l.length ? 'Add the others' : 'Add all'} (${nf(left)})</button>` : '';
   if (!l.length)
-    return `<div class="det"><h2 class="sec">Action plan</h2><p><b>${every.length ? 'No problems in the plan yet.' : 'No problems to fix.'}</b></p><p>Tap Add to action plan on the problems you want to solve. The plan becomes a prompt, ready for the agent to fix everything at once.</p><div class="acts">${fill}</div></div>`;
+    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap + Plan on a problem, in Summary, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
   const kinds = Object.keys(TASK).filter(k => l.some(x => x.id.split(':')[0] === k));
-  return `<div class="det"><h2 class="sec">Action plan: ${pl(l.length, 'problem', 'problems')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
+  return `<div class="det"><h2 class="sec">Your clean-up plan: ${pl(l.length, 'problem', 'problems')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
  <div class="acts"><button data-prompt class="pri">Copy prompt</button>${fill}<button data-empty>Empty</button></div>
  ${kinds
    .map(k => {
@@ -5280,7 +5279,7 @@ const planClick = b => {
     for (const x of $('side').querySelectorAll('.td'))
       x.innerHTML = todoRow(x.querySelector('[data-todo]').dataset.todo);
     $('side').querySelector(`[data-todo="${d.todo}"]`).focus({ preventScroll: true });
-    for (const x of $('side').querySelectorAll('.sg [data-tab=action]')) x.textContent = planLabel();
+    for (const x of $('side').querySelectorAll('.tabs [data-tab=plan]')) x.textContent = planLabel();
     return true;
   }
   if ('prompt' in d) copy(b, actionPrompt());
@@ -5292,7 +5291,7 @@ const planClick = b => {
   } else return false;
   return true;
 };
-const planLabel = () => `Action plan${inPlan().length ? ` ${inPlan().length}` : ''}`;
+const planLabel = () => `Clean up${inPlan().length ? ` ${inPlan().length}` : ''}`;
 
 /* ---- Card ---- */
 const card = () => {
@@ -5356,9 +5355,9 @@ const card = () => {
   return k.toDataURL('image/png');
 };
 
-const gauge =
-  h => `<section class="hp"><div class="hn"><b>${h.score}</b><span>out of 100<br><strong>${h.score >= 85 ? 'Good health' : h.score >= 65 ? 'Fair health' : 'Needs attention'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plan">View clean-up plan</button> <button data-card>Create card</button></div>'}
- <details><summary>How the score works</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'no loss'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Left out for lack of data in this scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">This tool's own criteria, not an official measure. Use it to compare your harness with itself.</p></details></section>`;
+const gauge = (h, note = '') =>
+  `<section class="hp"><div class="hn"><b>${h.score}</b><span>out of 100<br><strong>${h.score >= 85 ? 'Good health' : h.score >= 65 ? 'Fair health' : 'Needs attention'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plan">View clean-up plan</button> <button data-card>Create card</button></div>'}
+ <details><summary>How the score works</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'no loss'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Left out for lack of data in this scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">This tool's own criteria, not an official measure. Use it to compare your harness with itself.</p>${note}</details></section>`;
 
 /* ---- Summary: strong and weak points ---- */
 const CTX = 200000;
@@ -5406,7 +5405,7 @@ const summary = () => {
     add(
       p <= 0.05 ? good : bad,
       p <= 0.05 ? 'Low fixed cost' : 'High fixed cost',
-      `~${nf(tk)} tokens enter every session, ${pct(p)}% of a 200k window. MCP schemas are not included.`,
+      `~${nf(tk)} tokens in every session, ${pct(p)}% of a 200k window.`,
       { list: l },
       'cost',
     );
@@ -5428,7 +5427,7 @@ const summary = () => {
     ? add(
         bad,
         pl(ni, 'broken declaration', 'broken declarations'),
-        [...new Set(iss.flatMap(n => n.issues))].slice(0, 2).join('; ') + (ni > 2 ? '…' : ''),
+        [...new Set(iss.flatMap(n => n.issues))][0] + (ni > 1 ? '…' : ''),
         { list: iss },
         'fix',
       )
@@ -5444,7 +5443,7 @@ const summary = () => {
             G.dup.near.length && pl(G.dup.near.length, 'similar pair', 'similar pairs'),
           ]
             .filter(Boolean)
-            .join(' and ') + ". Overlapping pieces compete for the model's choice.",
+            .join(' and ') + '. They compete for the same requests.',
           { tab: 'dup' },
           'dup',
         )
@@ -5455,7 +5454,7 @@ const summary = () => {
       ? add(
           bad,
           `${pl(mute.length, 'empty or short description', 'empty or short descriptions')}`,
-          'The model decides whether to use a piece by its description. With fewer than 40 characters, it has little to go on.',
+          'Under 40 characters, the model has little to choose by.',
           { list: mute },
           'mute',
         )
@@ -5465,7 +5464,7 @@ const summary = () => {
     add(
       bad,
       pl(vague.length, "piece doesn't say when to step in", "pieces don't say when to step in"),
-      'The description says what the piece does, but not when to use it. This is a keyword-based estimate.',
+      'They say what they do, not when. A keyword estimate.',
       { list: vague },
       'vague',
     );
@@ -5483,7 +5482,7 @@ const summary = () => {
     add(
       bad,
       pl(cl.length, 'name conflict', 'name conflicts'),
-      'Pieces with the same name: one may hide the other.',
+      'Same name: one may hide the other.',
       { tab: 'names' },
       'name',
     );
@@ -5579,13 +5578,12 @@ const summary = () => {
     add(
       bad,
       pl(cracks, 'delegation error', 'delegation errors'),
-      "Pieces that call what doesn't exist, that loop back to the start or that nobody can call.",
+      'Calls to what is missing, loops, or pieces nobody can call.',
       { tab: 'struct' },
       'struct',
     );
-  bad.sort((a, b) => b[3] - a[3]);
   const odd = alarms().length;
-  if (odd) {
+  if (odd)
     add(
       bad,
       pl(odd, 'change to check', 'changes to check'),
@@ -5593,17 +5591,20 @@ const summary = () => {
       { tab: 'diff' },
       'news',
     );
-    bad.unshift(bad.pop());
-  }
+  // the biggest loss first; what costs no points goes last
+  bad.sort((a, b) => b[3] - a[3]);
   const row = ([t, x, go, lost, k]) => {
     const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
       h = `<b>${esc(t)}${lost ? ` <em>−${lost}</em>` : ''}</b><span>${esc(x)}</span>`;
-    return `${
+    return `<div class="pr">${
       go
         ? `<button class="pt" data-pt="${i}">${h} <u>View ${go.tab ? 'the list' : pl(go.list.length, 'piece', 'pieces')}</u></button>`
         : `<div class="pt">${h}</div>`
-    }${k ? todo(having(...(SOLVES[k] || []))) : ''}`;
+    }${k ? todo(having(...(SOLVES[k] || []))) : ''}</div>`;
   };
+  // three weak points in view; the rest and the strong points one tap away
+  const fold = (l, t) =>
+    l.length ? `<details class="more"><summary>${t}</summary>${l.join('')}</details>` : '';
   const top = used.length
     ? `<h2>Most used skills</h2><p class="meta">Calls ${span}, by the model or with /command.</p><div class="rk">${used
         .slice(0, 5)
@@ -5614,7 +5615,11 @@ const summary = () => {
     : G.used
       ? `<h2>Most used skills</h2><p class="meta">No skill was called ${span}.</p>`
       : '';
-  return `<div class="det sum">${appNote()}${reachNote()}${gauge(hp)}<h2 class="bad">Weak points</h2>${bad.map(row).join('') || '<p class="meta">None found.</p>'}<h2 class="good">Strong points</h2>${good.map(row).join('') || '<p class="meta">None the scan can prove.</p>'}${top}${none.length ? `<h2>No data</h2>${none.map(x => `<p class="meta">${esc(x)}</p>`).join('')}` : ''}</div>`;
+  const weak = bad.map(row);
+  return `<div class="det sum">${gauge(hp, appNote() + reachNote())}<h2 class="bad">Weak points</h2>${weak.slice(0, 3).join('') || '<p class="meta">None found.</p>'}${fold(weak.slice(3), `${pl(weak.length - 3, 'more weak point', 'more weak points')}`)}${good.length ? `<h2 class="good">Strong points</h2>${fold(good.map(row), `View ${pl(good.length, 'strong point', 'strong points')}`)}` : ''}${top}${fold(
+    none.map(x => `<p class="meta">${esc(x)}</p>`),
+    "What the scan doesn't see",
+  )}</div>`;
 };
 
 /* ---- Cards: the same reading as the map on a floor plan, with one card per area linked to the center ---- */
@@ -5807,7 +5812,6 @@ new ResizeObserver(() => onBoard() && wires()).observe($('board'));
 
 /* ---- Plugins ---- */
 const plugTab = () => {
-  groups = [];
   const many = {
       skill: 'skills',
       command: 'commands',
@@ -6359,7 +6363,6 @@ const change = (o, n) => {
   return w;
 };
 const diff = () => {
-  groups = [];
   const old = base && (app ? { ...base, nodes: base.nodes.filter(n => n.apps.includes(app)) } : base);
   const pickr = `<div class="acts"><label class="pick">Choose an older scan<input type="file" id="bf" accept=".json,application/json"></label><button data-base>Use the current one as the base</button></div>`;
   if (!base)

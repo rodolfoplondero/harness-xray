@@ -1,6 +1,6 @@
 // The page without a server, with a sample harness.json: read only, gestures, phone and XSS
 import { copyFileSync, mkdirSync } from 'node:fs';
-import { DIST, fakeHome, finish, ok, open, scan, serveFolder, shot, sleep } from './helpers.mjs';
+import { DIST, fakeHome, finish, ok, open, scan, serveFolder, shot, sleep, section } from './helpers.mjs';
 
 const home = fakeHome();
 const site = home + '/site';
@@ -74,13 +74,13 @@ const p = await open(U);
 await shot(p, 's-desk');
 ok(
   'summary with strong and weak points',
-  (await p.locator('.sum .pt').count()) > 6 && /No data/.test(await p.textContent('#side')),
+  (await p.locator('.sum .pt').count()) > 6 && /What the scan doesn't see/.test(await p.textContent('#side')),
 );
 await p.click('[data-pt] >> nth=0');
 ok('a point opens pieces', (await p.locator('.rk .cost').count()) > 0);
 await p.click('#back');
 await p.click('[data-tab=diag]');
-await p.click('[data-tab=dup]');
+await section(p, 'dup');
 await shot(p, 's-dup');
 await p.click('li [data-cmp] >> nth=0');
 await sleep(200);
@@ -254,14 +254,14 @@ ok('the sheet opens from the gallery', (await p.textContent('.sheet')).includes(
 await shot(p, 's-sheet');
 await p.keyboard.press('Escape');
 {
-  // action plan: the problem goes in with the button, becomes a prompt, survives a reload and goes out
+  // clean-up plan: the problem goes in with the button, becomes a prompt, survives a reload and goes out
   await p.click('[data-tab=summary]');
   const add = p.locator('.sum [data-todo]').first();
   await add.click();
   ok('plan: the button shows it went in', (await add.getAttribute('aria-pressed')) === 'true');
   await p.reload();
   await p.click('[data-tab=summary]');
-  await p.locator('.sum [data-tab=action]').first().click();
+  await p.locator('.tabs [data-tab=plan]').click();
   const some = await p.textContent('.ap0');
   ok('plan: still there after a reload', /^Fix the problems/.test(some) && some.includes('## 1. '));
   await p.click('[data-fill]');
@@ -342,21 +342,21 @@ await shot(m, 'm-list');
 ok('opens on the list', !(await m.isVisible('#cv')));
 await shot(m, 'm-list', { fullPage: true });
 await m.tap('[data-tab=diag]');
-await m.tap('[data-tab=dup]');
+await section(m, 'dup', 'tap');
 await sleep(100);
 await shot(m, 'm-dup');
 await m.tap('[data-tab=areas]');
 await m.tap('[data-tab=plug]');
 await shot(m, 'm-plug');
 await m.tap('[data-tab=diag]');
-await m.tap('[data-tab=dup]');
+await section(m, 'dup', 'tap');
 await m.locator('.du .dn').first().tap();
 await sleep(150);
 ok('the list opens in the modal', (await m.textContent('#db')).length > 20);
 await m.tap('#dx');
 await m.tap('[data-tab=diag] >> nth=0');
 await m.evaluate(() => scrollTo(0, 900));
-await m.locator('#side .chips button').nth(4).tap();
+await m.locator('#side .chips button:visible').last().tap();
 await sleep(200);
 await shot(m, 'm-piece');
 await m.tap('#back');
@@ -367,7 +367,7 @@ ok(
   await m.evaluate(() => scrollY),
 );
 await m.tap('[data-tab=diag] >> nth=0');
-await m.tap('[data-tab=dup]');
+await section(m, 'dup', 'tap');
 await m.locator('[data-cmp]').nth(0).tap();
 await sleep(200);
 await shot(m, 'm-cmp');
@@ -481,25 +481,13 @@ await m.tap('.imp > summary');
 await m.fill('#paste', JSON.stringify(g));
 await m.tap('#load');
 await sleep(300);
-for (const t of [
-  'summary',
-  'diag',
-  'dup',
-  'risk',
-  'plan',
-  'cost',
-  'sim',
-  'prompt',
-  'areas',
-  'plug',
-  'diff',
-]) {
+for (const t of ['summary', 'diag', 'plan', 'cost', 'sim', 'prompt', 'areas', 'plug', 'diff']) {
   await m.locator(`[data-tab=${t}]`).first().tap();
   await sleep(80);
   if (t === 'diff') await m.tap('[data-base]');
 }
 await m.locator('[data-tab=diag]').first().tap();
-await m.tap('[data-tab=dup]');
+await section(m, 'dup', 'tap');
 await m.locator('[data-cmp]').first().tap();
 await m.tap('#dx');
 await m.locator('#side [data-doc]').first().tap();

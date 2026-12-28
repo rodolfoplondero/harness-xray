@@ -24,22 +24,7 @@ const interfaceText = () =>
   });
 const english =
   /\b(the|and|of|with|without|you|your|not|this|that|from|pieces?|none|days|calls?|session|cost|files?|project|user|is|are|it)\b/i;
-const tabs = [
-  'summary',
-  'diag',
-  'action',
-  'dup',
-  'names',
-  'risk',
-  'plan',
-  'cost',
-  'sim',
-  'prompt',
-  'areas',
-  'plug',
-  'profiles',
-  'diff',
-];
+const tabs = ['summary', 'diag', 'plan', 'cost', 'sim', 'prompt', 'areas', 'plug', 'profiles', 'diff'];
 for (const tab of tabs) {
   await page.locator(`[data-tab=${tab}]`).first().click();
   await sleep(80);
@@ -79,12 +64,11 @@ ok(
 );
 await page.click('#dx');
 await page.keyboard.press('Escape');
-await page.click('[data-tab=diag]');
-await page.click('[data-tab=action]');
+await page.click('[data-tab=plan]');
 await page.click('[data-fill]');
 const prompt = await page.textContent('.ap0');
 ok(
-  'action plan in Portuguese',
+  'clean-up plan in Portuguese',
   /^Corrija os problemas/.test(prompt) && !/Rules|At the end|Command:|from the plugin/.test(prompt),
   prompt.match(/.{30}(Rules|At the end|Command:|from the plugin).{30}/),
 );
