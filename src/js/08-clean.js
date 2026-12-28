@@ -174,7 +174,6 @@ const costTab = () => {
 const plan = () => {
   // each item: what to do, why and how much it saves
   const out = [],
-    fix = [],
     got = new Set(),
     h0 = health(),
     add = (k, u, title, why) => {
@@ -188,18 +187,9 @@ const plan = () => {
       add('hid', n, `Delete ${n.name}`, 'Another piece with the same name already wins over it.');
   for (const g of G.dup.same) {
     const own = g.filter(n => unit(n) === n && n.type !== 'mcp'),
-      keep = [...g].sort((a, b) => b.all - a.all || own.includes(a) - own.includes(b))[0],
-      drop = own.filter(n => n !== keep);
-    if (drop.length)
-      for (const n of drop)
-        add('dup', n, `Delete ${n.name}`, `The text is identical to ${keep.name}, which stays.`);
-    else
-      fix.push({
-        t: `${g[0].label}: identical copies inside plugins`,
-        w: 'Each copy only goes away with the whole plugin. Compare them and decide which plugin to keep.',
-        l: g,
-        cmp: g,
-      });
+      keep = [...g].sort((a, b) => b.all - a.all || own.includes(a) - own.includes(b))[0];
+    for (const n of own.filter(n => n !== keep))
+      add('dup', n, `Delete ${n.name}`, `The text is identical to ${keep.name}, which stays.`);
   }
   if (G.used)
     for (const x of units())
@@ -217,52 +207,19 @@ const plan = () => {
           `No calls in ${pl(Math.round(weeks()), 'week', 'weeks')} of history.`,
         );
   out.sort((a, b) => b.tk - a.tk || b.up - a.up);
-  for (const [a, b, p] of G.dup.near)
-    if (!got.has(unit(a)) && !got.has(unit(b)))
-      fix.push({
-        t: `${a.label} and ${b.label}: ${Math.round(p * 100)}${T('% equal', 'plural')}`,
-        w: 'Compare them. If they do the same thing, keep one.',
-        l: [a, b],
-        cmp: [a, b],
-      });
-  const iss = G.main.filter(n => !n.off && n.issues.length && !got.has(unit(n)));
-  for (const n of iss)
-    fix.unshift({
-      t: `${n.name}: ${pl(n.issues.length, 'broken declaration', 'broken declarations')}`,
-      w: n.issues.join('; '),
-      l: [n],
-    });
-  const txt = G.main.filter(
-      n => !n.off && /skill|agent/.test(n.type) && !/subagent|missing/.test(n.note) && !got.has(unit(n)),
-    ),
-    mute = txt.filter(n => n.description.length < 40),
-    loud = txt.filter(n => LOUD.test(n.description));
-  if (mute.length)
-    fix.push({
-      t: pl(mute.length, 'empty or short description', 'empty or short descriptions'),
-      w: 'Write down when to use the piece. The model decides by the description alone.',
-      l: mute,
-    });
-  if (loud.length)
-    fix.push({
-      t: pl(loud.length, 'description with orders', 'descriptions with orders'),
-      w: 'Replace MUST and ALWAYS with the situation where the piece helps.',
-      l: loud,
-    });
-  return { out, fix };
+  return { out };
 };
+// the plan the person builds comes first, then what the scan recommends removing
 const planTab = () => {
-  const { out, fix } = plan(),
+  const { out } = plan(),
     ex = all(out.map(x => x.u));
-  groups = [];
-  return `<div class="det">${
+  return `${actionTab()}<div class="det">${
     out.length
-      ? `<h2 class="sec">Remove, from largest to smallest gain</h2>${outcome(ex)}<p class="meta">Result if you do ${out.length > 1 ? `${T('all', 'masculine')} ${out.length}` : 'this one'}. ${can() ? 'Every action can be undone.' : 'To apply from here, open the map on your computer with --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simulate all</button>' : ''}
+      ? `<h2 class="sec">Recommended to remove</h2><p class="meta">From largest to smallest gain.</p>${outcome(ex)}<p class="meta">Result if you do ${out.length > 1 ? `${T('all', 'masculine')} ${out.length}` : 'this one'}. ${can() ? 'Every action can be undone.' : 'To apply from here, open the map on your computer with --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simulate all</button>' : ''}
  <ul class="du">${out.map(x => `<li><p><b>${esc(x.title)}</b></p><p><span>${esc(x.why)}</span></p><p>${[x.tk && `−${nf(x.tk)} tokens`, x.up > 0 && `+${x.up} on the score`].filter(Boolean).join(', ') || 'No gain in tokens or score, just fewer pieces'}</p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
-      : `<p><b>Nothing I would recommend removing with the data in this scan.</b></p>`
+      : `<h2 class="sec">Recommended to remove</h2><p class="meta">Nothing I would recommend removing with the data in this scan.</p>`
   }
- ${G.used ? '' : '<p class="meta">Without usage counts, the plan can\'t point out idle pieces. Scan with <code>--usage</code> to complete the list.</p>'}
- ${fix.length ? `<h2 class="sec">Fix or compare</h2><ul class="du">${fix.map(x => `<li><p><b>${esc(x.t)}</b></p><p><span>${esc(x.w)}</span></p>${chips(x.l)}${x.cmp ? `<div class="da"><button data-cmp="${esc(x.cmp[0].id)}" data-with="${esc(x.cmp[1].id)}">Compare</button></div>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+ ${G.used ? '' : '<p class="meta">Without usage counts, the plan can\'t point out idle pieces. Scan with <code>--usage</code> to complete the list.</p>'}</div>`;
 };
 const png = () =>
   new File([Uint8Array.from(atob(M.src.split(',')[1]), x => x.charCodeAt())], 'harness.png', {
