@@ -60,7 +60,7 @@ const appKeys = () => {
     return `<select data-apps aria-label="App">${l.map(([k, x]) => `<option value="${k}"${app === k ? ' selected' : ''}>${x}</option>`).join('')}</select>`; // with many agents, the buttons would take over the screen
   return l.map(([k, x]) => `<button data-app="${k}" aria-pressed="${app === k}">${x}</button>`).join('');
 };
-const appBar = () => (G.apps.length < 2 ? '' : `<small>App</small>${appKeys()}<span class="gap"></span>`);
+const appBar = () => (G.apps.length < 2 ? '' : group('App', `<div class="seg">${appKeys()}</div>`, app));
 // the bar is not shown in the phone list, so the filter goes next to the tabs
 const appTabs = () =>
   G.apps.length < 2 ? '' : `<div class="fl ap" role="group" aria-label="App">${appKeys()}</div>`;

@@ -5,7 +5,7 @@
   "View mode": "Modo de exibição",
   "List": "Lista",
   "Map": "Mapa",
-  "Connection and period filters": "Filtros de conexão e período",
+  "Filters": "Filtros",
   "Map with the harness pieces in each area. The list beside it has the same pieces.": "Mapa com as peças do harness em cada área. A lista ao lado traz as mesmas peças.",
   "Map shape": "Formato do mapa",
   "Brain": "Cérebro",
@@ -190,6 +190,7 @@
   "broken": "quebrada",
   "duplicate or similar": "duplicada ou parecida",
   "Rescan": "Reescanear",
+  "Clear filters": "Limpar filtros",
   "and more:": "e mais",
   ": identical text in": ": texto idêntico em",
   "places": "lugares",
@@ -973,7 +974,6 @@
   "User": "Usuário",
   "Project": "Projeto",
   "Scope": "Escopo",
-  "The scope filter applies to the map, the cards and the list of pieces. The score and the findings cover the whole harness.": "O filtro de escopo vale para o mapa, os cartões e a lista de peças. A nota e os achados são do harness inteiro.",
   "from the project": "do projeto",
   "from the user": "do usuário",
   "No piece in this scope.": "Nenhuma peça neste escopo.",
@@ -1082,10 +1082,11 @@
   "strong points": "pontos fortes",
   "What the scan doesn't see": "O que o scan não vê",
   "Nothing to fix.": "Nada para corrigir.",
-  "Connections on the map": "Conexões no mapa",
   "Show the other": "Mostrar as outras",
   "connections": "conexões",
   "point": "ponto",
   "points": "pontos",
-  "In Copilot, use": "No Copilot, use"
+  "In Copilot, use": "No Copilot, use",
+  "history since": "histórico desde",
+  "The score and the findings follow the scope. The clean-up plan covers the whole harness.": "A nota e os achados seguem o escopo. O plano de limpeza vale para o harness inteiro."
 }

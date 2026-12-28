@@ -143,7 +143,7 @@ ok('no errors', !p.err.length, p.err);
     x => +x.replace(/\D/g, ''),
   );
   ok('scope: three filters with counts', every > user + project && user && project, [every, user, project]);
-  ok('scope: the legend explains the mark', await page.isVisible('#bar .key.pj'));
+  ok('scope: the legend explains the mark', await page.isVisible('#board .legend .key.pj'));
   await page.click('#bar [data-reach=project]');
   ok(
     'scope: cards of the project only',
@@ -173,5 +173,119 @@ ok('no errors', !p.err.length, p.err);
   await page.click('#bar [data-reach=""]');
   ok('scope: everything comes back', new RegExp(`${every} pieces<`).test(await page.innerHTML('#tiles')));
   ok('scope: no errors', !page.err.length, page.err);
+}
+{
+  // the score, the weak points and the findings follow the scope; the clean-up plan doesn't
+  const page = await open('http://127.0.0.1:4794/');
+  const text = () => page.textContent('#side');
+  const read = async k => {
+    await page.click(`#bar [data-reach="${k}"]`);
+    await page.click('[role=tab][data-tab=summary]');
+    const score = await page.textContent('.hn b'),
+      points = await text();
+    const lost = (await page.locator('.hr b').allTextContents()).reduce(
+      (t, x) => t + (+x.replace(/\D/g, '') || 0),
+      0,
+    );
+    await page.click('[data-v=cards]');
+    const card = await page.textContent('.hub b');
+    await page.click('[data-v=map]');
+    await page.click('[role=tab][data-tab=diag]');
+    const findings = await text();
+    // a scope with no duplicates leaves the section out
+    const has = (await page.locator('#sec-dup').count()) > 0;
+    if (has) await section(page, 'dup');
+    const label = has ? +(await page.textContent('#sec-dup > summary')).replace(/\D/g, '') : 0;
+    const listed = await page.locator('#sec-dup .du > li').count();
+    await page.click('[role=tab][data-tab=plan]');
+    return {
+      score,
+      points,
+      lost,
+      card,
+      findings,
+      label,
+      listed,
+      plan: await page.locator('#side .du > li').count(),
+    };
+  };
+  const all = await read(''),
+    user = await read('user'),
+    project = await read('project');
+  const seen = [all, user, project];
+  ok(
+    'scope: the score changes',
+    new Set(seen.map(x => x.score)).size > 1,
+    seen.map(x => x.score),
+  );
+  ok(
+    'scope: the score is 100 minus what is listed',
+    seen.every(x => +x.score === Math.max(0, 100 - x.lost)),
+    seen.map(x => [x.score, x.lost]),
+  );
+  ok(
+    'scope: the cards show the same score',
+    seen.every(x => x.score === x.card),
+    seen.map(x => [x.score, x.card]),
+  );
+  ok('scope: the weak points change', new Set(seen.map(x => x.points)).size === 3);
+  ok('scope: the findings change', new Set(seen.map(x => x.findings)).size === 3);
+  ok(
+    'scope: the duplicates match their label',
+    seen.every(x => x.label === x.listed) && project.label < all.label,
+    seen.map(x => [x.label, x.listed]),
+  );
+  ok(
+    'scope: the clean-up plan stays whole',
+    all.plan > 0 && seen.every(x => x.plan === all.plan),
+    seen.map(x => x.plan),
+  );
+  ok('scope: score without errors', !page.err.length, page.err);
+}
+{
+  // the filter bar: connections with counts, one button that clears everything, nothing cut off
+  const page = await open('http://127.0.0.1:4794/');
+  const clear = page.locator('#bar [data-clear]');
+  const cut = p =>
+    p.evaluate(() =>
+      Math.max(...[...document.querySelectorAll('#bar *')].map(x => x.getBoundingClientRect().right)),
+    );
+  ok('bar: nothing to clear at first', !(await clear.count()) && !(await page.locator('#bar .lim').count()));
+  ok('bar: the legend is on the map', await page.isVisible('.stage .legend .key.pj'));
+  const kinds = await page.locator('#kinds option').allTextContents();
+  ok(
+    'bar: every kind of connection has a count',
+    kinds.length > 2 && kinds.slice(1).every(x => /\(\d+\)$/.test(x)),
+    kinds,
+  );
+  await page.focus('#kinds');
+  await page.selectOption('#kinds', 'triggers');
+  ok('bar: the keyboard stays on the menu', await page.evaluate(() => document.activeElement.id === 'kinds'));
+  ok('bar: a filter in use is marked', (await page.locator('#bar .lim #kinds').count()) === 1);
+  await page.click('[data-v=cards]');
+  ok(
+    'bar: no connection filter on the cards',
+    !(await page.isVisible('#kinds')) && !(await clear.isVisible()),
+  );
+  await page.click('[data-v=map]');
+  await page.click('#bar [data-reach=user]');
+  await page.click('#bar [data-app=claude]');
+  await page.selectOption('#per', '7');
+  await clear.click();
+  ok(
+    'bar: clear resets the three filters and keeps the period',
+    !(await clear.count()) &&
+      (await page
+        .locator('#bar [data-app=""][aria-pressed=true], #bar [data-reach=""][aria-pressed=true]')
+        .count()) === 2 &&
+      (await page.inputValue('#kinds')) === '' &&
+      (await page.inputValue('#per')) === '7',
+  );
+  for (const width of [390, 700, 1000]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.click('[data-v=map]');
+    ok(`bar: nothing cut off at ${width}`, (await cut(page)) <= width, await cut(page));
+  }
+  ok('bar: no errors', !page.err.length, page.err);
 }
 finish();

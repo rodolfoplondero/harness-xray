@@ -8,7 +8,7 @@ const f = H + '/.claude/skills/main-skill/SKILL.md';
 
 const p = await open('http://127.0.0.1:4799/');
 await p.waitForSelector('#radar', { state: 'hidden' });
-await p.click('[data-fresh]');
+await p.click('#fresh');
 ok('radar while rescanning', await p.isVisible('#radar'));
 await p.waitForSelector('#radar', { state: 'hidden' });
 ok('the radar goes away at the end', !(await p.isVisible('#radar')));

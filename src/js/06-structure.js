@@ -107,12 +107,14 @@ const structure = () => {
     );
   return (G.struct = { broken, loops: loops(next), locked, orphan, reviewer });
 };
-const faults = () => {
-  const s = structure();
-  return s.broken.length + s.loops.length + s.locked.length + s.orphan.length + s.reviewer.length;
-};
+// the same lists, only with what touches the chosen scope
+const cracks = () =>
+  Object.fromEntries(
+    Object.entries(structure()).map(([k, l]) => [k, l.filter(x => touches([x].flat().filter(n => n.id)))]),
+  );
+const faults = () => Object.values(cracks()).flat().length;
 const structTab = () => {
-  const s = structure(),
+  const s = cracks(),
     out = [];
   if (s.broken.length)
     out.push(

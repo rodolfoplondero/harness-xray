@@ -82,10 +82,11 @@ const tile = k => {
   }</div></section>`;
 };
 const board = () => {
+  $('legend2').innerHTML = G.mixed ? PROJECT_KEY : '';
   $('tiles').innerHTML = $('wires').innerHTML = '';
   if (!onBoard()) return;
   alerts = [];
-  const h = health(),
+  const h = health(undefined, inReach),
     hub = `<button class="hub" data-area="core"><span>Your harness</span><b>${h.score}</b><small>out of 100 in health</small><small>${pl(G.count[reach], 'piece', 'pieces')}${{ user: ' from the user', project: ' from the project' }[reach] ?? ''}</small><!--review--></button>`;
   const page = COLUMNS.map(
     (keys, i) => `<div>${keys.map((k, j) => (i === 1 && j === 1 ? hub : '') + tile(k)).join('')}</div>`,
