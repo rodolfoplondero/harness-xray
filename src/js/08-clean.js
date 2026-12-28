@@ -31,14 +31,14 @@ const act1 = u => {
   // what can be done with the piece: disable, delete or only advise
   if (u.type === 'plugin')
     return u.key
-      ? { k: 'off', label: 'Disable plugin', cmd: `claude plugin disable ${u.key}` }
+      ? { k: 'off', label: 'Disable now', cmd: `claude plugin disable ${u.key}` }
       : { k: 'how', label: 'How to remove' };
   if (u.type === 'mcp')
     return u.paths.length && !owner(u) && u.apps.includes('claude')
       ? { k: 'cmd', cmd: `claude mcp remove ${u.called}` }
       : { k: 'how', label: 'How to remove' };
   return isFile(u, u.paths[0] || '') && !owner(u)
-    ? { k: 'del', label: 'Delete' }
+    ? { k: 'del', label: 'Delete now' }
     : { k: 'how', label: 'How to remove' };
 };
 const can = () => live && G.token && !G.readonly;

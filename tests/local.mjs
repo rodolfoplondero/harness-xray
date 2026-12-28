@@ -354,6 +354,7 @@ ok(
 );
 await tab('plan');
 const ap = p.locator('li').filter({ hasText: 'Remove idle' }).locator('[data-apply]');
+ok('the button says it acts right away', (await ap.textContent()) === 'Delete now');
 await ap.click();
 ok(
   'asks for confirmation',
