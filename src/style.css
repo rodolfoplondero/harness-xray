@@ -87,7 +87,8 @@ button:hover {
     animation: none !important;
     transition: none !important;
   }
-  #wires .go {
+  #wires .go,
+  #wave i {
     display: none;
   }
 }
@@ -1331,47 +1332,38 @@ dialog::backdrop {
     sans-serif;
   padding: 8px 10px;
 }
-#radar {
+#wave {
   position: fixed;
   z-index: 5;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+  overflow: hidden;
   pointer-events: none;
-  border: 1.5px solid var(--hot);
-  border-radius: 50%;
-  /* rings and cross */
-  background:
-    linear-gradient(var(--hot) 0 0) center / 1px 100% no-repeat,
-    linear-gradient(var(--hot) 0 0) center / 100% 1px no-repeat,
-    repeating-radial-gradient(
-      closest-side,
-      transparent 0 calc(33.3% - 1px),
-      color-mix(in srgb, var(--hot) 40%, transparent) calc(33.3% - 1px) 33.3%
-    );
 }
-#radar[hidden] {
+#wave[hidden],
+#wave.onmap i {
   display: none;
 }
-#radar i {
+/* cards and list */
+#wave i {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(transparent 70%, color-mix(in srgb, var(--hot) 55%, transparent));
-  animation: sweep 1.4s linear infinite;
+  border-top: 2px solid var(--hot);
+  background: linear-gradient(color-mix(in srgb, var(--hot) 30%, transparent), transparent 170px);
+  animation: rise 1.4s linear infinite;
 }
-#radar b {
+#wave b {
   position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 22px;
+  left: 12px;
   padding: 2px 12px;
   border-radius: 12px;
   background: var(--bg);
-  white-space: nowrap;
 }
-@keyframes sweep {
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
   to {
-    transform: rotate(1turn);
+    transform: translateY(-172px);
   }
 }
 #toast {

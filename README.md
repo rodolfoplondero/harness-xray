@@ -74,7 +74,7 @@ A new agent is one entry in the `AGENTS` table of `src/scan_harness.py`, with no
 - **Role sheet**: what each skill or agent does, when it steps in and when it stays out, taken from its own file. Anything the file leaves out shows as "Not stated". The split is keyword-based. At the top are the actions for that piece: delete, disable, enable again or simulate its removal.
 - **Agents**: a gallery with one robot per agent. The accessory shows the subject and glasses mark the reviewers.
 - **How it interacts**: opening a piece shows the original passage behind each connection, both ways. Tap a passage to open the full text there.
-- **Radar**: sweeps the screen while the map is being generated or updated.
+- **Wave**: climbs the map while it is being generated or updated, lighting the pieces and connections it crosses. The new map appears below it.
 - **Health score**: 0 to 100, with the points each problem costs. The criteria are this tool's own, so use the score to compare your harness with itself.
 - **Problems**: the score first, then every problem, from the one that costs the most points to the ones that only warn. Open one to see its pieces, which stand out on the map, and what the agent will be told to do. Strong points and most used skills open below.
 - **Problems as a table**: the same problems with their areas, pieces and what each correction brings in score and tokens. Tick the ones you want in the plan. The page remembers your choice.

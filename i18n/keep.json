@@ -178,6 +178,7 @@
   "publish deploy",
   "r'^for b in .*?exec \"\\$b\" '",
   "research search",
+  "rgb(from var(--hot) r g b / 0)",
   "screen ui design",
   "slides pptx presentation",
   "spreadsheet xlsx excel",
