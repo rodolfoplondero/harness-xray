@@ -100,10 +100,10 @@ ok(
   ok('the six tabs fit in one row', tops === 1, tops);
   const drawn = () => p.evaluate(() => document.getElementById('cv').toDataURL());
   const every = await drawn();
-  await p.selectOption('#kind', 'contains');
+  await p.selectOption('#kinds', 'contains');
   await sleep(400);
   ok('the connection filter changes the map', (await drawn()) !== every);
-  await p.selectOption('#kind', '');
+  await p.selectOption('#kinds', '');
   await sleep(400);
 }
 await p.click('[data-pt] >> nth=0');

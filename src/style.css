@@ -393,14 +393,33 @@ button:hover {
 }
 .bar {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px 24px;
   align-items: center;
-  overflow-x: auto;
   padding: 8px max(3vw, 16px);
   border-top: 1px solid var(--line);
 }
-.bar > * {
+.grp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.grp > small {
   flex: none;
+}
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.seg:not(:has(select)) {
+  padding: 2px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+}
+.seg button {
+  min-height: 40px;
 }
 .bar button,
 .tabs button {
@@ -410,11 +429,25 @@ button:hover {
   font-weight: 500;
   background: none;
 }
-.bar button[aria-pressed='true'],
 .tabs button[aria-selected='true'] {
   background: var(--ink);
   color: var(--bg);
   font-weight: 700;
+}
+.bar button:hover {
+  background: color-mix(in srgb, var(--field) 50%, var(--bg));
+}
+.seg button[aria-pressed='true'] {
+  background: var(--field);
+  font-weight: 700;
+}
+.bar [data-clear] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.n {
+  font-weight: 400;
+  opacity: 0.75;
 }
 :is(.bar, .ap) select {
   min-height: 44px;
@@ -428,8 +461,34 @@ button:hover {
   color: var(--soft);
   font-size: 15px;
 }
-.bar .gap {
-  width: 14px;
+.bar select {
+  border-color: var(--line);
+}
+.lim :is(.seg, select) {
+  border-color: var(--ink);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.legend:empty {
+  display: none;
+}
+.legend small {
+  font-size: inherit;
+}
+.stage .legend {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  right: 14px;
+  pointer-events: none;
+}
+.board .legend {
+  margin: -10px 0 14px;
 }
 .tabs {
   display: grid;
@@ -595,10 +654,16 @@ button:hover {
   border-color: var(--hot);
   color: var(--bg);
 }
+#fresh {
+  margin-left: auto;
+}
 #theme {
   width: 46px;
   margin-left: auto;
   padding: 0;
+}
+#fresh:not([hidden]) + #theme {
+  margin-left: 0;
 }
 #theme .ic {
   margin: 0;
@@ -624,8 +689,8 @@ button:hover {
   display: block;
 }
 [data-view='cards'] .stage,
-[data-view='cards'] .bar:not(:has(select:not(.kx), [data-fresh], [data-app], [data-reach])),
-[data-view='cards'] .bar :is(.kx, small:has(.key:not(.pj))) {
+[data-view='cards'] .bar:not(:has(.grp:not(.kx))),
+[data-view='cards'] .bar .kx {
   display: none;
 }
 #wires {
@@ -1622,6 +1687,9 @@ button:has(.ic.off) {
     border-top: 1px solid var(--line);
     padding-inline: 16px;
     overflow: visible;
+  }
+  #q {
+    flex-basis: 160px;
   }
   .vw {
     flex: 1 0 100%;

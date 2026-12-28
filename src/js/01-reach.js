@@ -43,12 +43,13 @@ const reachKeys = () =>
   Object.entries(REACH)
     .filter(([k]) => G.count[k])
     .map(
-      ([k, l]) => `<button data-reach="${k}" aria-pressed="${reach === k}">${l} ${nf(G.count[k])}</button>`,
+      ([k, l]) =>
+        `<button data-reach="${k}" aria-pressed="${reach === k}">${l} <span class="n">${nf(G.count[k])}</span></button>`,
     )
     .join('');
 const reachUseful = () =>
   !G.repo && Object.keys(REACH).some(k => k && G.count[k] && G.count[k] < G.count['']);
-const reachBar = () => (reachUseful() ? `<small>Scope</small>${reachKeys()}<span class="gap"></span>` : '');
+const reachBar = () => (reachUseful() ? group('Scope', `<div class="seg">${reachKeys()}</div>`, reach) : '');
 // the bar is not shown in the phone list, so the filter goes next to the pieces
 const reachTabs = () =>
   reachUseful() ? `<div class="fl ap" role="group" aria-label="Scope">${reachKeys()}</div>` : '';

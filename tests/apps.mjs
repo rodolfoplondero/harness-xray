@@ -143,7 +143,7 @@ ok('no errors', !p.err.length, p.err);
     x => +x.replace(/\D/g, ''),
   );
   ok('scope: three filters with counts', every > user + project && user && project, [every, user, project]);
-  ok('scope: the legend explains the mark', await page.isVisible('#bar .key.pj'));
+  ok('scope: the legend explains the mark', await page.isVisible('#board .legend .key.pj'));
   await page.click('#bar [data-reach=project]');
   ok(
     'scope: cards of the project only',
@@ -173,5 +173,51 @@ ok('no errors', !p.err.length, p.err);
   await page.click('#bar [data-reach=""]');
   ok('scope: everything comes back', new RegExp(`${every} pieces<`).test(await page.innerHTML('#tiles')));
   ok('scope: no errors', !page.err.length, page.err);
+}
+{
+  // the filter bar: connections with counts, one button that clears everything, nothing cut off
+  const page = await open('http://127.0.0.1:4794/');
+  const clear = page.locator('#bar [data-clear]');
+  const cut = p =>
+    p.evaluate(() =>
+      Math.max(...[...document.querySelectorAll('#bar *')].map(x => x.getBoundingClientRect().right)),
+    );
+  ok('bar: nothing to clear at first', !(await clear.count()) && !(await page.locator('#bar .lim').count()));
+  ok('bar: the legend is on the map', await page.isVisible('.stage .legend .key.pj'));
+  const kinds = await page.locator('#kinds option').allTextContents();
+  ok(
+    'bar: every kind of connection has a count',
+    kinds.length > 2 && kinds.slice(1).every(x => /\(\d+\)$/.test(x)),
+    kinds,
+  );
+  await page.focus('#kinds');
+  await page.selectOption('#kinds', 'triggers');
+  ok('bar: the keyboard stays on the menu', await page.evaluate(() => document.activeElement.id === 'kinds'));
+  ok('bar: a filter in use is marked', (await page.locator('#bar .lim #kinds').count()) === 1);
+  await page.click('[data-v=cards]');
+  ok(
+    'bar: no connection filter on the cards',
+    !(await page.isVisible('#kinds')) && !(await clear.isVisible()),
+  );
+  await page.click('[data-v=map]');
+  await page.click('#bar [data-reach=user]');
+  await page.click('#bar [data-app=claude]');
+  await page.selectOption('#per', '7');
+  await clear.click();
+  ok(
+    'bar: clear resets the three filters and keeps the period',
+    !(await clear.count()) &&
+      (await page
+        .locator('#bar [data-app=""][aria-pressed=true], #bar [data-reach=""][aria-pressed=true]')
+        .count()) === 2 &&
+      (await page.inputValue('#kinds')) === '' &&
+      (await page.inputValue('#per')) === '7',
+  );
+  for (const width of [390, 700, 1000]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.click('[data-v=map]');
+    ok(`bar: nothing cut off at ${width}`, (await cut(page)) <= width, await cut(page));
+  }
+  ok('bar: no errors', !page.err.length, page.err);
 }
 finish();

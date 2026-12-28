@@ -272,49 +272,84 @@ const tabs = () => {
 };
 const nf = x => x.toLocaleString('en-US'),
   pl = (n, a, b) => `${nf(n)} ${n === 1 ? a : b}`;
-const bar = () => {
-  const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k));
-  $('bar').innerHTML =
-    `${appBar()}${reachBar()}<small class="kx">Connections</small><select id="kind" class="kx" aria-label="Connections on the map">${[['', T('All', 'scope')], ...ks.map(k => [k, k === 'core' ? T('Calls', 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<option value="${k}"${kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>` +
-    (G.dated
-      ? `<span class="gap"></span><small>Use</small><select id="per" aria-label="Usage period">${[
-          [7, '7 days'],
-          [30, '30 days'],
-          [90, '90 days'],
-          [0, `Since ${new Date(G.first).toLocaleDateString('en-US', { timeZone: 'UTC' })}`],
-        ]
-          .map(([v, l]) => `<option value="${v}"${v === period ? ' selected' : ''}>${l}</option>`)
-          .join('')}</select>`
-      : '') +
-    (G.nodes.some(n => n.issues.length) || G.dup.ring.size
-      ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>broken</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicate or similar</small>' : ''}`
-      : '') +
-    (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>disabled</small>' : '') +
-    (G.mixed ? '<small><i class="key pj"></i>from the project</small>' : '') +
-    (live && !G.repo ? '<span class="gap"></span><button data-fresh>Rescan</button>' : '');
+// a dark border tells which filters are hiding something
+const group = (label, body, active, more = '') =>
+  `<div class="grp${active ? ' lim' : ''}${more}" role="group" aria-label="${label}"><small>${label}</small>${body}</div>`;
+const PROJECT_KEY = '<small><i class="key pj"></i>from the project</small>';
+const legend = () =>
+  (G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>broken</small>' : '') +
+  (G.dup.ring.size ? '<small><i class="key dup"></i>duplicate or similar</small>' : '') +
+  (G.nodes.some(n => n.off) ? '<small><i class="key off"></i>disabled</small>' : '') +
+  (G.mixed ? PROJECT_KEY : '');
+const kindMenu = ks => {
+  const count = k => G.edges.filter(e => e.kind === k && e.weight > 0 && connects(e)).length,
+    name = k => (k === 'core' ? T('Calls', 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1));
+  return `<select id="kinds" aria-label="Connections"><option value="">All</option>${ks
+    .map(k => `<option value="${k}"${kind === k ? ' selected' : ''}>${name(k)} (${nf(count(k))})</option>`)
+    .join('')}</select>`;
 };
+const periodMenu = () => {
+  const from = new Date(G.first).toLocaleDateString('en-US', { timeZone: 'UTC' }),
+    history = `history since ${from}`;
+  return `<select id="per" aria-label="Usage period" title="${history}">${[
+    [7, '7 days'],
+    [30, '30 days'],
+    [90, '90 days'],
+    [0, `Since ${from}`],
+  ]
+    .map(([v, l]) => `<option value="${v}"${v === period ? ' selected' : ''}>${l}</option>`)
+    .join('')}</select>`;
+};
+const bar = () => {
+  const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k)),
+    box = $('bar'),
+    held = box.contains(document.activeElement) && document.activeElement;
+  if (!ks.includes(kind)) kind = ''; // the chosen app may have no connection of this kind
+  box.innerHTML =
+    appBar() +
+    reachBar() +
+    group('Connections', kindMenu(ks), kind, ' kx') +
+    (G.dated ? group('Use', periodMenu()) : '') +
+    // the cards don't use the connection filter, so there it is not a reason to clear
+    (app || reach || kind
+      ? `<button data-clear${app || reach ? '' : ' class="kx"'}>Clear filters</button>`
+      : '');
+  $('legend').innerHTML = legend();
+  $('fresh').hidden = !live || !!G.repo;
+  // the controls were redrawn: the keyboard goes on from the same one
+  if (held) {
+    const all = [...box.querySelectorAll('button, select')],
+      same = x => x.id === held.id && Object.entries(held.dataset).every(([k, v]) => x.dataset[k] === v);
+    (all.find(same) ?? all[0]).focus();
+  }
+};
+$('fresh').onclick = () => pull('harness.json?fresh');
 $('bar').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if ('fresh' in b.dataset) return pull('harness.json?fresh');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
+  app = reach = kind = '';
+  build(raw0, true);
+};
+const pickKind = k => {
+  kind = k;
+  if (!sel) {
+    mark = null;
+    lobeSel = null;
+  }
+  bar();
+  focus();
+  panel();
 };
 $('bar').onchange = e => {
   if ('apps' in e.target.dataset) return pickApp(e.target.value);
-  if (e.target.id === 'kind') {
-    kind = e.target.value;
-    if (!sel) {
-      mark = null;
-      lobeSel = null;
-    }
-    focus();
-    return panel();
-  }
+  if (e.target.id === 'kinds') return pickKind(e.target.value);
   if (e.target.id !== 'per') return;
   period = +e.target.value;
   usage();
   look = mark = null;
+  bar();
   focus();
   panel();
 };

@@ -13,16 +13,18 @@
 <header class="top">
   <div><h1>harness-xray</h1><p id="sub"></p></div>
   <input id="q" type="search" placeholder="Search by name, text or path" aria-label="Search nodes">
+  <button id="fresh" data-fresh hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12A8 8 0 1 1 17 6M17 2V6H13"/></svg>Rescan</button>
   <button id="theme" aria-label="Dark theme" title="Dark theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <div class="vw" role="group" aria-label="View mode"><button data-v="list" aria-pressed="true">List</button><button data-v="map" aria-pressed="false">Map</button><button data-v="cards" aria-pressed="false">Cards</button></div>
 </header>
 <main id="main" data-view="list">
-<div class="bar" id="bar" role="group" aria-label="Connection and period filters"></div>
+<div class="bar" id="bar" role="group" aria-label="Filters"></div>
 <div class="app">
   <div class="stage"><canvas id="cv" role="img" aria-label="Map with the harness pieces in each area. The list beside it has the same pieces."></canvas>
+    <p class="legend" id="legend"></p>
     <div class="shapes" id="shapes" role="group" aria-label="Map shape"><button data-shape="brain">Brain</button><button data-shape="wheel">Wheel</button></div>
     <div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="zr" class="all">Fit all</button></div></div>
-  <div class="board" id="board"><svg id="wires" aria-hidden="true"></svg><div class="tiles" id="tiles"></div></div>
+  <div class="board" id="board"><p class="legend" id="legend2"></p><svg id="wires" aria-hidden="true"></svg><div class="tiles" id="tiles"></div></div>
   <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-controls="side" aria-label="Resize the side panel" title="Drag to resize. Double-click to go back to half." tabindex="0"></div>
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
