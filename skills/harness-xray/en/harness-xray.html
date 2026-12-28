@@ -46,6 +46,8 @@ body {
     Optima,
     Candara,
     sans-serif;
+  /* figures with the same height, so numbers read at a glance */
+  font-variant-numeric: lining-nums;
   overflow-x: clip;
 }
 h1,
@@ -55,7 +57,7 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: clamp(32px, 4.4vw, 46px);
+  font-size: clamp(27px, 2.6vw, 34px);
   line-height: 1.05;
   font-weight: 800;
 }
@@ -103,9 +105,9 @@ button:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 28px;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  padding: 22px max(3vw, 16px) 12px;
+  padding: 12px max(3vw, 16px);
 }
 .top p {
   color: var(--soft);
@@ -170,7 +172,7 @@ button:hover {
 }
 .stage {
   position: relative;
-  height: min(76vh, 820px);
+  height: min(calc(100vh - 204px), 900px);
   min-height: 440px;
   overflow: hidden;
 }
@@ -217,10 +219,11 @@ button:hover {
 }
 .side {
   border-right: 1px solid var(--line);
-  height: min(76vh, 820px);
+  height: min(calc(100vh - 204px), 900px);
   min-height: 440px;
   overflow-y: auto;
   padding: 18px 20px;
+  container-type: inline-size;
 }
 .lrow {
   display: block;
@@ -450,9 +453,37 @@ button:hover {
   padding: 0 4px;
   font-size: 16px;
 }
+/* with room, the six tabs are one underlined row, apart from the filled buttons of the filters */
+@container (min-width: 520px) {
+  .tabs {
+    display: flex;
+    gap: 22px;
+    margin: -8px 0 18px;
+    padding: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+  }
+  .tabs button {
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    padding: 0;
+    font-size: 17px;
+  }
+  .tabs button:hover {
+    border-color: var(--line);
+    background: none;
+  }
+  .tabs button[aria-selected='true'] {
+    border-color: var(--ink);
+    background: none;
+    color: inherit;
+  }
+}
 .fd {
   border-top: 1px solid var(--line);
-  padding: 12px 0;
+  padding: 16px 0;
 }
 .fd h3 {
   margin: 0;
@@ -464,11 +495,45 @@ button:hover {
   color: var(--soft);
 }
 .det h2.sec {
-  font-size: 22px;
-  margin: 20px 0 8px;
+  font-size: 24px;
+  margin: 32px 0 10px;
 }
-.fd button[data-mark] {
+.det > h2.sec:first-child {
+  margin-top: 8px;
+}
+.det + .det > h2.sec:first-child {
+  margin-top: 32px;
+}
+.det p {
+  max-width: 68ch;
+}
+:is(.fd, .du li) > .chips ~ .da {
   margin-top: 10px;
+}
+.det > button + .du {
+  margin-top: 16px;
+}
+.rest > summary {
+  color: var(--soft);
+}
+.fd > button[data-mark] {
+  min-height: 36px;
+  margin: 12px 8px 0 0;
+  padding: 0 14px;
+  border: 1px solid var(--soft);
+  font-size: 16px;
+}
+.ti {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  font-size: 18px;
+}
+.det .du .ti {
+  max-width: none;
+}
+.ti b + b {
+  flex: none;
 }
 .cost {
   display: grid;
@@ -486,7 +551,7 @@ button:hover {
 .cost i {
   grid-column: 1/-1;
   height: 8px;
-  background: var(--hot);
+  background: color-mix(in srgb, var(--ink) 55%, var(--bg));
   border-radius: 0 4px 4px 0;
 }
 .dl {
@@ -561,8 +626,8 @@ button:hover {
   display: block;
 }
 [data-view='cards'] .stage,
-[data-view='cards'] .bar:not(:has(select, [data-fresh], [data-app], [data-reach])),
-[data-view='cards'] .bar :is([data-k], .kx, small:has(.key:not(.pj))) {
+[data-view='cards'] .bar:not(:has(select:not(.kx), [data-fresh], [data-app], [data-reach])),
+[data-view='cards'] .bar :is(.kx, small:has(.key:not(.pj))) {
   display: none;
 }
 #wires {
@@ -1238,13 +1303,25 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 .da {
-  display: flex;
+  display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
+  margin-right: 8px;
+  vertical-align: middle;
 }
+/* a link is ink and underlined; red stays for problems and for what deletes */
 .da button {
   border: 0;
   padding: 0 12px 0 0;
   background: none;
+}
+.da button:not([data-todo], .pri),
+.pt u {
+  text-decoration: underline;
+  text-decoration-color: var(--soft);
+  text-underline-offset: 3px;
+}
+.da button[data-apply]:not(.pri) {
   color: var(--hot);
 }
 .td {
@@ -1286,14 +1363,13 @@ dialog::backdrop {
   font-size: 16px;
 }
 .pt u {
-  color: var(--hot);
-  text-decoration: none;
+  color: var(--ink);
   font-weight: 700;
   white-space: nowrap;
 }
 .sum h2 {
-  font-size: 22px;
-  margin: 18px 0 6px;
+  font-size: 24px;
+  margin: 28px 0 8px;
 }
 .sum h2:first-child {
   margin-top: 0;
@@ -1315,6 +1391,9 @@ dialog::backdrop {
 }
 .rk {
   margin: 10px 0;
+}
+.sum .rk + button {
+  margin: 4px 0 20px;
 }
 .wh {
   display: block;
@@ -1388,13 +1467,15 @@ button[aria-pressed='true'][data-cut] {
 }
 .pr .td {
   flex: none;
+  margin-right: 0;
   padding-top: 10px;
 }
 .td button {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--soft);
+  border-radius: 18px;
+  font-size: 16px;
   white-space: nowrap;
 }
 .td button[aria-pressed='true'] {
@@ -1405,10 +1486,8 @@ button[aria-pressed='true'][data-cut] {
 details.more {
   border-top: 1px solid var(--line);
 }
-details.more > summary {
-  color: var(--hot);
-}
 .pt em {
+  font-size: 16px;
   font-style: normal;
   color: var(--hot);
   white-space: nowrap;
@@ -1457,6 +1536,7 @@ details.more > summary {
 }
 .hr b {
   flex: none;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .key {
   display: inline-block;
@@ -2122,7 +2202,7 @@ const elsewhere = n => {
   if (n.type === 'skill' && /^(copilot|gemini)$/.test(k))
     return `${EDITS} To turn it off without deleting:${cmd(k === 'copilot' ? `copilot skill disable ${x}` : `gemini skills disable ${x}`)}`;
   if (n.type === 'mcp' && /^(codex|gemini)$/.test(k)) return `To remove it:${cmd(`${k} mcp remove ${x}`)}`;
-  if (n.type === 'mcp' && k === 'copilot') return `No Copilot, use <code>/mcp disable ${nm}</code>.`;
+  if (n.type === 'mcp' && k === 'copilot') return `${T('In Copilot, use')} <code>/mcp disable ${nm}</code>.`;
   if (n.type === 'mcp')
     return `Remove the entry <code>${nm}</code> from the file below, or turn it off in ${label}.`;
   return EDITS;
@@ -2530,9 +2610,9 @@ const build = (raw, keep) => {
   usage(!old);
   const tk = G.main.reduce((t, n) => t + n.tokens, 0);
   $('sub').textContent =
-    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains' && connects(e)).length} synapses between them` +
+    `${G.title}: ${G.nodes.length - 1} pieces, ${G.edges.filter(e => e.kind !== 'core' && e.kind !== 'contains' && connects(e)).length} ${T('connections')}` +
     (tk
-      ? `, about ${tk.toLocaleString('en-US')} fixed tokens in the context${G.apps.length > 1 ? ` ${T('for', 'app')} ${APP[G.app]}` : ''}`
+      ? `, about ${tk.toLocaleString('en-US')} fixed tokens in every session${G.apps.length > 1 ? ` ${T('for', 'app')} ${APP[G.app]}` : ''}`
       : '');
   if (keep && was) sel = byId.get(was) || null;
   bar();
@@ -3815,18 +3895,16 @@ const nf = x => x.toLocaleString('en-US'),
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k));
   $('bar').innerHTML =
-    `${appBar()}${reachBar()}<small class="kx">Connections</small>${[['', 'All'], ...ks.map(k => [k, k === 'core' ? T('Calls', 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
+    `${appBar()}${reachBar()}<small class="kx">Connections</small><select id="kind" class="kx" aria-label="Connections on the map">${[['', T('All', 'scope')], ...ks.map(k => [k, k === 'core' ? T('Calls', 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<option value="${k}"${kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>` +
     (G.dated
       ? `<span class="gap"></span><small>Use</small><select id="per" aria-label="Usage period">${[
           [7, '7 days'],
           [30, '30 days'],
           [90, '90 days'],
-          [0, T('All', 'scope')],
+          [0, `Since ${new Date(G.first).toLocaleDateString('en-US', { timeZone: 'UTC' })}`],
         ]
           .map(([v, l]) => `<option value="${v}"${v === period ? ' selected' : ''}>${l}</option>`)
-          .join(
-            '',
-          )}</select><small>history since ${new Date(G.first).toLocaleDateString('en-US', { timeZone: 'UTC' })}</small>`
+          .join('')}</select>`
       : '') +
     (G.nodes.some(n => n.issues.length) || G.dup.ring.size
       ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>broken</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicate or similar</small>' : ''}`
@@ -3841,17 +3919,18 @@ $('bar').onclick = e => {
   if ('fresh' in b.dataset) return pull('harness.json?fresh');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
-  kind = b.dataset.k;
-  if (!sel) {
-    mark = null;
-    lobeSel = null;
-  }
-  bar();
-  focus();
-  panel();
 };
 $('bar').onchange = e => {
   if ('apps' in e.target.dataset) return pickApp(e.target.value);
+  if (e.target.id === 'kind') {
+    kind = e.target.value;
+    if (!sel) {
+      mark = null;
+      lobeSel = null;
+    }
+    focus();
+    return panel();
+  }
   if (e.target.id !== 'per') return;
   period = +e.target.value;
   usage();
@@ -3861,11 +3940,12 @@ $('bar').onchange = e => {
 };
 
 /* ---- Diagnosis ---- */
-const chips = l =>
-  `<div class="chips">${l
-    .slice(0, 24)
-    .map(n => btn(n))
-    .join('')}</div>${l.length > 24 ? `<p>and more: ${l.length - 24}</p>` : ''}`;
+// a long list shows its first pieces; the rest is one tap away
+const chips = l => {
+  const row = list => `<div class="chips">${list.map(n => btn(n)).join('')}</div>`,
+    cut = l.length > 10 ? 8 : l.length;
+  return `${row(l.slice(0, cut))}${l.length > cut ? `<details class="rest"><summary>Show the other ${l.length - cut}</summary>${row(l.slice(cut))}</details>` : ''}`;
+};
 let groups = [];
 // the detail sections stay open when the panel is drawn again
 const opened = new Set();
@@ -4038,7 +4118,8 @@ const diag = () => {
     cost.push(
       `<div class="fd"><h3>Most expensive pieces</h3>${top.map(n => row(n, n.tokens, top[0].tokens)).join('')}</div>`,
     );
-  const sec = (t, l) => (l.length ? `<h2 class="sec">${t}</h2>${l.join('')}` : ''),
+  const sec = (t, l) =>
+      l.length ? `<h2 class="sec">${t}${t === 'Cost' ? '' : ` (${l.length})`}</h2>${l.join('')}` : '',
     // the detailed lists, closed, so the page reads as one list; a link to one of them opens it
     more = [
       ['struct', 'Structure', faults(), structTab],
@@ -4705,7 +4786,7 @@ const planTab = () => {
   return `${actionTab()}<div class="det">${
     out.length
       ? `<h2 class="sec">Recommended to remove</h2><p class="meta">From largest to smallest gain.</p>${outcome(ex)}<p class="meta">Result if you do ${out.length > 1 ? `${T('all', 'masculine')} ${out.length}` : 'this one'}. ${can() ? 'Every action can be undone.' : 'To apply from here, open the map on your computer with --serve.'}</p>${out.length > 1 ? '<button data-cutall>Simulate all</button>' : ''}
- <ul class="du">${out.map(x => `<li><p><b>${esc(x.title)}</b></p><p><span>${esc(x.why)}</span></p><p>${[x.tk && `−${nf(x.tk)} tokens`, x.up > 0 && `+${x.up} on the score`].filter(Boolean).join(', ') || 'No gain in tokens or score, just fewer pieces'}</p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
+ <ul class="du">${out.map(x => `<li><p class="ti"><b>${esc(x.title)}</b>${x.tk ? `<b>−${nf(x.tk)} tokens</b>` : ''}</p><p><span>${esc(x.why)}${x.up > 0 ? ` +${x.up} on the score.` : x.tk ? '' : ' No gain in tokens or score, just fewer pieces.'}</span></p><div class="da">${doBtns(x.u)}</div>${todo(having(`cut:${x.k}:${x.u.id}`))}</li>`).join('')}</ul>`
       : `<h2 class="sec">Recommended to remove</h2><p class="meta">Nothing I would recommend removing with the data in this scan.</p>`
   }
  ${G.used ? '' : '<p class="meta">Without usage counts, the plan can\'t point out idle pieces. Scan with <code>--usage</code> to complete the list.</p>'}</div>`;
@@ -5178,7 +5259,7 @@ const having = (...kinds) => tasks().filter(x => kinds.some(k => x.id === k || x
 const inPlan = () => tasks().filter(x => picked.has(x.id));
 const todoRow = i => {
   const on = todos[i].every(x => picked.has(x.id));
-  return `<button data-todo="${i}" aria-pressed="${on}" aria-label="${on ? 'In the clean-up plan. Remove' : 'Add to the clean-up plan'}">${on ? '✓ In plan' : '+ Plan'}</button>`;
+  return `<button data-todo="${i}" aria-pressed="${on}" aria-label="${on ? 'In the clean-up plan. Remove' : 'Add to the clean-up plan'}">${on ? '✓ In plan' : 'Add to plan'}</button>`;
 };
 // l: problems the button adds; with none, the fix is out of the person's reach
 const todo = l => (l.length ? `<div class="da td">${todoRow(todos.push(l) - 1)}</div>` : '');
@@ -5246,7 +5327,7 @@ const actionTab = () => {
     left = every.length - l.length,
     fill = left ? `<button data-fill>${l.length ? 'Add the others' : 'Add all'} (${nf(left)})</button>` : '';
   if (!l.length)
-    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap + Plan on a problem, in Summary, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
+    return `<div class="det"><h2 class="sec">Your clean-up plan</h2><p><b>${every.length ? 'Empty for now.' : 'No problems to fix.'}</b></p><p>Tap Add to plan on a problem, in Summary, Diagnosis or below. The plan becomes a prompt for the agent to fix it all at once.</p><div class="acts">${fill}</div></div>`;
   const kinds = Object.keys(TASK).filter(k => l.some(x => x.id.split(':')[0] === k));
   return `<div class="det"><h2 class="sec">Your clean-up plan: ${pl(l.length, 'problem', 'problems')}</h2><p>Copy the prompt and paste it into a session of ${APP[G.app]}, on the computer that holds the files. The agent fixes what is simple and asks for one ok only to delete, turn off or rename.</p>
  <div class="acts"><button data-prompt class="pri">Copy prompt</button>${fill}<button data-empty>Empty</button></div>
@@ -5356,7 +5437,7 @@ const card = () => {
 };
 
 const gauge = (h, note = '') =>
-  `<section class="hp"><div class="hn"><b>${h.score}</b><span>out of 100<br><strong>${h.score >= 85 ? 'Good health' : h.score >= 65 ? 'Fair health' : 'Needs attention'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plan">View clean-up plan</button> <button data-card>Create card</button></div>'}
+  `<section class="hp"><div class="hn"><b>${h.score}</b><span>out of 100<br><strong>${h.score >= 85 ? 'Good health' : h.score >= 65 ? 'Fair health' : 'Needs attention'}</strong></span></div><i class="ht"><i style="width:${h.score}%"></i></i>${G.repo ? '' : '<div class="acts"><button data-tab="plan">View clean-up plan</button> <button data-card>Create image to share</button></div>'}
  <details><summary>How the score works</summary>${h.rows.map(x => `<div class="hr"><span>${x.t}<small>${x.why}</small></span><b>${x.lost ? `−${x.lost}` : 'no loss'}</b></div>`).join('')}${h.out.length ? `<p class="meta">Left out for lack of data in this scan: ${h.out.join(', ').toLowerCase()}.</p>` : ''}<p class="meta">This tool's own criteria, not an official measure. Use it to compare your harness with itself.</p>${note}</details></section>`;
 
 /* ---- Summary: strong and weak points ---- */
@@ -5595,7 +5676,7 @@ const summary = () => {
   bad.sort((a, b) => b[3] - a[3]);
   const row = ([t, x, go, lost, k]) => {
     const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
-      h = `<b>${esc(t)}${lost ? ` <em>−${lost}</em>` : ''}</b><span>${esc(x)}</span>`;
+      h = `<b>${esc(t)}${lost ? ` <em>−${pl(lost, T('point'), T('points'))}</em>` : ''}</b><span>${esc(x)}</span>`;
     return `<div class="pr">${
       go
         ? `<button class="pt" data-pt="${i}">${h} <u>View ${go.tab ? 'the list' : pl(go.list.length, 'piece', 'pieces')}</u></button>`
@@ -5616,7 +5697,7 @@ const summary = () => {
       ? `<h2>Most used skills</h2><p class="meta">No skill was called ${span}.</p>`
       : '';
   const weak = bad.map(row);
-  return `<div class="det sum">${gauge(hp, appNote() + reachNote())}<h2 class="bad">Weak points</h2>${weak.slice(0, 3).join('') || '<p class="meta">None found.</p>'}${fold(weak.slice(3), `${pl(weak.length - 3, 'more weak point', 'more weak points')}`)}${good.length ? `<h2 class="good">Strong points</h2>${fold(good.map(row), `View ${pl(good.length, 'strong point', 'strong points')}`)}` : ''}${top}${fold(
+  return `<div class="det sum">${gauge(hp, appNote() + reachNote())}<h2 class="bad">Weak points${weak.length ? ` (${weak.length})` : ''}</h2>${weak.slice(0, 3).join('') || '<p class="meta">None found.</p>'}${fold(weak.slice(3), `${pl(weak.length - 3, 'more weak point', 'more weak points')}`)}${good.length ? `<h2 class="good">Strong points (${good.length})</h2>${fold(good.map(row), `View ${pl(good.length, 'strong point', 'strong points')}`)}` : ''}${top}${fold(
     none.map(x => `<p class="meta">${esc(x)}</p>`),
     "What the scan doesn't see",
   )}</div>`;

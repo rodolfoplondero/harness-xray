@@ -234,7 +234,7 @@ const summary = () => {
   bad.sort((a, b) => b[3] - a[3]);
   const row = ([t, x, go, lost, k]) => {
     const i = go ? points.push({ title: t, text: x, ...go }) - 1 : -1,
-      h = `<b>${esc(t)}${lost ? ` <em>−${lost}</em>` : ''}</b><span>${esc(x)}</span>`;
+      h = `<b>${esc(t)}${lost ? ` <em>−${pl(lost, T('point'), T('points'))}</em>` : ''}</b><span>${esc(x)}</span>`;
     return `<div class="pr">${
       go
         ? `<button class="pt" data-pt="${i}">${h} <u>View ${go.tab ? 'the list' : pl(go.list.length, 'piece', 'pieces')}</u></button>`
@@ -255,7 +255,7 @@ const summary = () => {
       ? `<h2>Most used skills</h2><p class="meta">No skill was called ${span}.</p>`
       : '';
   const weak = bad.map(row);
-  return `<div class="det sum">${gauge(hp, appNote() + reachNote())}<h2 class="bad">Weak points</h2>${weak.slice(0, 3).join('') || '<p class="meta">None found.</p>'}${fold(weak.slice(3), `${pl(weak.length - 3, 'more weak point', 'more weak points')}`)}${good.length ? `<h2 class="good">Strong points</h2>${fold(good.map(row), `View ${pl(good.length, 'strong point', 'strong points')}`)}` : ''}${top}${fold(
+  return `<div class="det sum">${gauge(hp, appNote() + reachNote())}<h2 class="bad">Weak points${weak.length ? ` (${weak.length})` : ''}</h2>${weak.slice(0, 3).join('') || '<p class="meta">None found.</p>'}${fold(weak.slice(3), `${pl(weak.length - 3, 'more weak point', 'more weak points')}`)}${good.length ? `<h2 class="good">Strong points (${good.length})</h2>${fold(good.map(row), `View ${pl(good.length, 'strong point', 'strong points')}`)}` : ''}${top}${fold(
     none.map(x => `<p class="meta">${esc(x)}</p>`),
     "What the scan doesn't see",
   )}</div>`;

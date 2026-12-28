@@ -80,7 +80,7 @@ A new agent is one entry in the `AGENTS` table of `src/scan_harness.py`, with no
 - **Duplicates and conflicts**: repeated texts and similar descriptions from different sources, and pieces with the same name, with the one Claude Code really uses.
 - **Cost and use**: fixed tokens per session against the calls in your transcripts.
 - **Simulation**: mark pieces and see tokens, score and what mentions them before you remove anything.
-- **Clean-up plan**: tap + Plan on any problem, in the Summary, the Diagnosis or Clean up, and copy one prompt, ready for the agent to fix them. It tells the agent to confirm each problem, keep a copy of each file and ask once before it deletes, turns off or renames anything. Below your plan, Clean up lists what to remove, ordered by gain. You apply it item by item and can undo each one.
+- **Clean-up plan**: tap Add to plan on any problem, in the Summary, the Diagnosis or Clean up, and copy one prompt, ready for the agent to fix them. It tells the agent to confirm each problem, keep a copy of each file and ask once before it deletes, turns off or renames anything. Below your plan, Clean up lists what to remove, ordered by gain. You apply it item by item and can undo each one.
 - **Prompt test**: type a request and see which skills compete for it. It estimates by shared words; the model's choice may differ.
 - **Risk audit**: hooks that access the network, broad permissions, unpinned packages. It is a heuristic: a clean result doesn't guarantee safety.
 - **Structure errors**: pieces that call something missing or turned off, circular delegation, skills nobody can call, orphan skills and reviewers that can write. It is a heuristic and doesn't count towards the score.

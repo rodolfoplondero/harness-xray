@@ -76,6 +76,19 @@ ok(
   'summary with strong and weak points',
   (await p.locator('.sum .pt').count()) > 6 && /What the scan doesn't see/.test(await p.textContent('#side')),
 );
+{
+  const tops = await p
+    .locator('.tabs button')
+    .evaluateAll(l => new Set(l.map(b => b.getBoundingClientRect().top)).size);
+  ok('the six tabs fit in one row', tops === 1, tops);
+  const drawn = () => p.evaluate(() => document.getElementById('cv').toDataURL());
+  const every = await drawn();
+  await p.selectOption('#kind', 'contains');
+  await sleep(400);
+  ok('the connection filter changes the map', (await drawn()) !== every);
+  await p.selectOption('#kind', '');
+  await sleep(400);
+}
 await p.click('[data-pt] >> nth=0');
 ok('a point opens pieces', (await p.locator('.rk .cost').count()) > 0);
 await p.click('#back');

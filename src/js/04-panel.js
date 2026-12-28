@@ -275,18 +275,16 @@ const nf = x => x.toLocaleString('en-US'),
 const bar = () => {
   const ks = Object.keys(KIND).filter(k => G.edges.some(e => e.kind === k));
   $('bar').innerHTML =
-    `${appBar()}${reachBar()}<small class="kx">Connections</small>${[['', 'All'], ...ks.map(k => [k, k === 'core' ? T('Calls', 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}` +
+    `${appBar()}${reachBar()}<small class="kx">Connections</small><select id="kind" class="kx" aria-label="Connections on the map">${[['', T('All', 'scope')], ...ks.map(k => [k, k === 'core' ? T('Calls', 'link') : KIND[k][0].toUpperCase() + KIND[k].slice(1)])].map(([k, l]) => `<option value="${k}"${kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>` +
     (G.dated
       ? `<span class="gap"></span><small>Use</small><select id="per" aria-label="Usage period">${[
           [7, '7 days'],
           [30, '30 days'],
           [90, '90 days'],
-          [0, T('All', 'scope')],
+          [0, `Since ${new Date(G.first).toLocaleDateString('en-US', { timeZone: 'UTC' })}`],
         ]
           .map(([v, l]) => `<option value="${v}"${v === period ? ' selected' : ''}>${l}</option>`)
-          .join(
-            '',
-          )}</select><small>history since ${new Date(G.first).toLocaleDateString('en-US', { timeZone: 'UTC' })}</small>`
+          .join('')}</select>`
       : '') +
     (G.nodes.some(n => n.issues.length) || G.dup.ring.size
       ? `<span class="gap"></span>${G.nodes.some(n => n.issues.length) ? '<small><i class="key"></i>broken</small>' : ''}${G.dup.ring.size ? '<small><i class="key dup"></i>duplicate or similar</small>' : ''}`
@@ -301,17 +299,18 @@ $('bar').onclick = e => {
   if ('fresh' in b.dataset) return pull('harness.json?fresh');
   if ('app' in b.dataset) return pickApp(b.dataset.app);
   if ('reach' in b.dataset) return pickReach(b.dataset.reach);
-  kind = b.dataset.k;
-  if (!sel) {
-    mark = null;
-    lobeSel = null;
-  }
-  bar();
-  focus();
-  panel();
 };
 $('bar').onchange = e => {
   if ('apps' in e.target.dataset) return pickApp(e.target.value);
+  if (e.target.id === 'kind') {
+    kind = e.target.value;
+    if (!sel) {
+      mark = null;
+      lobeSel = null;
+    }
+    focus();
+    return panel();
+  }
   if (e.target.id !== 'per') return;
   period = +e.target.value;
   usage();

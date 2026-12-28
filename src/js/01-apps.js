@@ -96,7 +96,7 @@ const elsewhere = n => {
   if (n.type === 'skill' && /^(copilot|gemini)$/.test(k))
     return `${EDITS} To turn it off without deleting:${cmd(k === 'copilot' ? `copilot skill disable ${x}` : `gemini skills disable ${x}`)}`;
   if (n.type === 'mcp' && /^(codex|gemini)$/.test(k)) return `To remove it:${cmd(`${k} mcp remove ${x}`)}`;
-  if (n.type === 'mcp' && k === 'copilot') return `No Copilot, use <code>/mcp disable ${nm}</code>.`;
+  if (n.type === 'mcp' && k === 'copilot') return `${T('In Copilot, use')} <code>/mcp disable ${nm}</code>.`;
   if (n.type === 'mcp')
     return `Remove the entry <code>${nm}</code> from the file below, or turn it off in ${label}.`;
   return EDITS;

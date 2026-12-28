@@ -82,7 +82,7 @@ Um agente novo é um item na tabela `AGENTS` de `src/scan_harness.py`, sem outro
 - **Duplicatas e conflitos**: textos repetidos e descrições parecidas de origens diferentes, e peças de mesmo nome, com a que o Claude Code usa de fato.
 - **Custo e uso**: tokens fixos por sessão contra as chamadas nos seus transcripts.
 - **Simulação**: marque peças e veja os tokens, a nota e o que cita cada uma antes de remover.
-- **Plano de limpeza**: toque em + Plano em qualquer problema, no Resumo, no Diagnóstico ou em Limpar, e copie um prompt só, pronto para o agente corrigir. Ele manda o agente confirmar cada problema, guardar uma cópia de cada arquivo e pedir um ok só antes de excluir, desativar ou renomear. Abaixo do seu plano, Limpar lista o que remover, em ordem de ganho. Você aplica item por item e pode desfazer cada um.
+- **Plano de limpeza**: toque em Pôr no plano em qualquer problema, no Resumo, no Diagnóstico ou em Limpar, e copie um prompt só, pronto para o agente corrigir. Ele manda o agente confirmar cada problema, guardar uma cópia de cada arquivo e pedir um ok só antes de excluir, desativar ou renomear. Abaixo do seu plano, Limpar lista o que remover, em ordem de ganho. Você aplica item por item e pode desfazer cada um.
 - **Teste de prompt**: escreva um pedido e veja quais skills disputam. É uma estimativa por palavras em comum; a escolha do modelo pode ser outra.
 - **Auditoria de risco**: hooks que acessam a rede, permissões amplas, pacotes sem versão fixa. É uma heurística: um resultado limpo não garante segurança.
 - **Erros de estrutura**: peças que chamam o que não existe ou está desligado, delegação circular, skills que ninguém consegue chamar, skills órfãs e revisores que podem escrever. É uma heurística e não entra na nota.
